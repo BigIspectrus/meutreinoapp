@@ -232,13 +232,13 @@ document.addEventListener('click',e=>{
 const pad=sheet('pulsePad','Ajustar série'),timeline=sheet('pulseTimeline','Seu treino');
 let selectedToken,selectedSession;
 const stepKey=ex=>'pulseStep:'+ex;
-function stepFor(field){
- const mode=capturarTipoCargaSerie(_oneHandState?.row).mode;
- return field.id==='oneHandReps'||mode==='plates'?1:Number(localStorage.getItem(stepKey(_oneHandState?.card?.dataset.ex)))||Number(_oneHandState?.row?.dataset.inc)||2.5;
+function stepFor(field,state=estadoTreinoUmaMao()){
+ const mode=capturarTipoCargaSerie(state?.row).mode;
+ return field.id==='oneHandReps'||mode==='plates'?1:Number(localStorage.getItem(stepKey(state?.card?.dataset.ex)))||Number(state?.row?.dataset.inc)||2.5;
 }
 function showPad(field){
  if(!enabled('pulsePadToggle')||!_oneHandState?.row||field.disabled)return;
- const weight=field.id==='oneHandWeight',ex=_oneHandState.card.dataset.ex;
+ const initial=_oneHandState,weight=field.id==='oneHandWeight',ex=initial.card.dataset.ex;
  const decimal=weight&&capturarTipoCargaSerie(_oneHandState.row).mode!=='plates';
  selectedToken=field.dataset.token;selectedSession=field.dataset.sessionId;
  let value=field.value,replace=true;
@@ -252,12 +252,12 @@ function showPad(field){
   if(key==='ok'){
    const state=estadoTreinoUmaMao();
    if(state?.token!==selectedToken||String(state.sessionId||'')!==selectedSession||window._treinoPaused){fecharModal('pulsePad');return toast('A série mudou. Abra a edição novamente.','info')}
-   if(!value||!Number.isFinite(Number(value))||Number(value)<0||(!weight&&Number(value)<1))return toast('Confira o valor.','warn');
+   if(!value||!Number.isFinite(Number(value))||Number(value)<0||(!decimal&&!Number.isInteger(Number(value)))||(!weight&&Number(value)<1))return toast('Confira o valor.','warn');
    const target=state.row.querySelector(weight?'.ativo-carga':'.ativo-reps');
    target.value=String(Number(value));target.dispatchEvent(new Event('input',{bubbles:true}));
    fecharModal('pulsePad');field.blur();agendarTreinoUmaMao();return;
   }
-  if(key==='+'||key==='-')value=String(Math.max(0,Math.round((Number(value)+(key==='+'?1:-1)*stepFor(field))*100)/100));
+  if(key==='+'||key==='-')value=String(Math.max(0,Math.round((Number(value)+(key==='+'?1:-1)*stepFor(field,initial))*100)/100));
   else if(key==='⌫')value=value.slice(0,-1);
   else if(key==='Limpar')value='';
   else if(key===','){if(!value.includes('.'))value=(value||'0')+'.'}

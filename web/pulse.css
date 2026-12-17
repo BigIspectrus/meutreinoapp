@@ -110,4 +110,3 @@ body.workout-mode.pulse-focus .ex-card-header{padding-block:6px}
 .protein-row b{text-align:right}.protein-row progress{accent-color:var(--pulse-mint);width:100%}
 .pulse-loading{height:130px;border-radius:16px;background:linear-gradient(100deg,var(--surface2) 30%,var(--border) 45%,var(--surface2) 60%);background-size:230% 100%;animation:mealLoad 1.2s linear infinite}
 @keyframes mealLoad{to{background-position:180% 0}}
-
