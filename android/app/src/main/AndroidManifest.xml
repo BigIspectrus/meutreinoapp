@@ -91,6 +91,7 @@
             android:exported="false"
             android:foregroundServiceType="health" />
 
+        <receiver android:name=".widget.WaterTapReceiver" android:exported="false" />
         <activity android:name=".widget.WidgetConfigActivity" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>

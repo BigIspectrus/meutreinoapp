@@ -11,6 +11,7 @@
     return {
       bottleMl:sizes.includes(saved.bottleMl)?saved.bottleMl:500,
       goalMl:Number.isInteger(saved.goalMl)&&saved.goalMl>0&&saved.goalMl<=2147483647?saved.goalMl:0,
+      widgetIds:Array.isArray(saved.widgetIds)?saved.widgetIds:[],
       days:saved.days&&typeof saved.days==='object'&&!Array.isArray(saved.days)?saved.days:{}
     };
   }
@@ -21,7 +22,7 @@
   function summary(date){
     const state=read();
     const entries=entriesFor(state,date);
-    return {bottleMl:state.bottleMl,goalMl:state.goalMl,entries,totalMl:entries.reduce((sum,ml)=>sum+ml,0)};
+    return {widgetIds:state.widgetIds,bottleMl:state.bottleMl,goalMl:state.goalMl,entries,totalMl:entries.reduce((sum,ml)=>sum+ml,0)};
   }
   function write(state){
     try{localStorage.setItem(storeKey,JSON.stringify(state));return true;}
@@ -69,7 +70,7 @@
       if(!sizes.includes(ml))return;
       const state=read();
       state.bottleMl=ml;
-      write(state);
+      if(write(state))atualizarWidgetNativo();
       render();
     });
     byId('hydrationAdd')?.addEventListener('click',()=>record(false));
@@ -89,7 +90,37 @@
       }
     });
   });
-  window.TreinoHydration={summary,render};
+  // Persist receipts and entries together. A retry after interruption must never add the same tap twice.
+  async function importWater(){
+    const bridge=window.TreinoNativeBridge;
+    if(!bridge?.isNative?.()||!bridge.pendingWater)return;
+    try{
+      const {taps}=await bridge.pendingWater();
+      if(!Array.isArray(taps))return;
+      const state=read(),seen=new Set(state.widgetIds),ids=new Set();
+      for(const tap of taps){
+        if(!tap.id||!/^\d{4}-\d{2}-\d{2}$/.test(tap.date)||!sizes.includes(tap.ml))continue;
+        ids.add(tap.id);
+        if(seen.has(tap.id))continue;
+        seen.add(tap.id);
+        state.days[tap.date]=[...entriesFor(state,tap.date),tap.ml];
+      }
+      if(!ids.size&&!state.widgetIds.length)return;
+      state.widgetIds=[...ids];
+      if(!write(state))return;
+      render();
+      await atualizarWidgetNativo();
+    }catch(error){console.warn('Água do widget',error);}
+  }
+  let importing=null;
+  function syncWater(){
+    importing=(importing||Promise.resolve()).then(importWater);
+    return importing;
+  }
+  window.addEventListener('focus',syncWater);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncWater();});
+  document.addEventListener('DOMContentLoaded',syncWater);
+  window.TreinoHydration={summary,render,syncWater};
   window.abrirAguaWidget=function(){
     abrirDiaAlimentacaoWidget();
     const card=byId('hydrationCard');

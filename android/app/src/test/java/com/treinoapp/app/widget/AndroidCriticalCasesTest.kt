@@ -52,6 +52,25 @@ class AndroidCriticalCasesTest {
         TreinoAppWidgetProvider.saveState(context, "Treino A", 2, 4, 3, date, 400f, 30f, 50f, 10f, 2000f)
     }
 
+    @Test fun waterTapSurvivesStaleSnapshotAndAcknowledgesOnlyIncludedTaps() {
+        val today = LocalDate.now().toString()
+        fun snapshot(ml: Int, ids: Set<String> = emptySet()) {
+            TreinoAppWidgetProvider.saveState(context, "", 0, 0, 0, today, 0f, 0f, 0f, 0f, 0f,
+                waterMl = ml, bottleMl = 250, waterAck = ids)
+        }
+        snapshot(0)
+        TreinoAppWidgetProvider.queueWater(context)
+        val first = TreinoAppWidgetProvider.pendingWater(context).getJSONObject(0)
+        assertEquals(250, first.getInt("ml"))
+        assertEquals(today, first.getString("date"))
+        TreinoAppWidgetProvider.queueWater(context)
+        snapshot(0)
+        assertEquals(2, TreinoAppWidgetProvider.pendingWater(context).length())
+        snapshot(250, setOf(first.getString("id")))
+        assertEquals(1, TreinoAppWidgetProvider.pendingWater(context).length())
+        assertEquals("Água · 500 mL", text(build(156), R.id.widgetNutritionBalance))
+    }
+
     @Test fun currentDayShowsCaloriesAndMacrosWithoutWebView() {
         save(); val view = build()
         assertEquals("400 kcal", text(view, R.id.widgetNutritionKcal))

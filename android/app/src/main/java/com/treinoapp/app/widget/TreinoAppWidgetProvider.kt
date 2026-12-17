@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import org.json.JSONArray
 import kotlin.math.max
 
 open class TreinoAppWidgetProvider : AppWidgetProvider() {
@@ -57,7 +58,22 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
 
     companion object {
         private const val WIDGET_PREFS = "treino_widget_state"
+        private const val WATER_QUEUE = "pendingWaterTaps"
+        private val bottles = setOf(250, 500, 1000, 1500, 2000)
         private val nutritionLock = Any()
+        fun pendingWater(context: Context): JSONArray = synchronized(nutritionLock) {
+            val prefs = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
+            JSONArray(prefs.getString(WATER_QUEUE, "[]") ?: "[]")
+        }
+
+        fun queueWater(context: Context) = synchronized(nutritionLock) {
+            val prefs = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
+            val ml = prefs.getInt("bottleMl", 500).takeIf { it in bottles } ?: 500
+            val tap = JSONObject().put("id", java.util.UUID.randomUUID().toString())
+                .put("date", LocalDate.now().toString()).put("ml", ml)
+            prefs.edit().putString(WATER_QUEUE, pendingWater(context).put(tap).toString()).commit()
+        }
+
         fun updateAll(context: Context) { WidgetConfiguration.installed(context).forEach { updateOne(context, it) } }
 
         fun updateOne(context: Context, id: Int) {
@@ -123,6 +139,8 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             workoutDraftUntil: Long = 0L,
             waterMl: Int? = null,
             waterGoalMl: Int = 0,
+            bottleMl: Int? = null,
+            waterAck: Set<String> = emptySet(),
         ) {
             val edit = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE).edit()
                 .putString("nextWorkout", nextWorkout).putInt("weeklyDone", weeklyDone)
@@ -136,6 +154,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 .putBoolean("hasWorkoutSuggestion", hasWorkoutSuggestion)
                 .putString("workoutDraftName", workoutDraftName.take(120))
                 .putLong("workoutDraftUntil", workoutDraftUntil)
+            if (bottleMl != null && bottleMl in bottles) edit.putInt("bottleMl", bottleMl)
             if (waterMl != null) {
                 edit.putString("waterDate", nutritionDate)
                     .putInt("waterMl", waterMl.coerceAtLeast(0))
@@ -157,7 +176,19 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 }
                 edit.putBoolean("movement.partial", movement.optBoolean("partial", true))
             }
-            synchronized(nutritionLock) { edit.apply() }
+            synchronized(nutritionLock) {
+                // Commit the new base total and remove only taps included in that snapshot.
+                if (waterMl != null && waterAck.isNotEmpty()) {
+                    val pending = pendingWater(context)
+                    val remaining = JSONArray()
+                    for (i in 0 until pending.length()) {
+                        val tap = pending.getJSONObject(i)
+                        if (tap.optString("id") !in waterAck) remaining.put(tap)
+                    }
+                    if (remaining.length() != pending.length()) edit.putString(WATER_QUEUE, remaining.toString())
+                }
+                edit.apply()
+            }
             updateAll(context)
         }
 
@@ -282,9 +313,15 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             }
             val todayString = today.toString()
             val dateLabel = today.format(dateFormat)
-            val waterDate = prefs.getString("waterDate", "").orEmpty()
-            val hasWater = food && waterDate.isNotBlank()
-            val water = if (waterDate == todayString) prefs.getInt("waterMl", 0).coerceAtLeast(0) else 0
+            val hasWater = food && (prefs.contains("waterDate") || prefs.contains(WATER_QUEUE))
+            val water = synchronized(nutritionLock) {
+                val base = if (prefs.getString("waterDate", "") == todayString) prefs.getInt("waterMl", 0).coerceAtLeast(0) else 0
+                val taps = pendingWater(context)
+                base + (0 until taps.length()).sumOf { i ->
+                    val tap = taps.getJSONObject(i)
+                    if (tap.optString("date") == todayString) tap.optInt("ml") else 0
+                }
+            }
             val waterGoal = prefs.getInt("waterGoalMl", 0).coerceAtLeast(0)
             val waterFormat = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 3 }
             fun waterVolume(ml: Int) = if (ml < 1000) "$ml mL" else "${waterFormat.format(ml / 1000.0)} L"
@@ -436,7 +473,14 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             text(R.id.widgetMovementButton, "Ver cardio e passos")
             views.setOnClickPendingIntent(R.id.widgetTextMealButton, openText)
             views.setOnClickPendingIntent(R.id.widgetMealButton, pending("meal", "nutricao", "addMeal"))
-            views.setOnClickPendingIntent(R.id.widgetWaterButton, openWater)
+            val bottle = prefs.getInt("bottleMl", 500)
+            val addWater = PendingIntent.getBroadcast(context, id,
+                Intent(context, WaterTapReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            text(R.id.widgetWaterButton, "+" + waterVolume(bottle))
+            size(R.id.widgetWaterButton, if (narrow || width < 275) 11f else 12f)
+            views.setContentDescription(R.id.widgetWaterButton, "Adicionar ${waterVolume(bottle)} de água")
+            views.setOnClickPendingIntent(R.id.widgetWaterButton, addWater)
             views.setOnClickPendingIntent(R.id.widgetReadyMealButton, pending("ready-meal", "nutricao", "openReadyMeals"))
             views.setOnClickPendingIntent(R.id.widgetButton, goTraining)
             views.setOnClickPendingIntent(R.id.widgetBlankButton, pending("blank-workout", "treinar", "startBlankWorkout"))

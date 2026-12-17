@@ -25,3 +25,18 @@
 @media(max-width:520px){#modalNutritionAdd{padding:0}#modalNutritionAdd .meal-sheet{border-radius:20px 20px 0 0}}
 @media(max-width:429px){.meal-context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.meal-context-type{grid-column:1/-1;grid-row:1}.meal-context-date{grid-column:1;grid-row:2}.meal-context-time{grid-column:2;grid-row:2}}
 @media(max-height:450px){.meal-sheet-header{padding:8px 14px}.meal-sheet-header .modal-title{font-size:16px}.meal-sheet-header #nutritionDraftPurpose{display:none}#modalNutritionAdd .modal-footer{padding:7px 12px}}
+
+#mealReviewTools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+#mealReviewTools button{min-height:44px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--primary);border:1px solid var(--border);background:var(--surface2);border-radius:14px}
+#mealReviewTools button:active{background:var(--border)}
+#mealTextStatus:not(:empty){font-weight:600;font-size:14px}
+#mealTextReview .meal-text-row>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;font-size:14px;min-height:44px}
+#mealTextReview summary::-webkit-details-marker{display:none}
+#mealTextReview summary small{grid-column:1;font-size:12px}
+#mealTextReview summary:after{content:'Editar';grid-row:1/3;grid-column:2;color:var(--primary);font-size:12px;padding-left:10px}
+#mealTextReview details[open] summary:after{content:'Recolher'}
+#mealTextReview .needs-review{border-left:4px solid var(--primary)}
+#mealTextReview .meal-text-row .btn{min-height:44px;font-size:12px}
+#nutritionAddSave[aria-busy]{opacity:.85}
+#mealTextInput:focus{border-color:var(--primary)}
+@media(max-height:650px){#mealTextInput{min-height:84px;height:92px}.meal-sheet-body{padding:10px 12px}}

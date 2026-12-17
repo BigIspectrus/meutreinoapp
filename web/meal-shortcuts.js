@@ -1,6 +1,6 @@
 /* v12.10.0 — frequência por refeição, somente consumo registrado. */
 let _mealShortcutCacheRaw='',_mealShortcutCacheMeal='',_mealShortcutCacheDay='',_mealShortcutCache=[];
-function atalhosAlimentaresDaRefeicao(meal){
+function atalhosAlimentaresDaRefeicao(meal,knownFoods){
   const raw=localStorage.getItem(NUTRITION_ENTRIES_KEY)||'[]',day=hoje(),start=dataOffsetNutricao(day,-89);
   if(raw!==_mealShortcutCacheRaw||meal!==_mealShortcutCacheMeal||day!==_mealShortcutCacheDay){const map=new Map(),resolved=new Map();for(const entry of getRegistrosNutricao()){
       if(entry.mealType!==meal||entry.date<start||entry.date>hoje()||!entry.foodId||!(entry.grams>0))continue;
@@ -8,7 +8,7 @@ function atalhosAlimentaresDaRefeicao(meal){
       if(!map.has(foodId))map.set(foodId,{foodId,days:new Set(),latest:entry});const item=map.get(foodId);item.days.add(entry.date);
       if(entry.date+' '+entry.time>item.latest.date+' '+item.latest.time)item.latest=entry;
     }_mealShortcutCache=[...map.values()].sort((a,b)=>b.days.size-a.days.size||b.latest.date.localeCompare(a.latest.date));_mealShortcutCacheRaw=raw;_mealShortcutCacheMeal=meal;_mealShortcutCacheDay=day;}
-  const foods=new Map(getItensCatalogoPessoalNutricao().map(f=>[f.id,f]));return _mealShortcutCache.filter(s=>foods.has(s.foodId)).slice(0,6).map(s=>({...s,food:foods.get(s.foodId)}));
+  const foods=knownFoods||new Map(getItensCatalogoPessoalNutricao().map(f=>[f.id,f]));return _mealShortcutCache.filter(s=>foods.has(s.foodId)).slice(0,6).map(s=>({...s,food:foods.get(s.foodId)}));
 }
 function renderizarAtalhosRefeicao(){
   const host=document.getElementById('mealContextShortcuts');if(!host)return;const meal=document.getElementById('nutritionAddMeal').value,items=atalhosAlimentaresDaRefeicao(meal),habits=getPorcoesHabituais();host.hidden=!items.length;

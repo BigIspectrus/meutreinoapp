@@ -322,6 +322,11 @@ class TreinoNativePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun pendingWater(call: PluginCall) {
+        call.resolve(JSObject().apply { put("taps", TreinoAppWidgetProvider.pendingWater(context)) })
+    }
+
+    @PluginMethod
     fun updateWidgetState(call: PluginCall) {
         TreinoAppWidgetProvider.saveState(
             context,
@@ -344,6 +349,10 @@ class TreinoNativePlugin : Plugin() {
             workoutDraftName = call.getString("workoutDraftName", "") ?: "",
             workoutDraftUntil = call.getLong("workoutDraftUntil", 0L) ?: 0L,
             waterMl = call.getInt("waterMl"),
+            bottleMl = call.getInt("bottleMl"),
+            waterAck = call.getArray("waterAck")?.let { ids ->
+                (0 until ids.length()).map { ids.optString(it) }.toSet()
+            } ?: emptySet(),
             waterGoalMl = call.getInt("waterGoalMl", 0) ?: 0,
         )
         call.resolve()
