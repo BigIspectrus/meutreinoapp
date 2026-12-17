@@ -81,7 +81,29 @@ function calendar(){
  const host=$('reviewYear');
  host.innerHTML='<p>'+year+' · '+dates.filter(d=>data.has(d)).length+' dias com registro</p><div class="review-grid">'+'<i></i>'.repeat((start.getUTCDay()+6)%7)+dates.map(d=>'<button type="button" data-day="'+d+'" aria-label="'+description(d)+'" style="--intensity:'+(data.has(d)?.25+.75*data.get(d)/max:.05)+'" '+(d>hoje()?'disabled':'')+'></button>').join('')+'</div>';
  $('reviewDay').textContent='Toque em um dia para consultar. Quanto mais intenso, maior o valor.';
- host.onclick=e=>{const day=e.target.dataset.day;if(day)$('reviewDay').textContent=description(day)};
+ function inspect(day){
+  if(!day||day>hoje()||!dates.includes(day))return;
+  const records=getHist().filter(r=>r.data===day),meals=getRegistrosNutricao().filter(e=>e.date===day),tot=totaisNutricao(meals);
+  const movement=getAtividadeHealth(),steps=movement.daily.find(r=>r.date===day)?.steps;
+  const cardio=movement.sessions.filter(r=>r.date===day),water=TreinoHydration.summary(day),weight=getPeso()[day];
+  const lines=[
+   ['Treino',records.length?new Set(records.map(getSessionKey)).size+' sessão(ões) · '+records.length+' séries':'—'],
+   ['Alimentação',meals.length?num(tot.kcal)+' kcal · '+num(tot.protein)+' g proteína':'—'],
+   ['Água',water.entries.length?num(water.totalMl)+' mL':'—'],
+   ['Passos',num(steps)],['Cardio',cardio.length?num(cardio.reduce((s,r)=>s+r.minutes,0))+' min':'—'],
+   ['Peso',weight?num(weight)+' kg':'—']
+  ];
+  const info=$('reviewDay');
+  info.innerHTML='<span class="day-switch"><button aria-label="Dia anterior">‹</button><strong>'+day.split('-').reverse().join('/')+'</strong><button aria-label="Dia seguinte">›</button></span>'+lines.map(([label,value])=>'<span class="day-stat">'+label+'<b>'+esc(value)+'</b></span>').join('')+'<button class="btn btn-outline">Abrir diário deste dia</button>';
+  const [prev,next,open]=info.querySelectorAll('button');
+  prev.disabled=day===dates[0];next.disabled=day===hoje()||day===dates.at(-1);
+  prev.onclick=()=>inspect(dataOffsetNutricao(day,-1));next.onclick=()=>inspect(dataOffsetNutricao(day,1));
+  open.onclick=()=>{_nutritionDate=day;irParaAba('nutricao')};
+  host.querySelector('.selected-day')?.classList.remove('selected-day');
+  const cell=host.querySelector('[data-day="'+day+'"]');cell.classList.add('selected-day');
+  cell.parentElement.scrollLeft=cell.offsetLeft-cell.parentElement.clientWidth/2;
+ }
+ host.onclick=e=>{if(e.target.dataset.day)inspect(e.target.dataset.day)};
  const grid=host.querySelector('.review-grid');grid.scrollLeft=grid.querySelector('[data-day="'+hoje()+'"]')?.offsetLeft-grid.clientWidth/2||grid.scrollWidth;
 }
 function compare(){

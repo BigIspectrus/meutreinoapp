@@ -50,6 +50,19 @@ class WidgetModesTest {
             .put("stepsReadAt", System.currentTimeMillis() - 1000).put("cardioReadAt", System.currentTimeMillis() - 1000)
             .put("stepsState", "ok").put("cardioState", "ok").put("partial", false)
     }
+    @Test fun combinedDashboardShowsProgressAndRespectsNarrowWidths() {
+        save()
+        val wide = build(WidgetMode.COMBINED, width = 275, height = 320)
+        assertTrue(visible(wide, R.id.widgetCombinedWater))
+        assertTrue(visible(wide, R.id.widgetNutritionProgress))
+        assertTrue(visible(wide, R.id.widgetProgress))
+        assertTrue(visible(wide, R.id.widgetStepsProgress))
+        assertFalse(visible(build(WidgetMode.COMBINED, width = 170), R.id.widgetCombinedWater))
+        TreinoAppWidgetProvider.queueWater(context)
+        val refreshed = build(WidgetMode.COMBINED, width = 275, height = 320)
+        assertEquals("Água · 500 mL", text(refreshed, R.id.widgetHydrationTotal))
+    }
+
     private fun save(move: JSONObject? = movement()) = TreinoAppWidgetProvider.saveState(context,
         "Treino A", 2, 4, 3, LocalDate.now().toString(), 400f, 30f, 50f, 10f, 2000f, move,
         goalProtein = 150f, goalCarbs = 230f, goalFat = 65f)

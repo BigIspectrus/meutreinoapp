@@ -216,7 +216,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 else -> 12f
             }
             if (combined) {
-                val gap = dp(when { large -> 10; medium -> 7; contentHeight >= 60 -> 2; else -> 0 })
+                val gap = dp(when { large -> 5; medium -> 3; contentHeight >= 60 -> 2; else -> 0 })
                 for (section in listOf(R.id.widgetNutritionSection, R.id.widgetTrainingSection, R.id.widgetMovementSection))
                     views.setViewPadding(section, 0, gap, 0, gap)
             }
@@ -313,7 +313,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             }
             val todayString = today.toString()
             val dateLabel = today.format(dateFormat)
-            val hasWater = food && (prefs.contains("waterDate") || prefs.contains(WATER_QUEUE))
+            val hasWater = (food || combined) && (prefs.contains("waterDate") || prefs.contains(WATER_QUEUE))
             val water = synchronized(nutritionLock) {
                 val base = if (prefs.getString("waterDate", "") == todayString) prefs.getInt("waterMl", 0).coerceAtLeast(0) else 0
                 val taps = pendingWater(context)
@@ -343,7 +343,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             visible(R.id.widgetCombinedActions, combined)
 
             if (food || combined) {
-                text(R.id.widgetNutritionKcal, if (combined) "Alimentação · ${count(kcal)} kcal" else energy)
+                text(R.id.widgetNutritionKcal, if (combined && medium && !narrow && goal != null && kcal != null) "${count(kcal)} / ${count(goal)} kcal" else if (combined) "Alimentação · ${count(kcal)} kcal" else energy)
                 if (combined) {
                     size(R.id.widgetNutritionKcal, summarySize)
                     if (kcal == null) views.setContentDescription(R.id.widgetNutritionKcal, "Alimentação. $staleFood")
@@ -355,7 +355,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 text(R.id.widgetNutritionGoal, if (ring) "$profile · ${count(goal)} kcal" else profile)
                 visible(R.id.widgetNutritionBalance, food)
                 visible(R.id.widgetNutritionGoal, food && medium && goal != null)
-                visible(R.id.widgetNutritionProgress, food && medium && !ring && kcal != null && goal != null)
+                visible(R.id.widgetNutritionProgress, (food || combined) && medium && !ring && kcal != null && goal != null)
                 views.setProgressBar(R.id.widgetNutritionProgress, 1000, progress(kcal, goal, 1000), false)
                 visible(R.id.widgetNutritionRingBox, ring)
                 visible(R.id.widgetHydration, hasWater && large)
@@ -407,8 +407,12 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 size(R.id.widgetWorkout, if (combined) summarySize else if (medium && !narrow) 24f else 18f)
                 if (contentHeight < 54) size(R.id.widgetSubtitle, 10f)
                 text(R.id.widgetSubtitle, detail)
-                visible(R.id.widgetSubtitle, training)
-                val showProgress = training && medium && (!active || total > 0)
+                visible(R.id.widgetSubtitle, training || (combined && large))
+                if (combined && large) {
+                    text(R.id.widgetSubtitle, if (active) detail else "$weeklyDone de $weeklyTarget treinos na semana")
+                    size(R.id.widgetSubtitle, 11f)
+                }
+                val showProgress = (training || combined) && medium && (!active || total > 0)
                 visible(R.id.widgetProgress, showProgress)
                 if (showProgress) {
                     val value = if (active) done else weeklyDone
@@ -437,7 +441,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 val stepsLabel = if (steps == null) "Passos · sem leitura" else "${count(steps)} passos"
                 text(R.id.widgetSteps, stepsLabel)
                 size(R.id.widgetSteps, if (combined) summarySize else if (medium && !narrow) 25f else 18f)
-                visible(R.id.widgetStepsProgress, movement && medium && steps != null && stepGoal != null)
+                visible(R.id.widgetStepsProgress, (movement || combined) && medium && steps != null && stepGoal != null)
                 views.setProgressBar(R.id.widgetStepsProgress, 100, progress(steps, stepGoal, 100), false)
                 text(R.id.widgetStepsGoal, "Meta de hoje · ${count(stepGoal)} passos")
                 visible(R.id.widgetStepsGoal, movement && medium && stepGoal != null)
@@ -446,7 +450,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                         if (partial) " · parcial" else " de cardio"
                 text(R.id.widgetMovementWeek, weekly)
                 if (contentHeight < 54) size(R.id.widgetMovementWeek, 10f)
-                visible(R.id.widgetMovementWeek, movement)
+                visible(R.id.widgetMovementWeek, movement || (combined && large))
                 val stamp = DateTimeFormatter.ofPattern(if (narrow) "dd/MM HH:mm" else "dd/MM 'às' HH:mm", locale)
                 val recent = listOf("stepsReadAt", "cardioReadAt").map { prefs.getLong("movement.$it", 0L) }.filter { it in 1..now }.maxOrNull()
                 val read = when {
@@ -491,7 +495,17 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                     WidgetAction.WORKOUT -> trainingAction to goTraining
                     WidgetAction.MOVEMENT -> "Ver cardio e passos" to openMovement
                 }
-                text(R.id.widgetCombinedButton, label)
+                val waterShortcut = width / scale >= 215
+                visible(R.id.widgetCombinedWater, waterShortcut)
+                text(R.id.widgetCombinedWater, "+" + waterVolume(bottle))
+                size(R.id.widgetCombinedWater, 12f)
+                views.setContentDescription(R.id.widgetCombinedWater, "Adicionar ${waterVolume(bottle)} de água")
+                views.setOnClickPendingIntent(R.id.widgetCombinedWater, addWater)
+                if (waterShortcut && !large && hasWater) {
+                    text(R.id.widgetCombinedWater, "+${waterVolume(bottle)}\n${waterVolume(water)} hoje")
+                    size(R.id.widgetCombinedWater, 11f)
+                }
+                text(R.id.widgetCombinedButton, if (waterShortcut && width / scale < 260 && settings.primaryAction == WidgetAction.TEXT_MEAL) "Por texto" else label)
                 views.setOnClickPendingIntent(R.id.widgetCombinedButton, action)
                 views.setOnClickPendingIntent(R.id.widgetNutritionSection, openDiary)
                 views.setOnClickPendingIntent(R.id.widgetTrainingSection, if (continuing) goTraining else openTraining)
