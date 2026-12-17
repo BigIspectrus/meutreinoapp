@@ -96,6 +96,7 @@ function compare(){
  $('reviewHighlights').innerHTML='<b>'+days+(days===1?' dia':' dias')+' de treino · '+x[4]+(x[4]===1?' dia':' dias')+' de diário</b>'+(top?'<p>Mais frequente · '+esc(top[0])+' em '+top[1]+(top[1]===1?' treino':' treinos')+'</p>':'')+(x[8]?' <p>'+x[8]+' cardio(s) · '+num(x[9])+' min</p>':'');
  const short=m=>m.split('-').reverse().join('/');
  $('reviewStats').innerHTML='<div><b>Indicador</b><b>'+short(a)+'</b><b>'+short(b)+'</b></div>'+labels.map((l,i)=>'<div><span>'+l+'</span><b>'+num(x[i])+'</b><span>'+num(y[i])+'</span></div>').join('')+'<p>Mês atual até hoje. Médias só nos dias registrados. Variação entre a primeira e a última pesagem. ¹ Média por sessão com duração conhecida, incluindo descansos.</p>';
+ window.monthInsights(a,b,...data);
  calendar();
 }
 function records(){
@@ -147,5 +148,76 @@ window.showReview=()=>{
  for(const id of ['reviewA','reviewB']){const el=$(id);el.max=month(now);if(!el.value)el.value=id==='reviewA'?month(now):last;el.onchange=compare}
  $('reviewMetric').onchange=calendar;compare();
  if($('reviewRecords').parentElement.open)records();if($('reviewStable').parentElement.open)stable();
+};
+})();
+(()=>{
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1}),mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const shapes=[
+ [[0,'M50 45 Q36 39 26 49 L29 63 Q37 69 50 63Z'],[3,'M32 43 Q17 42 16 61 L25 58Z'],[6,'M22 61 Q14 65 14 83 L21 87 Q28 73 22 61'],[8,'M14 84 L21 88 L11 114 L5 111Z'],[13,'M49 66 L32 67 L36 98 L49 104Z'],[9,'M35 102 Q25 126 34 155 L44 155 L49 116Z'],[12,'M34 161 Q27 179 38 204 L43 204 L44 163Z']],
+ [[2,'M50 29 L43 29 Q43 39 29 43 L50 64Z'],[5,'M32 44 Q15 43 16 62 L26 58Z'],[1,'M28 49 L49 67 L44 88 L33 80Z'],[7,'M21 60 Q13 67 14 85 L22 86 L26 68Z'],[8,'M14 87 L21 89 L11 114 L5 111Z'],[14,'M35 84 L49 92 L49 101 L34 99Z'],[11,'M34 101 Q26 112 32 122 Q42 129 49 120 L49 103Z'],[10,'M32 124 L48 127 L44 156 L34 156Z'],[12,'M34 161 Q24 180 38 204 L43 204 L44 163Z']],
+];
+function atlas(rows){
+ const counts=WORKOUT_MUSCLES.map(()=>({direct:0,assist:0,ex:new Set()})),unmapped=new Set(),profiles=new Map();
+ for(const row of rows){
+  if(row.setType==='warmup')continue;
+  let map=row.muscleSnapshot?mapaMuscularRegistro(row):profiles.get(row.exercicio);
+  if(!map){map=mapaMuscularRegistro(row);profiles.set(row.exercicio,map)}
+  if(!map.primary.length)unmapped.add(row.exercicio);
+  for(const role of ['primary','secondary'])for(const name of new Set(map[role])){
+   const c=counts[WORKOUT_MUSCLES.indexOf(name)];if(!c)continue;
+   c[role==='primary'?'direct':'assist']++;c.ex.add(row.exercicio);
+  }
+ }
+ const max=Math.max(1,...counts.map(c=>c.direct)),host=$('muscleAtlas');
+ const figure=(parts,i)=>'<svg viewBox="0 0 100 222" aria-label="'+(i?'Costas':'Frente')+'"><g fill="currentColor" opacity=".12"><ellipse cx="50" cy="17" rx="11" ry="14"/><path d="M44 29H56L58 38 78 45 85 62 96 120 89 124 73 75 66 99 71 125 62 205 69 216H55L50 143 45 216H31L38 205 29 125 34 99 27 75 11 124 4 120 15 62 22 45 42 38Z"/></g>'+['','translate(100 0) scale(-1 1)'].map(transform=>'<g transform="'+transform+'">'+parts.concat([[4,'M17 46 Q10 50 13 65 L17 60 L23 44Z']]).map(([id,d])=>'<path data-muscle="'+id+'" fill="var(--primary)" fill-opacity="'+(counts[id].direct ? .3+.7*counts[id].direct/max : .09)+'" d="'+d+'"><title>'+esc(WORKOUT_MUSCLES[id])+'</title></path>').join('')+'</g>').join('')+'</svg>';
+ host.innerHTML='<p>Séries principais no mês · quanto mais intenso, mais séries. Aquecimentos ficam de fora.</p><div id="atlasFigures">'+shapes.map(figure).join('')+'</div><select id="atlasChoice" aria-label="Grupo muscular">'+WORKOUT_MUSCLES.map((m,i)=>'<option value="'+i+'">'+esc(m)+' · '+counts[i].direct+'</option>').join('')+'</select><article id="atlasInfo"></article>'+(unmapped.size?'<details><summary>Sem músculo principal · '+unmapped.size+'</summary>'+[...unmapped].map(ex=>'<button class="btn btn-ghost">'+esc(ex)+'</button>').join('')+'</details>':'');
+ host.querySelectorAll('details button').forEach(btn=>btn.onclick=()=>abrirPerfilExercicio(btn.textContent,true));
+ function select(i){
+  const c=counts[i];$('atlasChoice').value=i;
+  for(const el of host.querySelectorAll('[data-muscle]'))el.classList.toggle('picked',Number(el.dataset.muscle)===i);
+  $('atlasInfo').innerHTML='<b>'+c.direct+' principais · '+c.assist+' secundárias</b><br>'+esc([...c.ex].join(' · ')||'Sem séries associadas')+'<p>Registros antigos sem classificação salva usam o perfil atual.</p>';
+ }
+ $('atlasChoice').onchange=e=>select(Number(e.target.value));
+ $('atlasFigures').onclick=e=>{if(e.target.dataset.muscle)select(Number(e.target.dataset.muscle))};
+ select(Math.max(0,counts.findIndex(c=>c.direct===max)));
+}
+function energy(month,entries,weights){
+ const days=datasMesEstadoNutricao(month).filter(d=>d<hoje()),marks=getEstadoDiasNutricao(),byDay=new Map();
+ for(const e of entries){if(!byDay.has(e.date))byDay.set(e.date,[]);byDay.get(e.date).push(e)}
+ const kcal=[],points=[];
+ days.forEach((d,i)=>{
+  const rows=byDay.get(d)||[],v=totaisNutricao(rows).kcal;
+  if(v>0&&estadoDiaNutricao(d,rows,marks).state==='complete')kcal.push(v);
+  if(Number(weights[d])>0)points.push([i,Number(weights[d])]);
+ });
+ const first=points.filter(p=>p[0]<7),last=points.filter(p=>p[0]>=days.length-7);
+ let html='<p>'+kcal.length+' de '+days.length+' dias encerrados com alimentação concluída · '+points.length+' pesagens.</p>';
+ if(days.length>=21&&kcal.length>=days.length*.85&&first.length>=3&&last.length>=3){
+  const start=mean(first.map(p=>p[1])),diff=mean(last.map(p=>p[1]))-start;
+  html+='<p>Diferença entre médias das semanas inicial e final · '+fmt(diff)+' kg</p>';
+  if(Math.abs(diff)/start<=.005){
+   const avg=mean(kcal),sorted=kcal.slice().sort((a,b)=>a-b);
+   html+='<strong>≈ '+fmt(Math.round(avg/10)*10)+' kcal/dia de manutenção</strong><p>Metade central das ingestões registradas entre '+fmt(sorted[Math.floor(kcal.length*.25)])+' e '+fmt(sorted[Math.floor(kcal.length*.75)])+' kcal. Essa variação descreve o consumo.</p>';
+  }else html+='<p>Peso em mudança. A ingestão média de '+fmt(mean(kcal))+' kcal/dia não permite estimar a manutenção por este método.</p>';
+ }else html+='<p>Dados insuficientes para estimar a manutenção.</p>';
+ $('dailyEnergy').innerHTML=html+'<p>Critérios do app · 21 dias passados no mês, 85% concluídos e 3 pesagens em cada semana de ponta. Se as médias variarem até 0,5%, usamos o consumo médio como aproximação. Omissões e retenção de líquidos podem distorcer o valor. Suas metas permanecem manuais.</p>';
+}
+window.monthInsights=(a,b,h,entries,activity,weights)=>{
+ const inMonth=(d,m)=>d?.slice(0,7)===m&&d<=hoje(),rows=h.filter(r=>inMonth(r.data,a));
+ const sessions=m=>Object.values(agruparSessoes(h.filter(r=>inMonth(r.data,m))));
+ const now=sessions(a),before=sessions(b),minutes=group=>Math.max(0,...group.map(r=>Number(r.durationSec)||0))/60;
+ const total=now.reduce((s,g)=>s+minutes(g),0),diff=now.length-before.length;
+ const cardios=activity.sessions.filter(s=>inMonth(s.date,a)),days=new Set(rows.map(r=>r.data));
+ let streak=0,run=0;
+ const dates=datasMesEstadoNutricao(a).filter(d=>d<=hoje());
+ for(const d of dates){run=days.has(d)?run+1:0;streak=Math.max(streak,run)}
+ $('monthStory').innerHTML='<div class="storyStats">'+[[now.length,'treinos'],[total?Math.round(total):'—','min registrados'],[streak,'dias seguidos']].map(([v,l])=>'<div><strong>'+v+'</strong>'+l+'</div>').join('')+'</div><p>'+(diff>0?'+':'')+diff+' treino(s) em relação a '+b.split('-').reverse().join('/')+' · maior sequência dentro do mês.</p><div class="storyBars">'+dates.map(d=>'<i title="'+d+'" class="'+(days.has(d)?'trained':cardios.some(s=>s.date===d)?'moved':'')+'"></i>').join('')+'</div><p>Um traço por dia · azul para musculação e verde para cardio sem musculação.</p>';
+ const rates=groups=>groups.filter(g=>minutes(g)>0).map(g=>({id:g[0].templateId,name:g[0].templateNome||'Treino',date:g[0].data,minutes:minutes(g),sets:g.filter(r=>r.setType!=='warmup').length}));
+ const prev=rates(before);
+ $('sessionRates').innerHTML='<p>Séries sem aquecimento por hora, incluindo descansos. Comparação com a média das sessões do mesmo modelo no outro mês. Maior ritmo não indica melhor execução.</p>'+(rates(now).sort((x,y)=>y.date.localeCompare(x.date)).map(s=>{
+ const base=prev.filter(p=>s.id&&s.id===p.id),rate=60*s.sets/s.minutes;
+ return '<article><b>'+esc(s.name)+' · '+esc(s.date.slice(8))+'/'+esc(a.slice(5))+'</b><br>'+s.sets+' séries em '+fmt(s.minutes)+' min · '+fmt(rate)+'/h<br>'+(base.length?'Referência · '+fmt(mean(base.map(p=>60*p.sets/p.minutes)))+'/h':'Sem modelo comparável')+'</article>';
+ }).join('')||'Sem sessões com duração registrada.');
+ atlas(rows);energy(a,entries,weights);
 };
 })();

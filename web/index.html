@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="13.1.0">
-  <meta name="treinoapp-build" content="2026.12.17.3">
+  <meta name="treinoapp-version" content="13.2.0">
+  <meta name="treinoapp-build" content="2026.12.17.4">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,8 +1086,8 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><strong>Balanço</strong> · Na área de evolução, compare meses e veja seus recordes e o calendário de atividade.</p>
-      <p><strong>Diário</strong> · Deslize um alimento para os lados para ver ações. Em Digitar refeição, use o ditado do Android e revise antes de salvar.</p>
+      <p><strong>Evolução → Balanço</strong> · Toque no mapa muscular para ver séries e exercícios. Confira os destaques do mês e compare sessões do mesmo modelo.</p>
+      <p>Em Gasto diário estimado, confira a cobertura dos registros e a tendência do peso.</p>
     </div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
@@ -1788,7 +1788,10 @@
     <button class="sub-tab" data-sub="agenda">Agenda</button>
   </div>
   <section class="sub-content" id="sub-review">
-    <div class="card"><div class="card-title">Balanço mensal</div><div class="review-pair"><label>Mês principal<input type="month" id="reviewA"></label><label>Comparar com<input type="month" id="reviewB"></label></div><div id="reviewHighlights"></div><div id="reviewStats"></div></div>
+    <div class="card"><div class="card-title">Balanço mensal</div><div class="review-pair"><label>Mês principal<input type="month" id="reviewA"></label><label>Comparar com<input type="month" id="reviewB"></label></div><div id="reviewHighlights"></div><div id="monthStory"></div><details><summary>Comparar indicadores</summary><div id="reviewStats"></div></details></div>
+    <section class="card"><div class="card-title">Mapa muscular</div><div id="muscleAtlas"></div></section>
+    <details class="card"><summary>Rendimento por treino</summary><div id="sessionRates"></div></details>
+    <details class="card"><summary>Gasto diário estimado</summary><div id="dailyEnergy"></div></details>
     <div class="card"><div class="card-title">Consistência no ano</div><select aria-label="Indicador do calendário" id="reviewMetric"><option value="train">Treino</option><option value="food">Alimentação</option><option value="steps">Passos</option><option value="cardio">Cardio</option><option value="weight">Peso</option></select><div id="reviewYear"></div><p id="reviewDay" aria-live="polite"></p></div>
     <details class="card" id="reviewPhotos"><summary>Comparar fotos</summary>
     <p>Escolha duas fotos com enquadramento parecido. Ajuste a segunda e deslize para comparar. As imagens são liberadas ao fechar esta seção.</p>
@@ -2401,14 +2404,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '13.1.0';
-const APP_BUILD = '2026.12.17.3';
+const APP_VERSION = '13.2.0';
+const APP_BUILD = '2026.12.17.4';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v13.1.0-202612173';
+const APP_CACHE_VERSION = 'treinoapp-v13.2.0-202612174';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
