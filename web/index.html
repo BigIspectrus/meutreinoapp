@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="13.3.0">
-  <meta name="treinoapp-build" content="2026.12.17.5">
+  <meta name="treinoapp-version" content="14.0.0">
+  <meta name="treinoapp-build" content="2026.12.17.6">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -953,7 +953,7 @@
 <div class="modal-overlay" id="modalResumoSessao">
   <div class="modal" style="max-width:440px;">
     <div class="modal-title">Treino concluído</div>
-    <div id="resumoSessaoContent"></div>
+    <div id="coachSummary"></div><div id="resumoSessaoContent"></div>
     <div class="workout-model-offer" id="workoutModelOffer" hidden>
       <strong>Salvar este treino como modelo?</strong>
       <p id="workoutModelPreview" class="activity-note"></p>
@@ -1086,8 +1086,9 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><strong>Resumo do dia</strong> · O widget combinado ganhou barras de progresso e registro direto de água. Amplie para ver mais detalhes.</p>
-      <p><strong>Balanço</strong> · Toque no calendário para conferir o dia inteiro e navegar entre datas.</p>
+      <p><strong>Treino</strong> · Tempo da série, comparação e resumo deslizante. Em Evolução, abra Ficha, sono e recuperação.</p>
+      <p><strong>Alimentação</strong> · Consulte a semana, compras e substituições. Toque nos macros do widget de alimentação para alternar a visualização.</p>
+      <p>Adicione os widgets de água e peso na tela inicial. No relógio, escolha o bloco ou a complicação do TreinoApp.</p>
     </div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
@@ -1677,6 +1678,7 @@
     <button class="btn btn-outline nutrition-scan-btn" type="button" onclick="lerCodigoBarrasNutricao()" title="Ler código de barras" aria-label="Ler código de barras">▥</button>
   </div>
   <button class="btn btn-outline meal-text-shortcut" type="button" onclick="abrirRefeicaoPorTexto()">✎ Registrar refeição por texto</button>
+  <details class="card" id="coachFood"><summary>Semana, compras e substituições</summary><div id="coachFoodBody"></div></details>
   <details id="pulseFoodTools" class="card"><summary>Porções, comparação e proteína</summary><div id="pulseFoodPanel"></div></details>
   <div id="nutritionQuickFoods"></div>
   <section id="hydrationCard" class="card hydration-card" aria-labelledby="hydrationTitle" tabindex="-1">
@@ -1806,6 +1808,7 @@
     <details class="card"><summary>Exercícios estáveis</summary><div id="reviewStable"></div></details>
   </section>
   <div class="sub-content active" id="sub-evolucao">
+  <details class="card" id="coachPanel"><summary>Ficha, sono e recuperação</summary><div id="coachContent"></div></details>
   <details class="card workflow-muscle-panel"><summary>Séries por músculo · semana</summary><div id="muscleWeeklyContent"></div></details>
   <details class="card workflow-muscle-panel"><summary>Evolução contextual · carga, reps e esforço</summary><div id="progressQualityContent"></div></details>
   <section class="card routine-card">
@@ -2404,14 +2407,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '13.3.0';
-const APP_BUILD = '2026.12.17.5';
+const APP_VERSION = '14.0.0';
+const APP_BUILD = '2026.12.17.6';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v13.3.0-202612175';
+const APP_CACHE_VERSION = 'treinoapp-v14.0.0-202612176';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -6646,7 +6649,7 @@ function resumoAlimentacaoWidget(){
   return {nutritionDate:date,nutritionProfile:nutritionProfileForDate(date,stored),
     kcal:tot.kcal,protein:tot.protein,carbs:tot.carbs,fat:tot.fat,
     goalKcal:goal?.kcal||0,goalProtein:goal?.protein||0,goalCarbs:goal?.carbs||0,goalFat:goal?.fat||0,
-    waterMl:water?.totalMl,waterGoalMl:water?.goalMl,bottleMl:water?.bottleMl,waterAck:water?.widgetIds};
+    weightHistory:JSON.stringify(Object.entries(typeof getPesosParaTendencia==='function'?getPesosParaTendencia():{}).map(([d,v])=>[d,v.kg]).filter(([d,v])=>d<=date&&Number(v)>0).sort(([a],[b])=>a.localeCompare(b)).slice(-120)),waterEntries:JSON.stringify(water?.entries||[]),waterMl:water?.totalMl,waterGoalMl:water?.goalMl,bottleMl:water?.bottleMl,waterAck:water?.widgetIds};
 }
 async function atualizarWidgetNativo(){
   if(!isNativeAndroid())return;
@@ -7482,5 +7485,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./hydration.js"></script>
 <script src="./pulse.js"></script>
 <script src="./review.js"></script>
+<script src="./coach.js"></script>
 </body>
 </html>

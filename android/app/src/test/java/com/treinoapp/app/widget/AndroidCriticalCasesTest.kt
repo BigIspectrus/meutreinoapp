@@ -71,6 +71,15 @@ class AndroidCriticalCasesTest {
         assertEquals("Água · 500 mL", text(build(156), R.id.widgetNutritionBalance))
     }
 
+    @Test fun miniWaterUndoKeepsTheEarlierBottle() {
+        TreinoAppWidgetProvider.saveState(context, "", 0, 0, 0, LocalDate.now().toString(),
+            0f, 0f, 0f, 0f, 0f, waterMl = 250, waterEntries = "[250]", bottleMl = 1000)
+        TreinoAppWidgetProvider.queueWater(context)
+        assertEquals(listOf(250, 1000), TreinoAppWidgetProvider.waterList(context))
+        TreinoAppWidgetProvider.queueWater(context, true)
+        assertEquals(listOf(250), TreinoAppWidgetProvider.waterList(context))
+    }
+
     @Test fun currentDayShowsCaloriesAndMacrosWithoutWebView() {
         save(); val view = build()
         assertEquals("400 kcal", text(view, R.id.widgetNutritionKcal))

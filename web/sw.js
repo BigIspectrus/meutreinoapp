@@ -1,5 +1,5 @@
-const APP_VERSION = '13.3.0';
-const BUILD = '2026.12.17.5';
+const APP_VERSION = '14.0.0';
+const BUILD = '2026.12.17.6';
 const CACHE_PREFIX = 'treinoapp-';
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-${BUILD}`;
 const FOOD_LIBRARY_ASSETS = ['./food-library.js', './food-library.css'];
@@ -8,7 +8,7 @@ const COMPANION_ASSETS = ['./lan-protocol.js','./lan-sync.js','./companion-featu
 const WEIGHT_PROJECTION_ASSETS = ['./weight-projection.js', './weight-projection.css'];
 const MOBILE_TRAINING_ASSETS = ['./training-mobile.js', './training-mobile.css', './weight-page.js'];
 const NUTRITION_DIARY_ASSETS = ['./nutrition-diary.js', './nutrition-diary.css', './hydration.js'];
-const APP_SHELL = ['./review.js','./pulse.js','./pulse.css','./', './index.html', './mobile-ui.css', './mobile-fixes.css', './mobile-fixes.js', './nutrition-portions.js', './workflow-features.css', './workflow-store.js', './nutrition-workflow.js', './exercise-toolkit.js', './load-conventions.js', './muscle-goals.js', './progress-quality.js', './meal-shortcuts.js', './food-label.js', './onehand-workout.js', './recycle-bin.js', './release12100.css', './meal-entry.css', './usability.css', './usability.js', './meal-text.js', './activity.css', './personalization.css', './personalization.js', './activity.js', './meal-builder.js', './nutrition-days.js', './movement.js', './manifest.json', './VERSION', './BUILD.json', './icon-192.png', './icon-512.png', './data/taco-v4.json', './data/common-foods.js'];
+const APP_SHELL = ['./coach.js','./review.js','./pulse.js','./pulse.css','./', './index.html', './mobile-ui.css', './mobile-fixes.css', './mobile-fixes.js', './nutrition-portions.js', './workflow-features.css', './workflow-store.js', './nutrition-workflow.js', './exercise-toolkit.js', './load-conventions.js', './muscle-goals.js', './progress-quality.js', './meal-shortcuts.js', './food-label.js', './onehand-workout.js', './recycle-bin.js', './release12100.css', './meal-entry.css', './usability.css', './usability.js', './meal-text.js', './activity.css', './personalization.css', './personalization.js', './activity.js', './meal-builder.js', './nutrition-days.js', './movement.js', './manifest.json', './VERSION', './BUILD.json', './icon-192.png', './icon-512.png', './data/taco-v4.json', './data/common-foods.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL.concat(FOOD_LIBRARY_ASSETS,QUICK_FLOW_ASSETS,WEIGHT_PROJECTION_ASSETS,COMPANION_ASSETS,MOBILE_TRAINING_ASSETS,NUTRITION_DIARY_ASSETS))));

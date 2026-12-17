@@ -99,11 +99,14 @@
       if(!Array.isArray(taps))return;
       const state=read(),seen=new Set(state.widgetIds),ids=new Set();
       for(const tap of taps){
-        if(!tap.id||!/^\d{4}-\d{2}-\d{2}$/.test(tap.date)||!sizes.includes(tap.ml))continue;
+        if(!tap.id||!/^\d{4}-\d{2}-\d{2}$/.test(tap.date)||!sizes.includes(Math.abs(tap.ml)))continue;
         ids.add(tap.id);
         if(seen.has(tap.id))continue;
         seen.add(tap.id);
-        state.days[tap.date]=[...entriesFor(state,tap.date),tap.ml];
+        const list=entriesFor(state,tap.date);
+        if(tap.ml>0)list.push(tap.ml);
+        else if(list.at(-1)===-tap.ml)list.pop();
+        state.days[tap.date]=list;
       }
       if(!ids.size&&!state.widgetIds.length)return;
       state.widgetIds=[...ids];

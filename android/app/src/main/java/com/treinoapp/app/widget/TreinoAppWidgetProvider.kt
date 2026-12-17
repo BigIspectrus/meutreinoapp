@@ -66,15 +66,31 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             JSONArray(prefs.getString(WATER_QUEUE, "[]") ?: "[]")
         }
 
-        fun queueWater(context: Context) = synchronized(nutritionLock) {
+        fun waterList(context: Context): List<Int> = synchronized(nutritionLock) {
             val prefs = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
-            val ml = prefs.getInt("bottleMl", 500).takeIf { it in bottles } ?: 500
+            val date = LocalDate.now().toString()
+            val base = JSONArray(prefs.getString("waterEntries", "[]") ?: "[]")
+            val list = mutableListOf<Int>()
+            if (prefs.getString("waterDate", "") == date) for (i in 0 until base.length()) list.add(base.getInt(i))
+            val pending = pendingWater(context)
+            for (i in 0 until pending.length()) {
+                val tap = pending.getJSONObject(i)
+                if (tap.optString("date") != date) continue
+                val value = tap.getInt("ml")
+                if (value > 0) list.add(value) else if (list.lastOrNull() == -value) list.removeAt(list.lastIndex)
+            }
+            list
+        }
+
+        fun queueWater(context: Context, undo: Boolean = false) = synchronized(nutritionLock) {
+            val prefs = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
+            val ml = if (undo) -(waterList(context).lastOrNull() ?: return@synchronized false) else prefs.getInt("bottleMl", 500).takeIf { it in bottles } ?: 500
             val tap = JSONObject().put("id", java.util.UUID.randomUUID().toString())
                 .put("date", LocalDate.now().toString()).put("ml", ml)
             prefs.edit().putString(WATER_QUEUE, pendingWater(context).put(tap).toString()).commit()
         }
 
-        fun updateAll(context: Context) { WidgetConfiguration.installed(context).forEach { updateOne(context, it) } }
+        fun updateAll(context: Context) { MiniWidget.refresh(context); WidgetConfiguration.installed(context).forEach { updateOne(context, it) } }
 
         fun updateOne(context: Context, id: Int) {
             val manager = AppWidgetManager.getInstance(context)
@@ -137,6 +153,8 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             hasWorkoutSuggestion: Boolean = nextWorkout.isNotBlank() && nextWorkout != "Treino",
             workoutDraftName: String = "",
             workoutDraftUntil: Long = 0L,
+            weightHistory: String? = null,
+            waterEntries: String? = null,
             waterMl: Int? = null,
             waterGoalMl: Int = 0,
             bottleMl: Int? = null,
@@ -155,6 +173,8 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 .putString("workoutDraftName", workoutDraftName.take(120))
                 .putLong("workoutDraftUntil", workoutDraftUntil)
             if (bottleMl != null && bottleMl in bottles) edit.putInt("bottleMl", bottleMl)
+            if (weightHistory != null) edit.putString("weightHistory", weightHistory)
+            if (waterEntries != null) edit.putString("waterEntries", waterEntries)
             if (waterMl != null) {
                 edit.putString("waterDate", nutritionDate)
                     .putInt("waterMl", waterMl.coerceAtLeast(0))
@@ -376,18 +396,23 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                     views.setContentDescription(R.id.widgetNutritionRingBox, "${count(kcal)} de ${count(goal)} quilocalorias")
                     views.setImageViewBitmap(R.id.widgetNutritionRing, WidgetNutritionGraphics.ring(fraction))
                 }
+                val remaining = prefs.getBoolean("remaining.$id", false)
                 val showMacros = food && medium && settings.showMacros && foodToday
                 visible(R.id.widgetMacros, showMacros)
                 if (showMacros) {
+                    val switch = PendingIntent.getBroadcast(context, id, Intent(context, WaterTapReceiver::class.java)
+                        .setAction("com.treinoapp.MACROS").putExtra("widget", id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    views.setOnClickPendingIntent(R.id.widgetMacros, switch)
+                    if (remaining && goalToday) text(R.id.widgetNutritionGoal, "Macros restantes · toque para voltar")
                     fun showMacro(valueId: Int, labelId: Int, barId: Int, key: String, targetKey: String, label: String, short: String) {
                         val value = number(key)
                         val target = number(targetKey).takeIf { goalToday && it != null && it > 0 }
-                        text(labelId, if (narrow) short else label)
-                        text(valueId, if (target == null) "${grams(value)} g" else "${grams(value)} / ${grams(target)} g")
+                        text(labelId, if (remaining && target != null) "Falta $short" else if (narrow) short else label)
+                        text(valueId, if (remaining && target != null && value != null) "${grams((target-value).coerceAtLeast(0f))} g" else if (target == null) "${grams(value)} g" else "${grams(value)} / ${grams(target)} g")
                         if (width / scale < 255) size(valueId, 10f)
-                        views.setContentDescription(valueId, if (target == null) "$label: ${grams(value)} gramas" else "$label: ${grams(value)} de ${grams(target)} gramas")
+                        views.setContentDescription(valueId, if (remaining && target != null && value != null) "$label, faltam ${grams((target-value).coerceAtLeast(0f))} gramas" else if (target == null) "$label: ${grams(value)} gramas" else "$label: ${grams(value)} de ${grams(target)} gramas")
                         visible(barId, value != null && target != null)
-                        views.setProgressBar(barId, 1000, progress(value, target, 1000), false)
+                        views.setProgressBar(barId, 1000, progress(if (remaining && target != null && value != null) (target-value).coerceAtLeast(0f) else value, target, 1000), false)
                     }
                     showMacro(R.id.widgetNutritionProtein, R.id.widgetProteinGoal, R.id.widgetProteinProgress, "nutritionProtein", "nutritionGoalProtein", "Proteína", "Prot")
                     showMacro(R.id.widgetNutritionCarbs, R.id.widgetCarbsGoal, R.id.widgetCarbsProgress, "nutritionCarbs", "nutritionGoalCarbs", "Carboidratos", "Carb")

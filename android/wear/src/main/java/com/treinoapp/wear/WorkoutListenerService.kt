@@ -20,6 +20,7 @@ class WorkoutListenerService : WearableListenerService() {
             if (event.type == DataEvent.TYPE_CHANGED) WorkoutSnapshot.from(event.dataItem)?.let(PhoneWorkout::accept)
         }
         WatchShortcut.update(this, PhoneWorkout.snapshot.value)
+        refreshSurfaces(this)
     }
 }
 

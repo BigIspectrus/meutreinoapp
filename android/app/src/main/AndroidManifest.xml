@@ -119,5 +119,13 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/treinoapp_movement_widget_info" />
         </receiver>
+        <receiver android:name=".widget.WaterMiniWidget" android:label="TreinoApp · Água" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/mini_widget"/>
+        </receiver>
+        <receiver android:name=".widget.WeightMiniWidget" android:label="TreinoApp · Peso" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/mini_widget"/>
+        </receiver>
     </application>
 </manifest>

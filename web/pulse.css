@@ -154,3 +154,14 @@ body.workout-mode.pulse-focus .ex-card-header{padding-block:6px}
 .storyBars .trained{background:var(--primary)}.storyBars .moved{background:var(--pulse-mint)}
 #sessionRates article{padding:10px;border-radius:12px;background:var(--surface2)}
 #atlasChoice{width:100%}
+#coachFoodBody,#coachContent,#coachWeight{font-size:14px;line-height:1.5}
+:is(#coachFoodBody,#coachContent) :is(h3,p,select,label){margin:10px 0;display:block}
+:is(#coachFoodBody,#coachContent) select{max-width:100%;width:100%}
+#shoppingList label{display:flex;gap:8px;align-items:center}
+#shoppingList input{width:20px;height:20px;accent-color:var(--primary)}
+#shoppingList label:has(:checked){opacity:.65;text-decoration:line-through}
+.coach-list{max-height:180px;overflow:auto}
+#coachLive{color:var(--pulse-mint);font-size:12px;padding:3px 0 6px}
+#coachSummary{display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory}
+#coachSummary article{scroll-snap-align:start;flex:0 0 82%;padding:16px;border-radius:18px;background:var(--surface2);font-size:13px;margin-bottom:14px}
+#coachSummary strong{display:block;font-size:21px;color:var(--primary);margin:5px 0}

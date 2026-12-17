@@ -373,6 +373,8 @@ class TreinoNativePlugin : Plugin() {
             hasWorkoutSuggestion = call.getBoolean("hasWorkoutSuggestion", false) == true,
             workoutDraftName = call.getString("workoutDraftName", "") ?: "",
             workoutDraftUntil = call.getLong("workoutDraftUntil", 0L) ?: 0L,
+            weightHistory = call.getString("weightHistory"),
+            waterEntries = call.getString("waterEntries"),
             waterMl = call.getInt("waterMl"),
             bottleMl = call.getInt("bottleMl"),
             waterAck = call.getArray("waterAck")?.let { ids ->

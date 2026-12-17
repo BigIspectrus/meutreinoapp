@@ -10,7 +10,11 @@ class WaterTapReceiver : BroadcastReceiver() {
         val task = goAsync()
         worker.execute {
             try {
-                TreinoAppWidgetProvider.queueWater(context)
+                if (intent.action == "com.treinoapp.MACROS") {
+                    val prefs = context.getSharedPreferences("treino_widget_state", Context.MODE_PRIVATE)
+                    val key = "remaining." + intent.getIntExtra("widget", -1)
+                    prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply()
+                } else TreinoAppWidgetProvider.queueWater(context, intent.action == "com.treinoapp.UNDO")
                 TreinoAppWidgetProvider.updateAll(context)
             } finally {
                 task.finish()
