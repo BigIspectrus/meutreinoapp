@@ -98,7 +98,7 @@ function ajustarCargaUmaMaoUX(direction,repetitions=false){
   const state=estadoTreinoUmaMao(),field=document.getElementById(repetitions?'oneHandReps':'oneHandWeight');if(window._uxCancelling||!state?.row||window._treinoPaused||!['start','complete'].includes(state.action))return;
   if(field.dataset.token!==state.token||field.dataset.sessionId!==String(state.sessionId||''))return agendarTreinoUmaMao();
   if(field.validity.badInput)return feedbackLocalUX('Confira o valor digitado antes de ajustar.');
-  const input=state.row.querySelector(repetitions?'.ativo-reps':'.ativo-carga'),value=Number(field.value||0),step=repetitions||capturarTipoCargaSerie(state.row).mode==='plates'?1:Number(state.row.dataset.inc)||2.5;if(!Number.isFinite(value)||value<0||repetitions&&!Number.isInteger(value))return;
+  const input=state.row.querySelector(repetitions?'.ativo-reps':'.ativo-carga'),value=Number(field.value||0),step=repetitions||capturarTipoCargaSerie(state.row).mode==='plates'?1:Number(localStorage.getItem('pulseStep:'+state.card.dataset.ex))||Number(state.row.dataset.inc)||2.5;if(!Number.isFinite(value)||value<0||repetitions&&!Number.isInteger(value))return;
   input.value=String(Math.max(0,Math.round((value+Number(direction)*step)*100)/100));field.value=input.value;input.dispatchEvent(new Event('input',{bubbles:true}));agendarTreinoUmaMao();
 }
 function fecharQuantidadeInlineUX(){document.querySelectorAll('.ux-inline-food-editor').forEach(e=>e.remove());_uxInlineEntry=null;if(_uxMealsPending){_uxMealsPending=false;_uxMealsRender(getRegistrosNutricao().filter(e=>e.date===_nutritionDate));}}

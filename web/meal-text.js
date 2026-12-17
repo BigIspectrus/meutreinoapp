@@ -106,7 +106,9 @@ function prepararTextoRefeicaoAgora(){
   _mealTextRows=parts.map(part=>{
     const row={...analisarItemTextoRefeicao(part.raw),mealType:part.explicit?part.mealType:''};
     const candidates=candidatosTextoRefeicao(row.name,foods,part.mealType);
-    if(candidates.length===1){row.foodId=candidates[0].food.id;sugerirUnidadeTextoRefeicao(row,candidates[0].food);}
+    const best=candidates[0],next=candidates[1];
+    const usual=best&&next&&best.frequency>=3&&best.frequency>=next.frequency+2&&best.score===next.score;
+    if(candidates.length===1||usual){row.foodId=best.food.id;row.usual=!!usual;sugerirUnidadeTextoRefeicao(row,best.food);}
     return row;
   });
   _mealTextSource=input;renderizarRevisaoTextoRefeicao();return true;
@@ -133,7 +135,7 @@ function renderizarRevisaoTextoRefeicaoAgora(){
   }).join('');
   const markup=_mealTextRows.map((row,i)=>{if(row.excluded)return '<div class="meal-text-row"><span>Item removido: '+esc(row.raw)+'</span> <button class="btn btn-ghost" type="button" onclick="removerItemTextoRefeicao('+i+',false)">Desfazer</button></div>';
     const value=valorItemTextoRefeicao(row),food=mealFood(row.foodId),unitOptions=unidadesTextoRefeicao(food),note=row.error||(!food?'Alimento não encontrado ou mais de uma opção possível. Busque e escolha abaixo.':!row.unit?'Medida não disponível ou ambígua. Escolha uma medida cadastrada ou informe o peso em gramas; mL não é convertido sem referência.':!value?'Confira a quantidade: use um número maior que zero, sem separador de milhar.':'Confira alimento, quantidade e unidade antes de registrar.');
-    return '<details class="meal-text-row'+(!value?' needs-review':'')+'"'+(!value?' open':'')+'><summary><strong>'+esc(row.raw)+'</strong><small>'+(value?esc(food.name)+' · '+esc(textoQuantidadeRegistroNutricao({grams:value.grams,serving:capturarPorcaoNutricao(food,value.amount,value.unit,value.grams)},food))+' · '+formatarNutricao(calcularPorGramasNutricao(food,value.grams).kcal)+' kcal':'Revisar alimento / quantidade / medida')+'</small></summary><p class="'+(!value?'meal-text-warning':'')+'">'+esc(note)+'</p><label for="mealTextSearch'+i+'">Buscar no catálogo do aplicativo</label><input type="search" id="mealTextSearch'+i+'" value="'+esc(row.query||row.name)+'" oninput="buscarItemTextoRefeicao('+i+',this.value)"><label for="mealTextFood'+i+'">Alimento</label><select id="mealTextFood'+i+'" onchange="escolherAlimentoTextoRefeicao('+i+',this.value)">'+opcoesAlimentoTexto(row)+'</select><div class="meal-text-quantity"><label>Quantidade<input type="text" inputmode="decimal" value="'+esc(row.amount===null?'':String(row.amount).replace('.',','))+'" oninput="ajustarQuantidadeTextoRefeicao('+i+',this.value)"></label><label>Unidade<select onchange="ajustarUnidadeTextoRefeicao('+i+',this.value)"><option value="">Escolha a medida…</option>'+unitOptions.map(u=>'<option value="'+esc(u.value)+'"'+(u.value===row.unit?' selected':'')+'>'+esc(u.label)+'</option>').join('')+'</select></label></div><button type="button" class="btn btn-outline" onclick="cadastrarAlimentoTextoRefeicao('+i+')">Cadastrar alimento ausente</button> <button type="button" class="btn btn-ghost" onclick="removerItemTextoRefeicao('+i+',true)">Remover este item</button></details>';
+    return '<details class="meal-text-row'+(!value?' needs-review':'')+'"'+(!value?' open':'')+'><summary><strong>'+esc(row.raw)+'</strong><small>'+(value?(row.usual?'Habitual · ':'')+esc(food.name)+' · '+esc(textoQuantidadeRegistroNutricao({grams:value.grams,serving:capturarPorcaoNutricao(food,value.amount,value.unit,value.grams)},food))+' · '+formatarNutricao(calcularPorGramasNutricao(food,value.grams).kcal)+' kcal':'Revisar alimento / quantidade / medida')+'</small></summary><p class="'+(!value?'meal-text-warning':'')+'">'+esc(note)+'</p><label for="mealTextSearch'+i+'">Buscar no catálogo do aplicativo</label><input type="search" id="mealTextSearch'+i+'" value="'+esc(row.query||row.name)+'" oninput="buscarItemTextoRefeicao('+i+',this.value)"><label for="mealTextFood'+i+'">Alimento</label><select id="mealTextFood'+i+'" onchange="escolherAlimentoTextoRefeicao('+i+',this.value)">'+opcoesAlimentoTexto(row)+'</select><div class="meal-text-quantity"><label>Quantidade<input type="text" inputmode="decimal" value="'+esc(row.amount===null?'':String(row.amount).replace('.',','))+'" oninput="ajustarQuantidadeTextoRefeicao('+i+',this.value)"></label><label>Unidade<select onchange="ajustarUnidadeTextoRefeicao('+i+',this.value)"><option value="">Escolha a medida…</option>'+unitOptions.map(u=>'<option value="'+esc(u.value)+'"'+(u.value===row.unit?' selected':'')+'>'+esc(u.label)+'</option>').join('')+'</select></label></div><button type="button" class="btn btn-outline" onclick="cadastrarAlimentoTextoRefeicao('+i+')">Cadastrar alimento ausente</button> <button type="button" class="btn btn-ghost" onclick="removerItemTextoRefeicao('+i+',true)">Remover este item</button></details>';
   }).join('');if(window.reconciliarRevisaoTextoUX)reconciliarRevisaoTextoUX(host,markup);else host.innerHTML=markup;
   [...host.children].forEach((item,index)=>{
     const title=item.querySelector('summary strong');
@@ -146,7 +148,7 @@ function revisarProximoAlimento(){
   if(row){row.open=true;row.scrollIntoView({block:'start'});}
 }
 function buscarItemTextoRefeicao(index,query){const row=_mealTextRows?.[index];if(!row)return;row.query=query;document.getElementById('mealTextFood'+index).innerHTML=opcoesAlimentoTexto(row);}
-function escolherAlimentoTextoRefeicao(index,id){const row=_mealTextRows?.[index],food=catalogoTextoRefeicao().find(f=>f.id===id);if(!row)return;row.foodId=food?.id||'';row.unit='';if(food)sugerirUnidadeTextoRefeicao(row,food);renderizarRevisaoTextoRefeicao();}
+function escolherAlimentoTextoRefeicao(index,id){const row=_mealTextRows?.[index],food=catalogoTextoRefeicao().find(f=>f.id===id);if(!row)return;row.foodId=food?.id||'';row.usual=false;row.unit='';if(food)sugerirUnidadeTextoRefeicao(row,food);renderizarRevisaoTextoRefeicao();}
 function ajustarQuantidadeTextoRefeicao(index,value){const row=_mealTextRows?.[index];if(!row)return;row.amount=/^\d+(?:[.,]\d+)?$/.test(value.trim())?Number(value.trim().replace(',','.')):null;row.error='';renderizarRevisaoTextoRefeicao();}
 function ajustarUnidadeTextoRefeicao(index,value){const row=_mealTextRows?.[index];if(row){row.unit=value;renderizarRevisaoTextoRefeicao();}}
 function removerItemTextoRefeicao(index,excluded){if(_mealTextRows?.[index]){_mealTextRows[index].excluded=excluded;renderizarRevisaoTextoRefeicao();}}
@@ -160,6 +162,7 @@ function salvarRefeicaoDaTela(){
     const button=document.getElementById('nutritionAddSave'),draft=window.TreinoMealBuilder.data();
     document.getElementById('mealTextInput').blur();
     button.disabled=true;button.textContent='Preparando…';
+    document.getElementById('mealTextReview').innerHTML='<div class="pulse-loading" aria-hidden="true"></div>';
     button.setAttribute('aria-busy','true');
     requestAnimationFrame(()=>setTimeout(()=>{
       try{
@@ -168,7 +171,7 @@ function salvarRefeicaoDaTela(){
            document.getElementById('mealTextInput').value.trim()!==source)return;
         if(prepararTextoRefeicao())document.getElementById('mealTextStatus').scrollIntoView({block:'start'});
       }finally{
-        button.removeAttribute('aria-busy');
+        button.removeAttribute('aria-busy');document.querySelector('#mealTextReview .pulse-loading')?.remove();
         if(modoTextoRefeicao()&&!_mealTextRows)atualizarAcoesEntradaRefeicao();
       }
     },0));

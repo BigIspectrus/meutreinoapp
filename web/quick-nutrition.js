@@ -14,12 +14,12 @@
   renderizarBuscaAlimentosNutricao=function(){
     ensureToggle();if(!quick())return originalSearch.apply(this,arguments);
     const host=document.getElementById('nutritionFoodResults');if(!host)return;
-    const query=document.getElementById('nutritionFoodSearch')?.value||'',all=alimentosFiltradosNutricao(query,query?'all':_nutritionFoodScope),foods=all.slice(0,40);resultFoods=new Map(foods.map(f=>[f.id,f]));
-    const note=document.getElementById('nutritionFoodResultsNote');if(note)note.textContent=(all.length>40?'Mostrando 40 de '+all.length+' · refine a busca. ':'')+'Digite as quantidades; o consumo só será registrado ao confirmar a refeição.';
-    host.innerHTML=foods.length?foods.map(food=>{
+    const query=document.getElementById('nutritionFoodSearch')?.value||'',all=alimentosFiltradosNutricao(query,query?'all':_nutritionFoodScope),foods=all;resultFoods=new Map(foods.map(f=>[f.id,f]));
+    const note=document.getElementById('nutritionFoodResultsNote');if(note)note.textContent=(all.length>40?all.length+' resultados · ':'')+'Digite as quantidades; o consumo só será registrado ao confirmar a refeição.';
+    if(foods.length)window.renderWindowed(host,foods,food=>{
       const existing=builder().items().filter(row=>row.food.id===food.id),row=existing[0],snapshot=row?.food||food;
       return '<div class="flow-food-result" data-food-id="'+esc(food.id)+'"><button type="button" class="flow-food-name" data-flow-details="'+esc(food.id)+'"><strong>'+esc(food.name)+'</strong><small>'+esc(food.brand||fonteAlimentoNutricao(food.source))+' · '+formatarNutricao(food.kcal100)+' kcal/100 g</small></button>'+(existing.length>1?'<small class="flow-food-multiple">'+existing.length+' porções na montagem · ajuste na lista acima</small>':amountMarkup(snapshot,row,'result',food.id))+'<span class="flow-food-added" aria-live="polite">'+(existing.length?'Na montagem':'')+'</span></div>';
-    }).join(''):'<p class="nutrition-note">Nenhum alimento encontrado. Ajuste a busca ou consulte o catálogo.</p>';
+    });else host.innerHTML='<p class="nutrition-note">Nenhum alimento encontrado. Ajuste a busca ou consulte o catálogo.</p>';
     renderizarAtalhosRefeicao();
   };
   function updateAmount(box){

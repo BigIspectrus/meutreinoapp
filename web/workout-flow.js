@@ -42,7 +42,9 @@
     if(!row||done(row))return false;
     if(skipped){row.dataset.skipped='1';stopAffectedRest(row.closest('.exercicio-card'),row);}
     else{delete row.dataset.skipped;delete row.dataset.setStartedAt;delete row.dataset.restBeforeSec;delete row.dataset.timingQuality;row.querySelectorAll('input,select,.serie-check,.inc-btn,.set-start-btn,.set-mini-btn').forEach(el=>el.disabled=!!row.closest('.exercicio-card')?.classList.contains('skipped'));}
-    surface(row);if(!restore){changed();if(validTarget()&&document.getElementById('modalExerciseActionsFlow').classList.contains('open'))renderActions();}return true;
+    surface(row);if(!restore){
+      if(skipped)window.showSkipUndo?.(row,()=>{if(canEdit()&&row.isConnected&&!done(row)&&row.dataset.skipped==='1')setSkipped(row,false)});
+      changed();if(validTarget()&&document.getElementById('modalExerciseActionsFlow').classList.contains('open'))renderActions();}return true;
   }
   function skipFromMenu(n){if(!validTarget()||!canEdit())return;const row=rows(target).find(r=>number(r)===Number(n));if(!row||done(row))return;const skip=row.dataset.skipped!=='1',run=()=>{if(validTarget()&&canEdit()&&row.isConnected)setSkipped(row,skip);};if(skip&&Number(row.dataset.setStartedAt)>0)return confirmarAcao('Pular série em andamento?','Ela não será marcada como concluída. Os valores preenchidos serão mantidos para conferência.',run);run();}
   function createSet(card,n,{restore=false}={}){
