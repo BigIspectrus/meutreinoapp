@@ -1,6 +1,9 @@
 package com.treinoapp.app.nativebridge
 
 import android.Manifest
+import android.speech.RecognizerIntent
+import androidx.activity.result.ActivityResult
+import com.getcapacitor.annotation.ActivityCallback
 import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
@@ -319,6 +322,28 @@ class TreinoNativePlugin : Plugin() {
             put("pendingSetSession", p.getString(WorkoutForegroundService.KEY_PENDING_SET_SESSION, null))
             put("pendingSetRequestId", p.getString(WorkoutForegroundService.KEY_PENDING_REQUEST_ID, null))
         })
+    }
+
+    @PluginMethod
+    fun dictateMeal(call: PluginCall) {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Diga as quantidades e os alimentos")
+        }
+        try {
+            startActivityForResult(call, intent, "mealSpeechResult")
+        } catch (e: Exception) {
+            call.reject("Ditado indisponível neste aparelho", e)
+        }
+    }
+
+    @ActivityCallback
+    private fun mealSpeechResult(call: PluginCall?, result: ActivityResult) {
+        val text = if (result.resultCode == android.app.Activity.RESULT_OK)
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() else null
+        call?.resolve(JSObject().apply { put("text", text.orEmpty()) })
     }
 
     @PluginMethod

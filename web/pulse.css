@@ -110,3 +110,31 @@ body.workout-mode.pulse-focus .ex-card-header{padding-block:6px}
 .protein-row b{text-align:right}.protein-row progress{accent-color:var(--pulse-mint);width:100%}
 .pulse-loading{height:130px;border-radius:16px;background:linear-gradient(100deg,var(--surface2) 30%,var(--border) 45%,var(--surface2) 60%);background-size:230% 100%;animation:mealLoad 1.2s linear infinite}
 @keyframes mealLoad{to{background-position:180% 0}}
+
+#dictateMeal:not([hidden]){display:block;margin:0 0 12px}
+.nutrition-entry,.nutrition-entry button{touch-action:pan-y}
+#diaryActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+#diaryActions button{border:0;background:var(--surface2);color:var(--primary);border-radius:12px;min-height:44px;font-weight:600}
+#diaryActions button:last-child{color:var(--danger)}
+.review-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+.review-pair label,.review-pair input{min-width:0;width:100%}
+.review-pair input{margin-top:6px;padding:8px;font-size:13px}
+#reviewStats>div{display:grid;grid-template-columns:1.55fr 1fr 1fr;border-bottom:1px solid var(--border);padding:11px 0;font-size:13px}
+#reviewStats>div>:nth-child(n+2){text-align:right}
+#reviewStats>div>:nth-child(2){color:var(--primary)}
+#sub-review p,#sub-review article{font-size:13px;color:var(--text-muted);line-height:1.55;margin:12px 0}
+#sub-review article b{color:var(--text)}
+#sub-review summary{font-weight:650;cursor:pointer}
+.review-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,22px);grid-auto-columns:22px;gap:3px;overflow:auto;padding:5px 0}
+.review-grid button{background:var(--pulse-mint);opacity:var(--intensity);border:none;border-radius:5px;padding:0;min-height:0}
+.review-grid button:focus{opacity:1;outline:2px solid var(--text);outline-offset:-2px}
+.review-grid button:disabled{visibility:hidden}
+
+#reviewHighlights{margin:14px 0;background:var(--surface2);border-radius:14px;padding:14px;color:var(--primary);font-size:14px}
+#sub-review #reviewHighlights p{margin:5px 0 0}
+#reviewPhotos input{display:block;width:100%;margin:6px 0 16px;accent-color:var(--primary)}
+#reviewPhotos label{font-size:13px}
+#photoStage{position:relative;aspect-ratio:3/4;background:#111;touch-action:pan-y;overflow:hidden;border-radius:14px;margin-bottom:12px}
+#photoStage img,#afterClip{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#afterClip{clip-path:inset(0 0 0 var(--split));background:#111}
+#photoStage i{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:white}

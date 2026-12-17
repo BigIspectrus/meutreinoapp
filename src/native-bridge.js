@@ -35,6 +35,7 @@ window.TreinoNativeBridge = {
   testWatchSetAction: () => call('testWatchSetAction'),
   acknowledgeSetStart: data => call('acknowledgeSetStart', data || {}),
   openNotificationSettings: () => call('openNotificationSettings'),
+  dictateMeal: () => call('dictateMeal'),
   pendingWater: () => call('pendingWater'),
   updateWidgetState: data => call('updateWidgetState', data),
   openWidgetSettings: () => call('openWidgetSettings'),

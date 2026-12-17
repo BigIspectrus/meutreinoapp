@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="13.0.0">
-  <meta name="treinoapp-build" content="2026.12.17.2">
+  <meta name="treinoapp-version" content="13.1.0">
+  <meta name="treinoapp-build" content="2026.12.17.3">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,8 +1086,8 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><strong>Seu dia em um olhar</strong> · Acompanhe as metas de hoje e a semana. Em Personalizar início, arraste os cartões pela alça.</p>
-      <p style="margin-top:8px;"><strong>Registro rápido</strong> · Toque em + para acessar os atalhos. Em Mais → Aplicativo, ajuste o retorno tátil e veja o desempenho.</p>
+      <p><strong>Balanço</strong> · Na área de evolução, compare meses e veja seus recordes e o calendário de atividade.</p>
+      <p><strong>Diário</strong> · Deslize um alimento para os lados para ver ações. Em Digitar refeição, use o ditado do Android e revise antes de salvar.</p>
     </div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
@@ -1274,7 +1274,7 @@
     <div class="meal-context-grid"><label class="meal-context-date">Data<input type="date" id="nutritionDraftDate" onchange="atualizarContextoMontagemPersistente()"></label><label class="meal-context-type">Refeição<select id="nutritionAddMeal"><option value="breakfast">Café da manhã</option><option value="lunch">Almoço</option><option value="dinner">Jantar</option><option value="snack">Lanches</option></select></label><label class="meal-context-time">Horário<input type="time" id="nutritionAddTime"></label></div>
     <div class="meal-entry-modes" role="group" aria-label="Como adicionar alimentos"><button type="button" id="mealModeSearch" aria-pressed="true" onclick="mudarModoEntradaRefeicao(false)">Buscar alimentos</button><button type="button" id="mealModeText" aria-pressed="false" onclick="mudarModoEntradaRefeicao(true)">Digitar refeição</button></div>
     <section id="mealTextPanel" hidden>
-      <label for="mealTextInput">O que você comeu?</label><textarea id="mealTextInput" rows="4" maxlength="6000" placeholder="Café da manhã - 40g de whey, 30g de aveia, 70g de banana, 200mL de leite desnatado" oninput="alterarTextoRefeicao()"></textarea>
+      <button type="button" class="btn btn-outline" hidden id="dictateMeal">Ditar alimentos</button><label for="mealTextInput">O que você comeu?</label><textarea id="mealTextInput" rows="4" maxlength="6000" placeholder="Café da manhã - 40g de whey, 30g de aveia, 70g de banana, 200mL de leite desnatado" oninput="alterarTextoRefeicao()"></textarea>
       <p class="nutrition-note">Separe por vírgulas ou linhas. Para outra refeição, comece uma nova linha com o nome dela.</p>
       <div id="mealTextStatus" role="status" aria-live="polite"></div><div id="mealReviewTools" hidden><button type="button" onclick="document.getElementById('mealTextInput').focus()">Editar texto</button><button type="button" id="mealReviewNext" onclick="revisarProximoAlimento()">Ir à pendência ↓</button></div><div id="mealTextGroups" class="meal-text-groups"></div><div id="mealTextReview"></div>
     </section>
@@ -1777,6 +1777,7 @@
   </div>
   <div class="sub-tabs" id="subTabsProgresso">
     <button class="sub-tab active" data-sub="evolucao">📈 Evolução</button>
+    <button class="sub-tab" data-sub="review">Balanço</button>
     <button class="sub-tab" data-sub="peso">Peso</button>
     <button class="sub-tab" data-sub="atividade">Cardio &amp; passos</button>
     <button class="sub-tab" data-sub="streak">🔥 Streak</button>
@@ -1786,6 +1787,21 @@
     <button class="sub-tab" data-sub="recovery">Recuperação</button>
     <button class="sub-tab" data-sub="agenda">Agenda</button>
   </div>
+  <section class="sub-content" id="sub-review">
+    <div class="card"><div class="card-title">Balanço mensal</div><div class="review-pair"><label>Mês principal<input type="month" id="reviewA"></label><label>Comparar com<input type="month" id="reviewB"></label></div><div id="reviewHighlights"></div><div id="reviewStats"></div></div>
+    <div class="card"><div class="card-title">Consistência no ano</div><select aria-label="Indicador do calendário" id="reviewMetric"><option value="train">Treino</option><option value="food">Alimentação</option><option value="steps">Passos</option><option value="cardio">Cardio</option><option value="weight">Peso</option></select><div id="reviewYear"></div><p id="reviewDay" aria-live="polite"></p></div>
+    <details class="card" id="reviewPhotos"><summary>Comparar fotos</summary>
+    <p>Escolha duas fotos com enquadramento parecido. Ajuste a segunda e deslize para comparar. As imagens são liberadas ao fechar esta seção.</p>
+    <label>Antes<input type="file" id="beforeFile" accept="image/*"></label>
+    <label>Depois<input type="file" id="afterFile" accept="image/*"></label>
+    <div id="photoStage" hidden><img alt="Antes" id="beforeImg"><div id="afterClip"><img alt="Depois" id="afterImg"></div><i></i></div>
+    <div id="photoControls" hidden><label>Divisória<input id="divider" type="range" min="0" max="100" value="50"></label>
+    <label>Zoom da segunda foto<input type="range" id="zoomPhoto" min="70" max="180" value="100"></label>
+    <label>Horizontal<input type="range" id="photoX" min="-50" max="50" value="0"></label>
+    <label>Vertical<input type="range" id="photoY" min="-50" max="50" value="0"></label></div></details>
+    <details class="card"><summary>Recordes por exercício</summary><div id="reviewRecords"></div></details>
+    <details class="card"><summary>Exercícios estáveis</summary><div id="reviewStable"></div></details>
+  </section>
   <div class="sub-content active" id="sub-evolucao">
   <details class="card workflow-muscle-panel"><summary>Séries por músculo · semana</summary><div id="muscleWeeklyContent"></div></details>
   <details class="card workflow-muscle-panel"><summary>Evolução contextual · carga, reps e esforço</summary><div id="progressQualityContent"></div></details>
@@ -2385,14 +2401,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '13.0.0';
-const APP_BUILD = '2026.12.17.2';
+const APP_VERSION = '13.1.0';
+const APP_BUILD = '2026.12.17.3';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v13.0.0-202612172';
+const APP_CACHE_VERSION = 'treinoapp-v13.1.0-202612173';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2623,6 +2639,7 @@ function ativarSubTab(subId) {
   if(btn) btn.classList.add('active');
   if(content) { content.style.display='block'; content.classList.add('active'); }
   if(subId==='evolucao') {atualizarGrafico();renderizarEvolucaoRotina();sincronizarAtividadesHealth(false);}
+  if(subId==='review')window.showReview?.();
   if(subId==='atividade') {renderizarAtividades();sincronizarAtividadesHealth(false);}
   if(subId==='peso') {renderizarTelaPeso();carregarRecoveryHealth(false);}
   if(subId==='streak') renderizarStreak();
@@ -7461,5 +7478,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./nutrition-diary.js"></script>
 <script src="./hydration.js"></script>
 <script src="./pulse.js"></script>
+<script src="./review.js"></script>
 </body>
 </html>
