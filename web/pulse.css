@@ -418,3 +418,60 @@ body:has(.zoom151[open]){overflow:hidden}
 #headerContextTitle.reduced153{transform:scale(.88)}
 @media(prefers-reduced-motion:no-preference){body:not(.quiet-motion) #headerContextTitle{transition:transform .18s ease}}
 .modal-overlay.open :is(input,select,textarea){scroll-margin-block:65px 110px}
+
+/* 15.4 · Espaço útil dos diálogos e dos exercícios */
+dialog.panel152{
+ --edge-t:max(var(--app-safe-top,0px),env(safe-area-inset-top,0px));
+ --edge-b:max(var(--app-safe-bottom,0px),env(safe-area-inset-bottom,0px));
+ position:fixed;inset:calc(var(--edge-t) + 10px) calc(var(--app-safe-right,0px) + 10px) calc(var(--edge-b) + 10px) calc(var(--app-safe-left,0px) + 10px);
+ margin:auto;width:min(480px,calc(100vw - 20px - var(--app-safe-left,0px) - var(--app-safe-right,0px)));
+ max-width:none;max-height:calc(100dvh - var(--edge-t) - var(--edge-b) - 20px);
+ padding:0 14px 16px;overflow:auto;scroll-padding-top:76px;overscroll-behavior:contain
+}
+dialog.panel152[open]{display:flex;flex-direction:column;overflow:hidden}
+dialog.panel152>header{position:static;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--border);padding:10px 0;gap:10px}
+dialog.panel152>header strong{font-size:1.05rem;line-height:1.25;overflow-wrap:break-word;min-width:0}
+dialog.panel152>header>.btn{width:auto!important;min-width:72px;font-size:.86rem;padding:8px 13px}
+dialog.panel152>div{display:flex;flex-direction:column;min-height:0;overflow:auto;padding-top:12px;overscroll-behavior:contain;scroll-padding-block:12px 22px}
+dialog.panel152>div>*{flex-shrink:0;min-width:0;max-width:100%;box-sizing:border-box}
+dialog.panel152 .sort152{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:5px}
+dialog.panel152 .sort152>.btn{width:44px!important;min-width:0!important;padding:0;height:44px}
+dialog.panel152 .sort152>:nth-child(2){min-width:0;line-height:1.35;white-space:normal;word-break:normal;overflow-wrap:break-word}
+dialog.panel152 .sort152 label{display:flex;align-items:center;gap:4px}
+dialog.panel152 .sort152 input[type=checkbox]{flex:none;margin:0}
+dialog.panel152 .days152{grid-template-columns:repeat(7,minmax(0,1fr))}
+dialog.panel152 .days152 .btn{min-width:0!important;padding:2px}
+dialog.panel152 .list153 button{width:100%;text-align:left;line-height:1.45;overflow-wrap:break-word}
+dialog.panel152 .batch152{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(62px,24%) auto;gap:6px}
+dialog.panel152 .batch152 input{margin:0}
+dialog.panel152 .pages154{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+dialog.panel152 .pages154 .btn{min-width:0;width:100%;min-height:58px;line-height:1.3;padding:8px 4px;font-size:.92rem}
+dialog.panel152 .pages154 .btn:first-child{grid-column:1/-1}
+body:has(dialog.panel152[open]){overflow:hidden}
+body #oneHandWorkout .controls152{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:6px}
+body #oneHandWorkout .controls152 .btn,.v-today .controls152 .btn{width:auto!important;min-width:0!important;white-space:normal;overflow-wrap:break-word;line-height:1.25;padding:6px 3px}
+body #oneHandWorkout .controls152:has(button:last-child:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+.v-today .controls152{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+body #exerciciosAtivos .exercicio-card .ex-card-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+body #exerciciosAtivos .ex-card-header>.ex-name{flex:1 1 145px;min-width:min(145px,100%);max-width:100%;white-space:normal;line-height:1.3;overflow-wrap:break-word;word-break:normal}
+body #exerciciosAtivos .ex-card-header>.ex-header-actions{display:flex;flex:0 1 auto;max-width:100%;min-width:0;align-items:center;flex-wrap:wrap;gap:6px;margin-left:auto}
+body #exerciciosAtivos .ex-header-actions>button:is(.session-order-btn,.flow-ex-menu){flex:none;width:auto!important;min-width:44px;min-height:44px}
+body #exerciciosAtivos .ex-header-actions>.flow-ex-menu{order:4}
+body #exerciciosAtivos .ex-header-actions>.session-order-btn{order:3}
+body #exerciciosAtivos .ex-header-actions>.badge{order:1}
+body #exerciciosAtivos .ex-header-actions>.session-origin-badge{order:0}
+@media(max-width:480px){
+ body #exerciciosAtivos .ex-card-header>.ex-header-actions{flex:1 0 100%;justify-content:flex-start}
+ body #exerciciosAtivos .ex-header-actions>.flow-ex-menu{margin-inline-start:auto}
+ body #exerciciosAtivos .ex-header-actions:has(.badge)>.session-origin-badge{margin-right:auto}
+ body #exerciciosAtivos .ex-header-actions>.session-order-btn+.session-order-btn{margin-left:0}
+}
+@media(max-width:350px){
+ dialog.panel152 .sort152{grid-template-columns:44px minmax(0,1fr) 44px 44px}
+ dialog.panel152 .sort152>:nth-child(2){grid-column:1/-1;grid-row:1}
+ dialog.panel152 .sort152>:nth-child(3){grid-column:3}
+ dialog.panel152 .pages154{grid-template-columns:1fr}
+}
+
+.header-right .pages152.btn,.header-right #btnTema{flex:0 0 44px;width:44px!important;min-width:44px;padding:0;justify-content:center}
+@media(max-width:360px){body:not(.no-pulse-fab) .header-right #btnTema{display:none!important}.header-right{gap:5px}}

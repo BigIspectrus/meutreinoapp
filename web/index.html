@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="15.3.0">
-  <meta name="treinoapp-build" content="2026.12.18.6">
+  <meta name="treinoapp-version" content="15.4.0">
+  <meta name="treinoapp-build" content="2026.12.18.7">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,7 +1086,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><b>Treino</b> · Use Aparelho para guardar regulagens e intervalos. Última série permite corrigir valores durante o descanso.</p><p><b>Alimentação</b> · 600 opções no catálogo local. Consulte a fonte, reveja as porções e compare a distribuição das calorias.</p><p><b>Início</b> · Abra Meu dia para conferir registros ou adicionar uma anotação. Em Evolução, consulte os recordes e o calendário.</p></div>
+      <p><b>Evolução → Desempenho e relatório</b> · Compare períodos, consulte cada série e veja como os registros de treino, alimentação e recuperação variam juntos.</p><p>Escolha quais informações compartilhar com seu treinador e gere HTML interativo, PDF, CSV, JSON ou PNG.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2303,10 +2303,10 @@
   <div class="card" data-settings-group="dados">
     <div class="card-title">🌐 Relatório para Personal</div>
     <p style="font-size:.83em;color:var(--text-muted);margin-bottom:12px;">
-      Gere um arquivo HTML com toda sua evolução. Envie pelo WhatsApp, e-mail ou qualquer app. Seu personal abre no navegador do celular ou computador e vê tudo — peso, cargas, PRs, frequência, sessões.
+      Escolha os dados e o período para exportar. O relatório HTML interativo pode ser aberto no navegador sem internet.
     </p>
-    <button class="btn btn-primary" onclick="gerarRelatorioPersonal()" style="margin-bottom:8px;">📄 Gerar Relatório</button>
-    <button class="btn btn-ghost" onclick="compartilharRelatorioPersonal()">📤 Gerar e Compartilhar</button>
+    <button class="btn btn-primary" onclick="openPerformance154('export')" style="margin-bottom:8px;">Gerar relatório</button>
+    <button class="btn btn-ghost" onclick="openPerformance154('share')">Gerar e compartilhar</button>
     <p style="font-size:.72em;color:var(--text-muted);margin-top:8px;">O arquivo abre em qualquer navegador, sem internet, sem instalar nada.</p>
   </div>
 
@@ -2406,14 +2406,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '15.3.0';
-const APP_BUILD = '2026.12.18.6';
+const APP_VERSION = '15.4.0';
+const APP_BUILD = '2026.12.18.7';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v15.3.0-202612186';
+const APP_CACHE_VERSION = 'treinoapp-v15.4.0-202612187';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -7562,5 +7562,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./navigation15.js"></script>
 <script src="./experience.js"></script>
 <script src="./premium.js"></script>
+<script src="./performance.js"></script>
 </body>
 </html>

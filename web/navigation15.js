@@ -56,7 +56,7 @@ function displayStats(){
  hub.replaceChildren();
  const toolbar=el('div','v-tabs');
  for(const n of [7,30,90]){const b=button(n+' dias',()=>{period=n;displayStats()},'');b.setAttribute('aria-pressed',String(n===period));toolbar.append(b)}
- hub.append(toolbar,grid([
+ hub.append(button('Desempenho e relatório',()=>window.openPerformance154()),toolbar,grid([
   ['Peso',kg?fmt(kg)+' kg':'Ver pesagens',()=>overview('peso'),'#ba99ff'],
   ['Musculação',sessions+(sessions===1?' sessão':' sessões'),()=>overview('evolucao')],
   ['Cardio',cardio.length?cardio.length+' sessões':'Modalidades',()=>overview('atividade'),'#ffad76'],

@@ -6,10 +6,10 @@ fmt=n=>n==null?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:1}),day=dat
 put=(k,v)=>localStorage.setItem('ui152'+k,JSON.stringify(v)),get=(k,d)=>{try{return JSON.parse(localStorage.getItem('ui152'+k))??d}catch{return d}};
 const dialog=make('dialog','','panel152'),body=make('div'),title=make('strong'),head=make('header');
 head.append(title,btn('Fechar',()=>dialog.close()));dialog.append(head,body);document.body.append(dialog);
-function open(t,...nodes){title.textContent=t;body.replaceChildren(...nodes);if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
+function open(t,...nodes){title.textContent=t;body.replaceChildren(...nodes);if(!dialog.open)dialog.showModal();body.scrollTop=0}
 const back=window.back15;window.back15=()=>{if(dialog.open){dialog.close();return true}return back()};
 let start;
-dialog.addEventListener('touchstart',e=>{start=dialog.scrollTop===0&&e.target.closest('header')?e.touches[0].clientY:null},{passive:true});
+dialog.addEventListener('touchstart',e=>{start=body.scrollTop===0&&e.target.closest('header')?e.touches[0].clientY:null},{passive:true});
 dialog.addEventListener('touchend',e=>{if(start!=null&&e.changedTouches[0].clientY-start>90)dialog.close();start=null});
 function reorder(items,label,commit){
  const list=make('div');
@@ -230,7 +230,7 @@ canvas.onclick=e=>{const i=Math.max(0,Math.min(rows.length-1,Math.round((e.offse
 }
 
 const nav=all('.bnav-btn[data-tab]'),names=nav.map(b=>b.textContent.trim()),routes=nav.map(b=>()=>b.click());
-names.push('Peso','Cardio','Evolução','Água');routes.push(()=>abrirTelaPeso(),()=>abrirCardioPassos(),report,()=>abrirAguaWidget());
+names.push('Peso','Cardio','Comparar','Água');routes.push(()=>abrirTelaPeso(),()=>abrirCardioPassos(),report,()=>abrirAguaWidget());
 const pref=make('details','','tools151');pref.append(make('summary','Barra inferior e páginas'));
 const defaults=[0,1,2,3,4];
 function navigation(){
@@ -252,7 +252,11 @@ pref.append(btn('Salvar barra',()=>{
  put('nav',order);navigation();toast('Barra atualizada','success')
 }));
 document.querySelector('.v-settings').append(pref);
-const pages=btn('☰',()=>open('Páginas',...names.map((n,i)=>btn(n,()=>{dialog.close();routes[i]()}))));
+const pages=btn('☰',()=>{
+ const grid=make('div','','pages154');
+ grid.append(...names.map((n,i)=>btn(n,()=>{dialog.close();routes[i]()})));
+ open('Páginas',grid)
+});
 pages.setAttribute('aria-label','Todas as páginas');pages.classList.add('pages152');document.querySelector('.header-right').prepend(pages);
 window.addEventListener('load',navigation);
 window.report152=report;
@@ -444,7 +448,7 @@ if(today){
   const water=TreinoHydration.summary(date);
   if(water.totalMl)add('','Água · '+fmt(water.totalMl)+' mL',()=>{abrirAguaWidget();selecionarDataNutricao(date)});
   const activity=getAtividadeHealth();
-  for(const s of activity.sessions||[])if(s.date===date)add(s.startMs?new Date(s.startMs).toTimeString().slice(0,5):'','Cardio · '+(s.title||s.kind||'Atividade'),()=>abrirCardioPassos());
+  for(const s of activity.sessions||[])if(s.date===date)add(s.startMs?new Date(s.startMs).toTimeString().slice(0,5):'','Cardio · '+(TreinoActivityData.kinds[s.kind]||s.title||'Atividade'),()=>abrirCardioPassos());
   const list=make('div','','list153');
   rows.sort((a,b)=>String(b.time).localeCompare(String(a.time)));
   for(const x of rows)list.append(btn((x.time?String(x.time).slice(0,5)+' · ':'')+x.text,()=>{dialog.close();x.run()}));
