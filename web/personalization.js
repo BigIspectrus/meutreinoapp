@@ -3,14 +3,11 @@ const HOME_LAYOUT_KEY='homeLayoutV1288';
 const HOME_CARDS=[
   {id:'workout',slot:'homeSlotWorkout',label:'Treino sugerido ou em andamento',placement:'main'},
   {id:'week',slot:'homeSlotWeek',label:'Resumo da semana',placement:'details'},
-  {id:'shortcuts',slot:'homeSlotShortcuts',label:'Atalhos do dia',placement:'main'},
+  {id:'shortcuts',slot:'homeSlotShortcuts',label:'Resumo do dia',placement:'main'},
   {id:'nutrition',slot:'homeSlotNutrition',label:'Alimentação de hoje',placement:'details'},
   {id:'movement',slot:'homeSlotMovement',label:'Cardio e passos',placement:'details'},
-  {id:'challenge',slot:'homeSlotChallenge',label:'Desafio da semana',placement:'details'},
   {id:'charts',slot:'homeSlotCharts',label:'Gráficos rápidos e grupos musculares',placement:'details'},
   {id:'weight',slot:'homeSlotWeight',label:'Evolução do peso',placement:'details'},
-  {id:'level',slot:'homeSlotLevel',label:'Nível e XP',placement:'details'},
-  {id:'achievements',slot:'homeSlotAchievements',label:'Conquistas recentes',placement:'details'},
   {id:'backup',slot:'homeSlotBackup',label:'Situação do backup externo',placement:'details'}
 ];
 function normalizarPainelInicio(raw){
@@ -41,7 +38,7 @@ function aplicarPainelInicio(){
   let hidden=document.getElementById('homeHiddenCards');if(!hidden){hidden=document.createElement('div');hidden.id='homeHiddenCards';hidden.hidden=true;document.getElementById('aba-dashboard').appendChild(hidden);}
   const prefs=getPainelInicio();for(const card of prefs.cards){const def=HOME_CARDS.find(c=>c.id===card.id),element=document.getElementById(def.slot);if(!element)continue;element.hidden=card.placement==='hidden';(card.placement==='main'?main:card.placement==='details'?details:hidden).appendChild(element);}
   const count=prefs.cards.filter(c=>c.placement==='details').length,button=document.getElementById('dashboardMoreToggle');
-  details.classList.toggle('open',prefs.detailsOpen);button.hidden=count===0;button.setAttribute('aria-expanded',String(prefs.detailsOpen));button.innerHTML=(prefs.detailsOpen?'Ocultar detalhes':'Ver detalhes e evolução')+' <span aria-hidden="true">'+(prefs.detailsOpen?'⌃':'⌄')+'</span>';
+  details.classList.toggle('open',prefs.detailsOpen);button.hidden=count===0;button.setAttribute('aria-expanded',String(prefs.detailsOpen));button.innerHTML=(prefs.detailsOpen?'Ocultar detalhes':'Mais detalhes')+' <span aria-hidden="true">'+(prefs.detailsOpen?'⌃':'⌄')+'</span>';
   document.getElementById('homeEmptyState').hidden=prefs.cards.some(c=>c.placement==='main');renderizarResumoBackupInicio();ajustarGraficosInicio();
 }
 

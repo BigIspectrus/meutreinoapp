@@ -250,14 +250,14 @@ window.Experience=Experience;
    host.append(b);
   }
  };
- const settings=make('details'),header=make('summary','Aparência e atalhos');
+ const settings=make('details'),header=make('summary','Tamanho e atalhos');
  settings.className='tools151';settings.append(header);
  const density=make('select');density.setAttribute('aria-label','Espaçamento e tamanho');
  for(const [key,name] of Object.entries({compact:'Compacto',normal:'Confortável',large:'Ampliado'}))density.add(new Option(name,key));
  density.value=localStorage.getItem('density151')||'normal';
  document.body.dataset.density=density.value;
  density.onchange=()=>{document.body.dataset.density=density.value;localStorage.setItem('density151',density.value)};
- settings.append(density,make('p','Escolha os atalhos do Início e do botão +.'));
+ settings.append(density,make('p','Escolha os atalhos do botão +.'));
  for(const [key,[,label]] of Object.entries(catalog)){
   const row=make('label'),c=make('input');c.type='checkbox';c.checked=chosen().includes(key);
   c.onchange=()=>{
@@ -269,25 +269,31 @@ window.Experience=Experience;
  const search=make('input'),results=make('div');
  search.type='search';search.placeholder='Buscar ajustes, backup, vibração…';search.setAttribute('aria-label','Buscar ajustes');
  const menus=[...nav.children];
- nav.prepend(search,results,settings);
+ const appearance=make('details');appearance.id='appearance155';appearance.className='section155';
+ appearance.append(make('summary','Tela, cores e atalhos'),settings);
+ nav.prepend(search,results,appearance);
  const report=make('details'),info=make('div');
- report.className='tools151';report.append(make('summary','Diagnóstico e integridade dos dados'),info,button('Verificar novamente',inspect));nav.append(report);
+ report.id='diagnostic155';report.className='tools151';report.append(make('summary','Diagnóstico e integridade dos dados'),info,button('Verificar novamente',inspect));nav.append(report);
  report.ontoggle=()=>{if(report.open)inspect()};
  search.oninput=()=>{
   const term=normalizarBuscaNutricao(search.value.trim());results.replaceChildren();
-  for(const n of [...menus,settings,report])n.hidden=!!term;
+  const sections=[...appearance.querySelectorAll('details')];
+  for(const n of [...menus,appearance,report])n.hidden=!!term;
+  for(const n of menus)if(term&&normalizarBuscaNutricao(n.textContent).includes(term))n.hidden=false;
+  for(const n of sections)n.hidden=!!term;
   if(!term)return;
-  for(const panel of [settings,report]){
+  for(const panel of [...sections,report]){
+   if(panel!==report&&normalizarBuscaNutricao(appearance.firstChild.textContent).includes(term)){appearance.hidden=false;appearance.open=true;panel.hidden=false}
    if(normalizarBuscaNutricao(panel.innerText+' '+panel.textContent+(panel===report?' health dados armazenamento relógio widgets backup':' tamanho fonte botões favoritos')).includes(term)){
-    panel.hidden=false;panel.open=true;
+    if(panel!==report){appearance.hidden=false;appearance.open=true}panel.hidden=false;panel.open=true;
    }
   }
   for(const card of document.querySelectorAll('#aba-config [data-settings-group]')){
    if(card.hidden||card.style.display==='none')continue;
    const title=card.querySelector('.card-title')?.textContent?.trim()||card.dataset.settingsGroup;
-   if(normalizarBuscaNutricao(card.textContent).includes(term))results.append(button(title.slice(0,68),()=>{abrirCategoriaConfig(card.dataset.settingsGroup);card.scrollIntoView({block:'start'})}));
+   if(normalizarBuscaNutricao(card.textContent+' '+card.dataset.settingsGroup).includes(term))results.append(button(title.slice(0,68),()=>{abrirCategoriaConfig(card.dataset.settingsGroup);card.scrollIntoView({block:'start'})}));
   }
-  if(!results.children.length&&report.hidden&&settings.hidden)results.textContent='Nenhum ajuste encontrado. Tente outra palavra.';
+  if(!results.children.length&&menus.every(n=>n.hidden)&&report.hidden&&appearance.hidden)results.textContent='Nenhum ajuste encontrado. Tente outra palavra.';
  };
  const time=t=>Number(t)>0?new Date(Number(t)).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'sem registro';
  async function inspect(){

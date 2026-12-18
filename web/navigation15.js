@@ -33,9 +33,10 @@ function overview(id){
 }
 const nutrition=$('aba-nutricao'),train=$('aba-treinar'),more=$('aba-config'),progress=$('aba-progresso');
 const label=(sel,t)=>{const n=q(sel);if(n)n.lastChild.textContent=t};
-label('[data-tab="historico"]','Evolução');label('[data-tab="treinar"]','Treino');
+label('[data-tab="historico"]','Evolução');label('[data-tab="treinar"]','Treino');label('[data-tab="config"]','Ajustes');
 HEADER_CONTEXTS.progresso=['Evolução','Indicadores e histórico'];
 HEADER_CONTEXTS.treinar[0]='Treino';
+HEADER_CONTEXTS.config=['Ajustes',''];
 const hub=el('section','sub-content');hub.id='sub-central';progress.prepend(hub);
 const overviewLink=()=>button('‹  Central de evolução',()=>overview('central'),'v-return');
 for(const node of all('#aba-progresso>.sub-content:not(#sub-central),#aba-historico'))node.prepend(overviewLink());
@@ -56,23 +57,27 @@ function displayStats(){
  hub.replaceChildren();
  const toolbar=el('div','v-tabs');
  for(const n of [7,30,90]){const b=button(n+' dias',()=>{period=n;displayStats()},'');b.setAttribute('aria-pressed',String(n===period));toolbar.append(b)}
- hub.append(button('Desempenho e relatório',()=>window.openPerformance154()),toolbar,grid([
+ const top=el('div','section-actions155');
+ top.append(button('Histórico de treinos',()=>irParaAba('historico')),button('Desempenho e relatório',()=>window.openPerformance154()));
+ hub.append(top,toolbar,grid([
   ['Peso',kg?fmt(kg)+' kg':'Ver pesagens',()=>overview('peso'),'#ba99ff'],
   ['Musculação',sessions+(sessions===1?' sessão':' sessões'),()=>overview('evolucao')],
   ['Cardio',cardio.length?cardio.length+' sessões':'Modalidades',()=>overview('atividade'),'#ffad76'],
   ['Passos',daily.length?fmt(Math.round(average(daily,'steps')))+' / dia':'Ver passos',()=>openSteps(),'#52c9c5'],
   ['Sono e recuperação',nights.length?fmt(average(nights,'sleepMinutes')/60)+' h / noite':'Ver recuperação',()=>overview('recovery'),'#c39fff'],
   ['Alimentação',days?fmt(Math.round(totaisNutricao(food).kcal/days))+' kcal / dia':'Ver análises',()=>{irParaAba('nutricao');foodPage(3)},'#53cea1']
- ]),el('p','nutrition-note','Último peso e médias dos dias com registro. Toque para explorar cada área.'));
- hub.append(button('Histórico de treinos',()=>irParaAba('historico')));
- for(const [id,name] of Object.entries({review:'Balanço mensal',agenda:'Calendário e agenda',metas:'Metas e conquistas',streak:'Frequência e sequência',batalha:'Batalha semanal',rm:'Calculadora de 1RM'}))hub.append(button(name,()=>overview(id)));
+ ]),el('p','nutrition-note','Médias dos dias registrados e último peso.'));
+ const more=el('details','section155');
+ more.append(el('summary','','Ferramentas de treino'));
+ for(const [id,name] of Object.entries({metas:'Metas de carga e previsões',streak:'Frequência e recordes',rm:'Aquecimento e calculadora de 1RM'}))more.append(button(name,()=>overview(id)));
+ hub.append(button('Balanço mensal',()=>overview('review')),button('Calendário e agenda',()=>overview('agenda')),more);
 }
 const sub=ativarSubTab;
 ativarSubTab=function(id){
  sub(id);
  if(id==='central')displayStats();
  if(id==='recovery')window.drawRecovery15?.();
- const title={evolucao:'Musculação',review:'Balanço',recovery:'Recuperação',agenda:'Agenda',streak:'Frequência',metas:'Metas',rm:'Calculadora',batalha:'Batalha'}[id];
+ const title={evolucao:'Musculação',review:'Balanço',recovery:'Recuperação',agenda:'Agenda',streak:'Frequência',metas:'Metas',rm:'Calculadoras'}[id];
  if(title&&_currentTab==='progresso')$('headerContextTitle').textContent=title;
  if(id==='peso')weightPage(0);
  if(id==='atividade')movementPage(0);
@@ -100,8 +105,16 @@ const settingsCards=all('[data-settings-group]',more);
 const [models,equipment]=settingsCards.filter(n=>n.dataset.settingsGroup==='treinos');
 for(const n of [models,equipment]){n.removeAttribute('data-settings-group');n.classList.remove('settings-active');train.append(n)}
 const exerciseList=el('div','v-grid');equipment.append(exerciseList);
+// O início do treino tem prioridade sobre os avisos e utilitários.
+const utility=el('div','utilities155');
+const timer=$('timerCardMobile'),toggle=$('maisOpcoesBtn'),extra=$('maisOpcoesContent');
+toggle.firstChild.textContent='Registro manual e utilitários ';
+toggle.setAttribute('role','button');toggle.tabIndex=0;
+toggle.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle.click()}};
+utility.append(timer,toggle,extra,$('notifBanner'));
+train.insertBefore(utility,models);
 const controls=[...train.children].filter(n=>n!==$('treinoAtivoCard')&&n!==models&&n!==equipment);
-const trainPage=switcher(train,['Treinar','Modelos','Exercícios'],i=>{
+const trainPage=switcher(train,['Iniciar','Editar fichas','Exercícios'],i=>{
  controls.forEach(n=>n.classList.toggle('v-off',i!==0));
  models.classList.toggle('v-off',i!==1);equipment.classList.toggle('v-off',i!==2);
  if(i===1)renderizarListaTreinosSalvos();
@@ -114,8 +127,9 @@ const trainPage=switcher(train,['Treinar','Modelos','Exercícios'],i=>{
   }
  }
 });
-const groups={perfil:'Perfil e aparência',treinos:'Preferências de treino',health:'Health Connect e relógio',dados:'Dados e backup',app:'Aplicativo e ferramentas'};
+const groups={perfil:'Perfil e preferências',treinos:'Controles de treino',health:'Health Connect e relógio',dados:'Relatórios e backup',app:'Aplicativo e widgets'};
 const settingsNav=el('section','v-settings');
+q(':scope>.section-heading',more)?.classList.add('v-off');
 q('.settings-hub',more).after(settingsNav);
 const oldCategory=abrirCategoriaConfig;
 abrirCategoriaConfig=function(group){
@@ -126,7 +140,7 @@ function showSettings(){
  settingsNav.hidden=false;settingsBack.hidden=true;
  $('runtimeStorageNote').classList.add('v-off');all('[data-settings-group]',more).forEach(n=>n.classList.remove('settings-active'));
 }
-const settingsBack=button('‹  Todos os ajustes',showSettings,'v-return');more.prepend(settingsBack);
+const settingsBack=button('‹  Todos os ajustes',()=>{showSettings();scrollTo(0,0)},'v-return');more.prepend(settingsBack);
 for(const [key,name] of Object.entries(groups))settingsNav.append(button(name,()=>abrirCategoriaConfig(key)));
 for(const [name,node] of [['Widgets da tela inicial',$('nativeWidgetsCard')],['Computador na rede local',settingsCards.find(n=>n.textContent.includes('Computador na rede'))]]){
  if(node&&(!name.startsWith('Widgets')||isNativeAndroid()))settingsNav.append(button(name,()=>{abrirCategoriaConfig(node.dataset.settingsGroup);node.scrollIntoView()}));
@@ -138,6 +152,7 @@ const actions=q('.nutrition-primary-actions',nutrition);
 const textMeal=q(':scope>button[onclick*="abrirRefeicaoPorTexto"]',nutrition);
 const planner=q(':scope>button[onclick*="abrirPlanejamento"]',nutrition);
 const tools=q('.nutrition-more-tools',nutrition);
+$('nutritionDayContext').after(actions);
 const parts=[...nutrition.children];
 const library=el('section','v-library'),analytics=el('section'),plan=el('section');
 nutrition.append(plan,library,analytics);
@@ -149,7 +164,11 @@ for(const [title,run] of [
  ['Importar alimentos em JSON',()=>$('nutritionFoodBatchFile').click()],
  ['Revisar duplicados',()=>abrirConciliacaoAlimentos()],
  ['Código de barras',()=>lerCodigoBarrasNutricao()]
-])library.append(button(title,run));
+ ])library.append(button(title,run));
+const [mine,create,catalog,recipes,importFood,duplicates,barcode]=[...library.children];
+const manage=el('details','section155');
+manage.append(el('summary','','Importar e revisar duplicados'),importFood,duplicates);
+library.replaceChildren(mine,recipes,el('h3','label155','Adicionar à biblioteca'),create,catalog,barcode,manage);
 analytics.append(button('Metas e micronutrientes',()=>abrirMetasNutricao()),button('Relatório mensal',()=>abrirRelatorioMensalNutricao()),$('nutritionWeekly'));
 if(planner){planner.textContent='Planejar refeições';plan.append(planner)}
 plan.append($('coachFood'));
@@ -160,7 +179,8 @@ const foodPage=switcher(nutrition,['Diário','Planejar','Biblioteca','Análises'
  nutrition.dataset.page=i;
  daily.forEach(n=>n.classList.toggle('v-off',i!==0||n===tools));
  [plan,library,analytics].forEach((n,k)=>n.hidden=k+1!==i);
- $('coachFood').open=i===1;
+ $('coachFood').open=false;
+ for(const n of [q('.nutrition-datebar',nutrition),$('nutritionDayContext')])n?.classList.toggle('v-off',i>1);
  if(i===3){renderizarSemanaNutricao();window.weekBalance15?.()}
 });
 const picker=el('div','modal-overlay');picker.id='mealPicker15';
@@ -173,8 +193,12 @@ for(const [name,fn] of [
  ['Copiar dia anterior',()=>copiarDiaAnteriorNutricao()]
 ])sheet.append(button(name,()=>{fecharModal(picker.id);fn()}));
 picker.append(sheet);document.body.append(picker);
-const add=q('button',actions);add.textContent='+ Registrar refeição';add.onclick=()=>picker.classList.add('open');
-if(textMeal)textMeal.textContent='Digitar refeição';
+const add=q('button',actions);add.textContent='+ Refeição';add.onclick=()=>picker.classList.add('open');
+if(textMeal)textMeal.textContent='Por texto';
+const directText=q('.meal-text-shortcut',nutrition);
+if(directText){actions.append(directText);directText.textContent='Por texto';directText.setAttribute('aria-label','Digitar refeição')}
+const scan=q('.nutrition-scan-btn',actions);
+if(scan)scan.classList.add('v-off');
 const bottle=$('hydrationBottle').closest('label')||$('hydrationBottle');
 $('hydrationGoalForm').before(bottle);bottle.classList.add('v-bottle');
 const waterToggle=$('hydrationGoalToggle');waterToggle.textContent='Ajustar';waterToggle.setAttribute('aria-label','Garrafa, meta e registros de água');
@@ -211,8 +235,8 @@ function renderToday(){
  const last=Object.entries(getPesosParaTendencia()).filter(([d])=>d<=date).sort(([a],[b])=>a.localeCompare(b)).at(-1);
  const water=TreinoHydration.summary(date);
  const total=totaisNutricao(getRegistrosNutricao().filter(r=>r.date===date));
- const quick=el('div','v-quick');
- window.shortcuts151(quick,true);
+ const quick=el('div','quick155');
+ quick.append(button('Refeição por texto',()=>abrirRefeicaoTextoWidget(),''),button('Meu dia',()=>window.timeline153(),''));
  const completed=health.workoutCount>0&&!treinoAtivoTemplate;
  const next=q('#homeSlotWorkout .home-workout');
  const plan=getWeeklyPlan();

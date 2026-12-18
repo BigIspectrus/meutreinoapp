@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="15.4.0">
-  <meta name="treinoapp-build" content="2026.12.18.7">
+  <meta name="treinoapp-version" content="15.5.0">
+  <meta name="treinoapp-build" content="2026.12.18.8">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -326,21 +326,7 @@
     .meta-progress-fill.done{background:var(--success);}
     .meta-pct{font-size:.75em;color:var(--text-muted);text-align:right;}
 
-    /* ── CONQUISTAS ── */
-    .conquistas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px;}
-    .conquista-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 6px;text-align:center;transition:.2s;}
-    .conquista-card.unlocked{border-color:var(--accent);background:var(--accent-dim);}
-    .conquista-card.locked{opacity:.4;filter:grayscale(1);}
-    .conquista-icon{font-size:1.8em;margin-bottom:4px;}
-    .conquista-nome{font-size:.7em;font-weight:700;line-height:1.2;color:var(--text-muted);}
-    .conquista-card.unlocked .conquista-nome{color:var(--accent);}
 
-    /* ── DESAFIO SEMANAL ── */
-    .desafio-card{background:linear-gradient(135deg,var(--primary-dim),var(--accent-dim));border:1px solid var(--primary);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
-    .desafio-title{font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.2em;font-weight:800;color:var(--accent);margin-bottom:6px;}
-    .desafio-desc{font-size:.88em;color:var(--text);margin-bottom:10px;}
-    .desafio-prog{background:rgba(0,0,0,.2);border-radius:6px;height:10px;overflow:hidden;}
-    .desafio-fill{height:100%;border-radius:6px;background:var(--accent);transition:width .6s;}
 
     /* ── ANÁLISE HORÁRIO ── */
     .horario-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
@@ -380,9 +366,6 @@
     .dash-quick-btn .dq-icon{display:block;font-size:1.4em;margin-bottom:3px;}
 
     /* ── XP / NÍVEL ── */
-    .xp-bar-wrap{background:var(--surface2);border-radius:8px;height:12px;overflow:hidden;margin:6px 0 3px;}
-    .xp-bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--primary),var(--accent));transition:width .8s ease;}
-    .nivel-badge{display:inline-flex;align-items:center;gap:6px;background:var(--accent-dim);border:1px solid var(--accent);border-radius:20px;padding:4px 12px;font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-weight:700;font-size:.95em;color:var(--accent);}
 
     /* ── BUSCA HISTÓRICO ── */
     .hist-search{display:flex;gap:8px;margin-bottom:10px;}
@@ -411,34 +394,6 @@
     .backup-hist-item:last-child{border-bottom:none;}
 
 
-    /* ── BATALHA SEMANAL ── */
-    .batalha-wrap{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:12px 0;}
-    .batalha-lado{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center;}
-    .batalha-lado.voce{border-color:var(--primary);}
-    .batalha-lado.passado{border-color:var(--text-muted);}
-    .batalha-nome{font-size:.72em;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:4px;}
-    .batalha-val{font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.8em;font-weight:800;}
-    .batalha-lado.voce .batalha-val{color:var(--primary);}
-    .batalha-lado.passado .batalha-val{color:var(--text-muted);}
-    .batalha-vs{font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.4em;font-weight:800;color:var(--accent);text-align:center;}
-    .batalha-stat{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:.88em;}
-    .batalha-stat:last-child{border-bottom:none;}
-    .batalha-stat-label{color:var(--text-muted);}
-    .batalha-win{color:var(--success);font-weight:700;}
-    .batalha-lose{color:var(--danger);font-weight:700;}
-    .batalha-tie{color:var(--text-muted);}
-    .batalha-ex-row{background:var(--surface2);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px;}
-    .batalha-ex-nome{font-weight:700;font-size:.9em;margin-bottom:6px;color:var(--accent);}
-    .batalha-ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-    .batalha-ex-cell{text-align:center;font-size:.82em;}
-    .batalha-ex-cell .lbl{color:var(--text-muted);font-size:.75em;}
-    .batalha-ex-cell .val{font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.2em;font-weight:800;}
-    .batalha-ex-cell.melhor .val{color:var(--success);}
-    .batalha-ex-cell.pior .val{color:var(--danger);}
-    .batalha-resultado{text-align:center;padding:14px;border-radius:var(--radius-sm);margin-bottom:12px;font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.3em;font-weight:800;}
-    .batalha-resultado.ganhou{background:var(--success-dim);color:var(--success);border:1px solid var(--success);}
-    .batalha-resultado.perdeu{background:var(--danger-dim);color:var(--danger);border:1px solid var(--danger);}
-    .batalha-resultado.empate{background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent);}
 
     /* ── AQUECIMENTO ── */
     .aquec-serie{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;}
@@ -828,7 +783,7 @@
 <!-- MODAL AQUECIMENTO -->
 <div class="modal-overlay" id="modalAquecimento">
   <div class="modal">
-    <div class="modal-title">🔥 Calculadora de Aquecimento</div>
+    <div class="modal-title">Aquecimento</div>
     <p style="font-size:.83em;color:var(--text-muted);margin-bottom:14px;">
       Informe o peso alvo da sua série de trabalho e quantas séries de aquecimento quer fazer. O app distribui as cargas de forma progressiva e segura.
     </p>
@@ -1086,7 +1041,9 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><b>Evolução → Desempenho e relatório</b> · Compare períodos, consulte cada série e veja como os registros de treino, alimentação e recuperação variam juntos.</p><p>Escolha quais informações compartilhar com seu treinador e gere HTML interativo, PDF, CSV, JSON ou PNG.</p></div>
+      <p><b>Início</b> · Toque em + para registrar algo. Use Meu dia para consultar ou corrigir lançamentos.</p>
+<p><b>Evolução</b> · Histórico e relatórios ficam juntos. Em Ferramentas você encontra metas de carga, aquecimento e 1RM.</p>
+<p><b>Mais</b> · Personalização e diagnóstico têm seções próprias. A busca também encontra estes ajustes.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -1464,9 +1421,8 @@
   <div class="home-panel-slot" id="homeSlotMovement"><button type="button" class="activity-dashboard" id="activityDashboard" onclick="abrirCardioPassos()" aria-label="Ver cardio e passos"></button></div>
   </div>
   <div class="card home-empty" id="homeEmptyState" hidden><strong>Seu início, do seu jeito</strong><p>Escolha os cartões que quer ver aqui. As outras áreas continuam acessíveis pelo menu inferior.</p><button class="btn btn-outline" onclick="abrirPersonalizacaoInicio()">Escolher cartões</button></div>
-  <button type="button" class="dashboard-more-toggle" id="dashboardMoreToggle" onclick="toggleDashboardSecondary()" aria-expanded="false">Ver evolução e conquistas <span aria-hidden="true">⌄</span></button>
+  <button type="button" class="dashboard-more-toggle" id="dashboardMoreToggle" onclick="toggleDashboardSecondary()" aria-expanded="false">Mais detalhes <span aria-hidden="true">⌄</span></button>
   <div class="dashboard-secondary" id="dashboardSecondary">
-  <div class="home-panel-slot" id="homeSlotChallenge"><div id="dashDesafio"></div></div>
 
   <div class="home-panel-slot" id="homeSlotCharts"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
     <div class="card" style="margin-bottom:0;">
@@ -1487,22 +1443,6 @@
     <canvas id="dashPesoChart" height="80"></canvas>
   </div>
 
-  </div>
-  <div class="home-panel-slot" id="homeSlotLevel">
-  <div class="card">
-    <div class="card-title" style="justify-content:space-between;">
-      <span>⭐ Nível & XP</span>
-      <div id="nivelBadge"></div>
-    </div>
-    <div id="xpContent"></div>
-  </div>
-  </div>
-
-  <div class="home-panel-slot" id="homeSlotAchievements">
-  <div class="card">
-    <div class="card-title">🏅 Conquistas recentes</div>
-    <div class="conquistas-grid" id="dashConquistas"></div>
-  </div>
   </div>
   <div class="home-panel-slot" id="homeSlotBackup"><div id="homeBackupSummary"></div></div>
   </div>
@@ -1543,7 +1483,7 @@
   </section>
   <!-- selecionar treino -->
   <div class="card workout-picker">
-    <div class="section-heading"><h2>Escolher modelo</h2><button type="button" class="btn btn-ghost btn-sm" onclick="abrirModalTreino()">+ Criar modelo</button></div>
+    <div class="section-heading"><h2>Iniciar com uma ficha</h2><button type="button" class="btn btn-ghost btn-sm" onclick="abrirModalTreino()">+ Nova ficha</button></div>
     <label class="visually-hidden" for="treinoBusca">Buscar treino</label>
     <input type="search" id="treinoBusca" placeholder="Buscar treino ou grupo muscular" oninput="filtrarTreinosUI()" autocomplete="off">
     <div class="treino-selector" id="treinoSelector"></div>
@@ -1781,9 +1721,8 @@
     <button class="sub-tab" data-sub="review">Balanço</button>
     <button class="sub-tab" data-sub="peso">Peso</button>
     <button class="sub-tab" data-sub="atividade">Cardio &amp; passos</button>
-    <button class="sub-tab" data-sub="streak">🔥 Streak</button>
+    <button class="sub-tab" data-sub="streak">Frequência</button>
     <button class="sub-tab" data-sub="metas">🎯 Metas</button>
-    <button class="sub-tab" data-sub="batalha">⚔️ Batalha</button>
     <button class="sub-tab" data-sub="rm">🧮 Calc. RM</button>
     <button class="sub-tab" data-sub="recovery">Recuperação</button>
     <button class="sub-tab" data-sub="agenda">Agenda</button>
@@ -1995,7 +1934,7 @@
 
   <!-- PRs -->
   <div class="card">
-    <div class="card-title">🏆 Recordes Pessoais (PR)</div>
+    <div class="card-title">Recordes Pessoais (PR)</div>
     <div id="prList"></div>
   </div>
 
@@ -2006,29 +1945,37 @@
   </div>
 
   </div><!-- /sub-streak -->
-  <div class="sub-content" id="sub-batalha">
+  <div class="sub-content" id="sub-metas">
 
-  <!-- Seletor de treino para batalha -->
+  <!-- Análise de melhor horário -->
   <div class="card">
-    <div class="card-title" style="justify-content:space-between;">
-      <span>⚔️ Batalha Semanal</span>
-      <span style="font-size:.78em;color:var(--text-muted);" id="batalhaDataRef"></span>
-    </div>
-    <p style="font-size:.83em;color:var(--text-muted);margin-bottom:12px;">
-      Compare o treino atual com sua melhor sessão anterior. Veja exercício por exercício onde você melhorou ou pode melhorar.
-    </p>
-    <div class="form-group">
-      <label>Selecionar Treino</label>
-      <select id="batalhaSelectTreino" onchange="renderizarBatalha()">
-        <option value="">Escolha um treino...</option>
-      </select>
-    </div>
-    <div id="batalhaContent"></div>
+    <div class="card-title">🕐 Melhor Horário para Treinar</div>
+    <p style="font-size:.82em;color:var(--text-muted);margin-bottom:12px;">Baseado nos horários dos seus treinos salvos.</p>
+    <div id="horarioStats"><div class="empty-state"><div class="ei">🕐</div><p>Salve treinos com horário para ver análise.</p></div></div>
   </div>
 
+  <!-- Previsão de 1RM -->
+  <div class="card">
+    <div class="card-title">🔮 Previsão de 1RM</div>
+    <p style="font-size:.82em;color:var(--text-muted);margin-bottom:12px;">Estimativa de quando você atingirá novos recordes com base na sua progressão.</p>
+    <div id="previsaoList"><div class="empty-state"><div class="ei">🔮</div><p>Precisa de pelo menos 3 sessões por exercício.</p></div></div>
+  </div>
+
+  <!-- Metas por exercício -->
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span>🎯 Metas de Carga</span>
+      <button class="btn btn-outline btn-sm" style="width:auto;" onclick="abrirModalMeta()">+ Nova Meta</button>
+    </div>
+    <div id="metasList"><div class="empty-state"><div class="ei">🎯</div><p>Nenhuma meta definida ainda.</p></div></div>
+  </div>
+
+
+  </div><!-- /sub-metas -->
+  <div class="sub-content" id="sub-rm">
   <!-- Calculadora de Aquecimento -->
   <div class="card">
-    <div class="card-title">🔥 Calculadora de Aquecimento</div>
+    <div class="card-title">Aquecimento</div>
     <p style="font-size:.83em;color:var(--text-muted);margin-bottom:12px;">
       Informe o peso alvo e o app distribui as cargas de aquecimento progressivo para chegar preparado na série de trabalho.
     </p>
@@ -2067,52 +2014,8 @@
       💡 Se falhar numa série de aquecimento com carga ≥85% do alvo, provavelmente não conseguirá o peso final naquele dia.
     </p>
   </div>
-
-  </div><!-- /sub-batalha -->
-  <div class="sub-content" id="sub-metas">
-
-  <!-- Score do último treino -->
-  <div class="card" id="scoreCard">
-    <div class="card-title">⭐ Score do Último Treino</div>
-    <div id="scoreContent"><div class="empty-state"><div class="ei">⭐</div><p>Salve um treino para ver seu score.</p></div></div>
-  </div>
-
-  <!-- Análise de melhor horário -->
   <div class="card">
-    <div class="card-title">🕐 Melhor Horário para Treinar</div>
-    <p style="font-size:.82em;color:var(--text-muted);margin-bottom:12px;">Baseado nos horários dos seus treinos salvos.</p>
-    <div id="horarioStats"><div class="empty-state"><div class="ei">🕐</div><p>Salve treinos com horário para ver análise.</p></div></div>
-  </div>
-
-  <!-- Previsão de 1RM -->
-  <div class="card">
-    <div class="card-title">🔮 Previsão de 1RM</div>
-    <p style="font-size:.82em;color:var(--text-muted);margin-bottom:12px;">Estimativa de quando você atingirá novos recordes com base na sua progressão.</p>
-    <div id="previsaoList"><div class="empty-state"><div class="ei">🔮</div><p>Precisa de pelo menos 3 sessões por exercício.</p></div></div>
-  </div>
-
-  <!-- Desafio semanal -->
-  <div id="desafioContainer"></div>
-
-  <!-- Metas por exercício -->
-  <div class="card">
-    <div class="card-title" style="justify-content:space-between;">
-      <span>🎯 Metas de Carga</span>
-      <button class="btn btn-outline btn-sm" style="width:auto;" onclick="abrirModalMeta()">+ Nova Meta</button>
-    </div>
-    <div id="metasList"><div class="empty-state"><div class="ei">🎯</div><p>Nenhuma meta definida ainda.</p></div></div>
-  </div>
-
-  <!-- Conquistas -->
-  <div class="card">
-    <div class="card-title">🏅 Conquistas</div>
-    <div class="conquistas-grid" id="conquistasGrid"></div>
-  </div>
-
-  </div><!-- /sub-metas -->
-  <div class="sub-content" id="sub-rm">
-  <div class="card">
-    <div class="card-title">🧮 Calculadora de 1RM</div>
+    <div class="card-title">Calculadora de 1RM</div>
     <p style="font-size:.83em;color:var(--text-muted);margin-bottom:14px;">Estime sua Repetição Máxima a partir de um esforço submáximo.</p>
     <div class="row">
       <div class="form-group col"><label>Carga (kg)</label><input type="number" id="rmCarga" placeholder="Ex: 60" step="0.5" oninput="calcularRM()"></div>
@@ -2174,7 +2077,7 @@
 
 <!-- ═══════════════ ABA: CONFIG ═══════════════ -->
 <div class="tab-content" id="aba-config">
-  <div class="section-heading"><div><h2>Ajustes e ferramentas</h2><p>Encontre o que precisa por categoria.</p></div></div>
+  <div class="section-heading"><div><h2>Ajustes</h2><p>Encontre o que precisa por categoria.</p></div></div>
   <div class="privacy-note" id="runtimeStorageNote"><strong>Seus dados ficam neste dispositivo.</strong> O TreinoApp usa armazenamento local privado. Faça backups periódicos antes de trocar de aparelho ou apagar os dados do app.</div>
   <div class="settings-hub" aria-label="Categorias de ajustes">
     <button type="button" data-settings-tab="treinos" onclick="abrirCategoriaConfig('treinos')">🏋️ <div>Treinos<span>Rotinas e exercícios</span></div></button>
@@ -2184,7 +2087,7 @@
     <button type="button" data-settings-tab="app" onclick="abrirCategoriaConfig('app')">📱 <div>Aplicativo<span>Versão e ferramentas</span></div></button>
   </div>
   <div class="card" data-settings-group="treinos">
-    <div class="card-title">Meus modelos</div>
+    <div class="card-title">Editar fichas</div>
     <div id="listaTreinosSalvos"></div>
     <button class="btn btn-outline btn-sm" style="width:auto;margin-top:9px;" onclick="abrirModalTreino()">+ Criar Novo Treino</button>
   </div>
@@ -2199,7 +2102,7 @@
       </div>
     </div>
     <div id="avatarOpts" style="display:none;flex-wrap:wrap;gap:8px;margin-top:10px;">
-      💪🏋️🦵🔥⚡🎯🏃🦾🐉🦁🐺🦅🌟💎🚀🏆
+      💪🏋️🦵🔥⚡🎯🏃🦾🐉🦁🐺🦅🌟💎🚀
     </div>
   </div>
 
@@ -2406,14 +2309,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '15.4.0';
-const APP_BUILD = '2026.12.18.7';
+const APP_VERSION = '15.5.0';
+const APP_BUILD = '2026.12.18.8';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v15.4.0-202612187';
+const APP_CACHE_VERSION = 'treinoapp-v15.5.0-202612188';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2540,9 +2443,6 @@ window.onload = async function() {
 
   // Mostrar timer mobile em telas pequenas
   if(window.innerWidth <= 480) document.getElementById('timerCardMobile').style.display = 'block';
-  renderizarScore();
-  renderizarConquistas();
-  renderizarDesafio();
   carregarPerfil();
   carregarSomConfig();
   carregarAlertasDescanso(true);
@@ -2622,7 +2522,7 @@ function toggleDashboardSecondary(){
   if(!content||!btn)return;
   const open=content.classList.toggle('open');
   btn.setAttribute('aria-expanded',String(open));
-  btn.innerHTML=`${open?'Ocultar detalhes':'Ver evolução e conquistas'} <span aria-hidden="true">${open?'⌃':'⌄'}</span>`;
+  btn.innerHTML=`${open?'Ocultar detalhes':'Mais detalhes'} <span aria-hidden="true">${open?'⌃':'⌄'}</span>`;
 }
 
 function abrirCategoriaConfig(group='treinos'){
@@ -2658,8 +2558,7 @@ function ativarSubTab(subId) {
   if(subId==='atividade') {renderizarAtividades();sincronizarAtividadesHealth(false);}
   if(subId==='peso') {renderizarTelaPeso();carregarRecoveryHealth(false);}
   if(subId==='streak') renderizarStreak();
-  if(subId==='batalha') { inicializarBatalha(); renderizarBatalha(); }
-  if(subId==='metas') { renderizarScore(); renderizarHorarioStats(); renderizarPrevisao(); renderizarMetas(); renderizarConquistas(); renderizarDesafio(); }
+  if(subId==='metas') { renderizarHorarioStats(); renderizarPrevisao(); renderizarMetas(); }
   if(subId==='rm') {}
   atualizarCabecalhoAdaptavel();
 }
@@ -2676,7 +2575,7 @@ function isScrollableParent(el) {
     if(el.classList.contains('sub-tabs')||el.classList.contains('filter-bar')||el.classList.contains('heatmap-wrap')
       ||el.classList.contains('heatmap')||el.classList.contains('treino-selector')||el.classList.contains('modal')
       ||el.classList.contains('serie-row')||el.classList.contains('nav-tabs')||el.classList.contains('sound-opts')
-      ||el.classList.contains('periodo-sel')||el.classList.contains('conquistas-grid')
+      ||el.classList.contains('periodo-sel')
       ||el.classList.contains('ex-builder-list')||el.classList.contains('bottom-nav')
       ||el.hasAttribute('draggable')) return true;
     if(el.style.overflowX==='auto'||el.style.overflowX==='scroll') return true;
@@ -3607,7 +3506,7 @@ function renderizarHistorico() {
     div.innerHTML=`
       <div class="hist-info">
         <div class="hist-date">${dataBr} · <span class="badge badge-primary">${esc(t.grupo||'')}</span></div>
-        <div class="hist-ex">${esc(t.exercicio)}${ehPR?'<span class="pr-badge">🏆 PR</span>':''}</div>
+        <div class="hist-ex">${esc(t.exercicio)}${ehPR?'<span class="pr-badge">PR</span>':''}</div>
         <div class="hist-detail">Série ${t.numSerie}: ${esc(textoCargaRegistro(t))} × ${t.reps} reps</div>
       </div>
       <div class="hist-item-edit">
@@ -3848,7 +3747,7 @@ function renderizarStreak() {
   const diasTreino = [...new Set(hist.map(t => t.data))].sort();
   const hojeStr = localDate(new Date());
 
-  // Streak atual — usa localDate (evita bug de fuso UTC-3)
+  // Dias seguidos — usa localDate (evita bug de fuso UTC-3)
   let streak = 0;
   let d = new Date();
   while(true) {
@@ -3887,12 +3786,12 @@ function renderizarStreak() {
     <div class="stat-card">
       <div class="streak-fire">🔥</div>
       <div class="stat-val" style="color:var(--accent)">${streak}</div>
-      <div class="stat-label">Streak atual</div>
+      <div class="stat-label">Dias seguidos</div>
     </div>
     <div class="stat-card">
       <div class="streak-fire">⚡</div>
       <div class="stat-val" style="color:var(--primary)">${maxStreak}</div>
-      <div class="stat-label">Maior streak</div>
+      <div class="stat-label">Maior sequência</div>
     </div>
     <div class="stat-card">
       <div class="streak-fire">📅</div>
@@ -3992,7 +3891,7 @@ function renderizarPRs(hist=null) {
   });
   const sorted = Object.entries(maxEx).sort((a,b) => b[1].carga - a[1].carga);
   const c = document.getElementById('prList');
-  if(sorted.length===0){ c.innerHTML='<div class="empty-state"><div class="ei">🏆</div><p>Nenhum dado ainda.</p></div>'; return; }
+  if(sorted.length===0){ c.innerHTML='<div class="empty-state"><div class="ei"></div><p>Nenhum dado ainda.</p></div>'; return; }
   c.innerHTML = sorted.map(([ex,{carga,data}])=>`
     <div class="pr-item">
       <div>
@@ -4164,93 +4063,6 @@ function atualizarTimerUI(seg) {
   document.body.classList.toggle('ui-resting',seg>0&&!!treinoAtivoTemplate);
   if(treinoAtivoTemplate&&changed)agendarTreinoUmaMao();
   atualizarCabecalhoAdaptavel();
-}
-
-// ════════════════════════════════════════════════
-// SCORE DE TREINO
-// Critérios: volume, PRs, consistência (séries completas), progressão
-// ════════════════════════════════════════════════
-function calcularScoreTreino(registros, todosHistorico) {
-  if(!registros || registros.length === 0) return 0;
-
-  // 1. Volume score (0-30): comparar com média dos últimos 5 treinos do mesmo template
-  const exs = [...new Set(registros.map(r=>r.exercicio))];
-  const data = registros[0].data;
-  let volumeAtual = registros.reduce((a,r)=>a+(volumeRegistro(r)),0);
-
-  const historicoPrev = (todosHistorico||getHist()).filter(r => exs.includes(r.exercicio) && r.data < data && registros.some(t=>t.exercicio===r.exercicio&&tiposCargaCompativeis(t,r)));
-  const datasAnts = [...new Set(historicoPrev.map(r=>r.data))].sort().slice(-5);
-  let volScore = 20; // default médio
-  if(datasAnts.length > 0) {
-    const mediaVol = datasAnts.reduce((acc,d)=>{
-      const v = historicoPrev.filter(r=>r.data===d).reduce((a,r)=>a+(volumeRegistro(r)),0);
-      return acc+v;
-    },0) / datasAnts.length;
-    const ratio = mediaVol > 0 ? volumeAtual/mediaVol : 1;
-    volScore = Math.min(30, Math.round(ratio * 20));
-  }
-
-  // 2. PR score (0-30): quantos PRs batidos
-  const maxAntes = {};
-  historicoPrev.forEach(r=>{ if(setContaParaPR(r)&&(!maxAntes[r.exercicio]||r.carga>maxAntes[r.exercicio])) maxAntes[r.exercicio]=r.carga; });
-  let prs = 0;
-  registros.forEach(r=>{ if(setContaParaPR(r)&&maxAntes[r.exercicio] && r.carga>maxAntes[r.exercicio]) prs++; });
-  const prScore = Math.min(30, prs * 10);
-
-  // 3. Consistência (0-25): séries com reps preenchidas
-  const comReps = registros.filter(r=>r.reps>0).length;
-  const consistScore = Math.round((comReps/registros.length)*25);
-
-  // 4. Progressão (0-15): carga média maior que última sessão
-  let progScore = 10;
-  if(datasAnts.length > 0 && !registros.some(r=>!cargaEmQuilos(r)) && new Set(registros.map(tipoCargaRegistro)).size<=1) {
-    const ultimaData = datasAnts[datasAnts.length-1];
-    const ultimaRegs = historicoPrev.filter(r=>r.data===ultimaData);
-    const mediaAtual = registros.reduce((a,r)=>a+r.carga,0)/registros.length;
-    const mediaUlt = ultimaRegs.length>0 ? ultimaRegs.reduce((a,r)=>a+r.carga,0)/ultimaRegs.length : mediaAtual;
-    progScore = mediaAtual >= mediaUlt ? 15 : 5;
-  }
-
-  return Math.min(100, volScore + prScore + consistScore + progScore);
-}
-
-function renderizarScore() {
-  const hist = getHist();
-  if(hist.length===0) return;
-
-  // Get latest session
-  const ultimaEntry=obterUltimaSessao(hist); if(!ultimaEntry) return;
-  const registrosUltimos=ultimaEntry[1];
-  const ultimaData=registrosUltimos[0].data;
-
-  const score = calcularScoreTreino(registrosUltimos, hist);
-  const dataBr = ultimaData.split('-').reverse().join('/');
-
-  // Salvar score da sessão
-  const scores = JSON.parse(localStorage.getItem('treinoScores')||'{}');
-  scores[ultimaData] = score;
-  localStorage.setItem('treinoScores', JSON.stringify(scores));
-
-  const cor = score>=80?'var(--success)':score>=60?'var(--accent)':score>=40?'var(--primary)':'var(--danger)';
-  const label = score>=80?'Incrível! 🔥':score>=60?'Muito bom! 💪':score>=40?'Bom trabalho 👍':'Continue! 🏃';
-  const circ = 2*Math.PI*40;
-  const dash = circ - (score/100)*circ;
-
-  const el = document.getElementById('scoreContent');
-  if(!el) return;
-  el.innerHTML = `
-    <div style="text-align:center;">
-      <div class="score-ring">
-        <svg width="100" height="100" viewBox="0 0 100 100">
-          <circle class="score-ring-track" cx="50" cy="50" r="40"/>
-          <circle class="score-ring-fill" cx="50" cy="50" r="40"
-            stroke="${cor}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}"/>
-        </svg>
-        <div class="score-ring-text" style="color:${cor}">${score}</div>
-      </div>
-      <div style="font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.2em;font-weight:700;margin-bottom:4px;">${label}</div>
-      <div style="font-size:.8em;color:var(--text-muted);">Sessão de ${dataBr} · ${registrosUltimos.length} séries</div>
-    </div>`;
 }
 
 // ════════════════════════════════════════════════
@@ -4480,24 +4292,6 @@ function apagarMeta(id) {
   });
 }
 
-// ════════════════════════════════════════════════
-// CONQUISTAS / BADGES
-// ════════════════════════════════════════════════
-const CONQUISTAS_DEF = [
-  {id:'primeiro_treino', icon:'🏋️', nome:'Primeiro Treino', desc:'Salvou o primeiro treino', check:(h,s)=>h.length>0},
-  {id:'tres_dias',       icon:'📅', nome:'3 Dias Seguidos', desc:'Streak de 3 dias',          check:(h,s)=>s>=3},
-  {id:'sete_dias',       icon:'🔥', nome:'7 Dias Seguidos', desc:'Streak de 7 dias',          check:(h,s)=>s>=7},
-  {id:'trinta_dias',     icon:'⚡', nome:'30 Dias Seguidos',desc:'Streak de 30 dias',         check:(h,s)=>s>=30},
-  {id:'cem_treinos',     icon:'💯', nome:'100 Treinos',     desc:'100 sessões registradas',   check:(h,s)=>new Set(h.map(r=>r.data)).size>=100},
-  {id:'primeira_tonelada',icon:'🏆',nome:'1 Tonelada',     desc:'1.000kg em um treino',      check:(h,s)=>{ const d=h[h.length-1]?.data; return d&&h.filter(r=>r.data===d).reduce((a,r)=>a+(volumeRegistro(r)),0)>=1000; }},
-  {id:'cinco_prs',       icon:'🥇', nome:'5 PRs',          desc:'5 recordes pessoais',       check:(h,s)=>{ const m={}; let n=0; h.forEach(r=>{if(!m[r.exercicio]||r.carga>m[r.exercicio]){if(m[r.exercicio])n++;m[r.exercicio]=r.carga;}}); return n>=5; }},
-  {id:'variado',         icon:'🎨', nome:'Variado',         desc:'Treinou 5 grupos musculares',check:(h,s)=>new Set(h.map(r=>r.grupo).filter(Boolean)).size>=5},
-  {id:'madrugador',      icon:'🌅', nome:'Madrugador',      desc:'Treinou antes das 7h',      check:(h,s)=>h.some(r=>r.hora&&parseInt(r.hora)<7)},
-  {id:'noturno',         icon:'🌙', nome:'Noturno',         desc:'Treinou depois das 22h',    check:(h,s)=>h.some(r=>r.hora&&parseInt(r.hora)>=22)},
-  {id:'dez_exercicios',  icon:'📚', nome:'10 Exercícios',   desc:'Usou 10 exercícios diferentes',check:(h,s)=>new Set(h.map(r=>r.exercicio)).size>=10},
-  {id:'mil_series',      icon:'💎', nome:'1.000 Séries',    desc:'1.000 séries registradas',  check:(h,s)=>h.length>=1000},
-];
-
 function calcularStreakAtual(hist) {
   const diasTreino = [...new Set(hist.map(t=>t.data))].sort();
   const hojeStr = localDate(new Date());
@@ -4511,88 +4305,6 @@ function calcularStreakAtual(hist) {
   return streak;
 }
 
-function renderizarConquistas() {
-  const el = document.getElementById('conquistasGrid');
-  if(!el) return;
-  const hist = getHist();
-  const streak = calcularStreakAtual(hist);
-  const desbloqueadas = JSON.parse(localStorage.getItem('conquistasDesbloqueadas')||'[]');
-  const novas = [];
-
-  el.innerHTML = CONQUISTAS_DEF.map(c=>{
-    let unlocked = desbloqueadas.includes(c.id);
-    if(!unlocked && c.check(hist, streak)){
-      unlocked=true;
-      if(!desbloqueadas.includes(c.id)) novas.push(c);
-    }
-    return `<div class="conquista-card ${unlocked?'unlocked':'locked'}" title="${c.desc}">
-      <div class="conquista-icon">${c.icon}</div>
-      <div class="conquista-nome">${c.nome}</div>
-    </div>`;
-  }).join('');
-
-  if(novas.length>0){
-    const novosIds = [...desbloqueadas, ...novas.map(c=>c.id)];
-    localStorage.setItem('conquistasDesbloqueadas', JSON.stringify(novosIds));
-    novas.forEach((c,i)=>setTimeout(()=>toast(`🏅 Conquista desbloqueada: ${c.nome}!`,'warn'),i*800));
-  }
-}
-
-// ════════════════════════════════════════════════
-// DESAFIO SEMANAL
-// Gerado deterministicamente a partir da semana do ano
-// ════════════════════════════════════════════════
-function getSemanaAno() {
-  const now = new Date();
-  const start = new Date(now.getFullYear(),0,1);
-  return Math.ceil(((now-start)/86400000+start.getDay()+1)/7);
-}
-
-function gerarDesafio(hist) {
-  const semana = getSemanaAno();
-  const tipos = [
-    { tipo:'frequencia', desc:'Treine pelo menos 4 dias esta semana', alvo:4, unidade:'dias' },
-    { tipo:'volume', desc:'Levante mais de 5 toneladas nesta semana', alvo:5000, unidade:'kg' },
-    { tipo:'exercicios', desc:'Use pelo menos 8 exercícios diferentes', alvo:8, unidade:'exercícios' },
-    { tipo:'series', desc:'Complete pelo menos 30 séries esta semana', alvo:30, unidade:'séries' },
-    { tipo:'frequencia', desc:'Treine pelo menos 3 dias esta semana', alvo:3, unidade:'dias' },
-  ];
-  const desafio = tipos[semana % tipos.length];
-
-  // Calcular progresso atual da semana
-  const hoje = new Date();
-  const dow = hoje.getDay();
-  const inicioSem = new Date(hoje); inicioSem.setDate(hoje.getDate()-(dow===0?6:dow-1));
-  const inicioStr = localDate(inicioSem);
-  const semanaHist = hist.filter(r=>r.data>=inicioStr);
-
-  let prog = 0;
-  if(desafio.tipo==='frequencia') prog = new Set(semanaHist.map(r=>r.data)).size;
-  else if(desafio.tipo==='volume') prog = semanaHist.reduce((a,r)=>a+(volumeRegistro(r)),0);
-  else if(desafio.tipo==='exercicios') prog = new Set(semanaHist.map(r=>r.exercicio)).size;
-  else if(desafio.tipo==='series') prog = semanaHist.length;
-
-  const pct = Math.min(100, Math.round(prog/desafio.alvo*100));
-  return { ...desafio, prog, pct };
-}
-
-function renderizarDesafio() {
-  const el = document.getElementById('desafioContainer');
-  if(!el) return;
-  const hist = getHist();
-  const d = gerarDesafio(hist);
-
-  el.innerHTML = `
-    <div class="desafio-card">
-      <div class="desafio-title">⚡ Desafio da Semana</div>
-      <div class="desafio-desc">${d.desc}</div>
-      <div style="display:flex;justify-content:space-between;font-size:.8em;margin-bottom:6px;">
-        <span style="color:var(--text-muted);">Progresso: ${d.tipo==='volume'?(d.prog/1000).toFixed(1)+'t':d.prog} / ${d.tipo==='volume'?(d.alvo/1000)+'t':d.alvo+' '+d.unidade}</span>
-        <span style="color:var(--accent);font-weight:700;">${d.pct}%${d.pct>=100?' ✅':''}</span>
-      </div>
-      <div class="desafio-prog"><div class="desafio-fill" style="width:${d.pct}%"></div></div>
-    </div>`;
-}
 
 let _detalheSessaoKey=null;
 let _sessionHrChart=null;
@@ -4852,7 +4564,7 @@ async function exportarPDF() {
       checkPage(8);
       doc.setFontSize(10); doc.setFont('helvetica','bold');
       doc.setTextColor(79,142,247);
-      const prStr = series.some(s=>ehPrCargaRegistro(s))?' 🏆':'' ;
+      const prStr = series.some(s=>ehPrCargaRegistro(s))?' · PR':'' ;
       doc.text(`  ${ex}${prStr}`, margin, y); y+=5;
 
       doc.setFont('helvetica','normal'); doc.setTextColor(180,185,210);
@@ -4909,7 +4621,7 @@ function abrirSeletorAvatar() {
   if(el.style.display==='none') {
     el.style.display='flex';
     el.innerHTML='';
-    const emojisAvatar = ['💪','🏋️','🦵','🔥','⚡','🎯','🏃','🦾','🐉','🦁','🐺','🦅','🌟','💎','🚀','🏆'];
+    const emojisAvatar = ['💪','🏋️','🦵','🔥','⚡','🎯','🏃','🦾','🐉','🦁','🐺','🦅','🌟','💎','🚀'];
     emojisAvatar.forEach(em=>{
       const s = document.createElement('span');
       s.textContent=em; s.style.cssText='font-size:1.8em;cursor:pointer;padding:4px;';
@@ -4975,75 +4687,6 @@ function tocarSom(tipo, vezes=3) {
 // Override tocarBeepRepetido to use selected sound
 function tocarBeepRepetido(vezes=3) { tocarSom(getSomAtual(), vezes); }
 
-// ════════════════════════════════════════════════
-// SISTEMA DE XP E NÍVEL
-// ════════════════════════════════════════════════
-const NIVEIS = [
-  {min:0,    max:500,   nome:'Iniciante',    icon:'🥉'},
-  {min:500,  max:1500,  nome:'Novato',       icon:'🥈'},
-  {min:1500, max:3500,  nome:'Intermediário',icon:'🥇'},
-  {min:3500, max:7000,  nome:'Avançado',     icon:'💎'},
-  {min:7000, max:15000, nome:'Expert',       icon:'🏆'},
-  {min:15000,max:30000, nome:'Elite',        icon:'⚡'},
-  {min:30000,max:Infinity,nome:'Lenda',      icon:'🔥'},
-];
-function calcularXP(hist) {
-  let xp = 0;
-  hist.forEach(r=>{ xp += 1; if(r.reps>0) xp += Math.floor(r.reps/5); });
-  // PRs bonus
-  const max={};
-  hist.forEach(r=>{
-    if(!setContaParaPR(r))return;const key=r.exercicio+'|'+tipoCargaRegistro(r),prev=max[key];
-    if(!prev) { max[key]=r.carga; }
-    else if(r.carga>prev) { xp+=50; max[key]=r.carga; }
-  });
-  // Streak bonus
-  const dias=[...new Set(hist.map(r=>r.data))].sort();
-  let streak=0, maxStrk=0, curStrk=0;
-  dias.forEach((d,i)=>{
-    if(i===0){curStrk=1;}
-    else {
-      const prev=new Date(dias[i-1]+'T12:00:00'); prev.setDate(prev.getDate()+1);
-      curStrk = localDate(prev)===d ? curStrk+1 : 1;
-    }
-    maxStrk=Math.max(maxStrk,curStrk);
-  });
-  xp += maxStrk * 10;
-  return xp;
-}
-function getNivel(xp) {
-  return NIVEIS.find(n=>xp>=n.min&&xp<n.max) || NIVEIS[NIVEIS.length-1];
-}
-function renderizarXP() {
-  const hist = getHist();
-  const xp = calcularXP(hist);
-  const nivel = getNivel(xp);
-  const nextNivel = NIVEIS[NIVEIS.indexOf(nivel)+1];
-  const pct = nextNivel ? Math.round((xp-nivel.min)/(nextNivel.min-nivel.min)*100) : 100;
-
-  const badge = document.getElementById('nivelBadge');
-  if(badge) badge.innerHTML=`<div class="nivel-badge">${nivel.icon} ${nivel.nome}</div>`;
-
-  const el = document.getElementById('xpContent');
-  if(!el) return;
-  el.innerHTML=`
-    <div style="display:flex;justify-content:space-between;font-size:.85em;margin-bottom:4px;">
-      <span style="color:var(--text-muted);">${xp.toLocaleString()} XP</span>
-      <span style="color:var(--text-muted);">${nextNivel?`Próximo: ${nextNivel.nome} (${nextNivel.min.toLocaleString()} XP)`:' Nível máximo!'}</span>
-    </div>
-    <div class="xp-bar-wrap"><div class="xp-bar-fill" style="width:${pct}%"></div></div>
-    <div style="font-size:.75em;color:var(--text-muted);margin-top:3px;">${pct}% para ${nextNivel?nextNivel.nome:'o máximo'}</div>
-    <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.82em;">
-      <div style="background:var(--surface2);padding:8px;border-radius:var(--radius-sm);text-align:center;">
-        <div style="font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.5em;font-weight:800;color:var(--primary);">${hist.length}</div>
-        <div style="color:var(--text-muted);">Séries totais</div>
-      </div>
-      <div style="background:var(--surface2);padding:8px;border-radius:var(--radius-sm);text-align:center;">
-        <div style="font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1.5em;font-weight:800;color:var(--accent);">${new Set(hist.map(r=>r.data)).size}</div>
-        <div style="color:var(--text-muted);">Dias treinados</div>
-      </div>
-    </div>`;
-}
 
 // ════════════════════════════════════════════════
 // DASHBOARD
@@ -5131,8 +4774,6 @@ function renderizarDashboard() {
   const ultimaDateBr=ultimaData?ultimaData.split('-').reverse().join('/'):null;
 
   // XP e nível
-  const xp = calcularXP(hist);
-  const nivel = getNivel(xp);
 
   const hero = document.getElementById('dashHero');
   const hora = new Date().getHours();
@@ -5152,21 +4793,6 @@ function renderizarDashboard() {
   document.getElementById('dashPlannedWorkout').hidden=true;
 
   window.scheduleHomeCharts?.();
-  // Desafio rápido
-  const desafioEl=document.getElementById('dashDesafio');
-  if(desafioEl){ const d2=gerarDesafio(hist); desafioEl.innerHTML=`<div class="desafio-card"><div class="desafio-title">⚡ Desafio da Semana</div><div class="desafio-desc">${d2.desc}</div><div style="display:flex;justify-content:space-between;font-size:.8em;margin-bottom:6px;"><span style="color:var(--text-muted);">${d2.tipo==='volume'?(d2.prog/1000).toFixed(1)+'t / '+(d2.alvo/1000)+'t':d2.prog+' / '+d2.alvo+' '+d2.unidade}</span><span style="color:var(--accent);font-weight:700;">${d2.pct}%${d2.pct>=100?' ✅':''}</span></div><div class="desafio-prog"><div class="desafio-fill" style="width:${d2.pct}%"></div></div></div>`; }
-
-  // XP badge
-  renderizarXP();
-
-  // Recent conquistas (unlocked only)
-  const desbloq = JSON.parse(localStorage.getItem('conquistasDesbloqueadas')||'[]');
-  const dashConq = document.getElementById('dashConquistas');
-  if(dashConq){
-    const recent = CONQUISTAS_DEF.filter(c=>desbloq.includes(c.id)).slice(-6);
-    if(recent.length===0) dashConq.innerHTML='<p style="color:var(--text-muted);font-size:.83em;">Nenhuma conquista ainda — comece a treinar!</p>';
-    else dashConq.innerHTML=recent.map(c=>`<div class="conquista-card unlocked"><div class="conquista-icon">${c.icon}</div><div class="conquista-nome">${c.nome}</div></div>`).join('');
-  }
 }
 
 // ════════════════════════════════════════════════
@@ -5453,208 +5079,6 @@ function renderizarHistoricoBackup() {
   el.innerHTML=`<div style="font-size:.78em;color:var(--text-muted);margin-bottom:6px;">Últimos backups:</div>`+ults.slice(0,5).map(d=>`<div class="backup-hist-item"><span>${d.split('-').reverse().join('/')}</span><span style="color:var(--success);">Exportado</span></div>`).join('');
 }
 
-// ════════════════════════════════════════════════
-// MAIS CONQUISTAS (expand CONQUISTAS_DEF)
-// ════════════════════════════════════════════════
-// Add more achievements to existing array
-CONQUISTAS_DEF.push(
-  {id:'cinco_dias',    icon:'📆', nome:'5 Dias Seguidos',  desc:'Streak de 5 dias',             check:(h,s)=>s>=5},
-  {id:'quatorze_dias', icon:'🗓️', nome:'2 Semanas Seguidas',desc:'Streak de 14 dias',           check:(h,s)=>s>=14},
-  {id:'cinquenta_treinos',icon:'5️⃣0️⃣',nome:'50 Treinos',  desc:'50 dias de treino',             check:(h,s)=>new Set(h.map(r=>r.data)).size>=50},
-  {id:'duzentos_treinos',icon:'💯',nome:'200 Treinos',     desc:'200 dias de treino',            check:(h,s)=>new Set(h.map(r=>r.data)).size>=200},
-  {id:'cem_series',    icon:'💪', nome:'100 Séries',       desc:'100 séries registradas',        check:(h,s)=>h.length>=100},
-  {id:'quinhentas_series',icon:'⚡',nome:'500 Séries',     desc:'500 séries registradas',        check:(h,s)=>h.length>=500},
-  {id:'cinco_toneladas',icon:'🏗️',nome:'5 Toneladas',     desc:'5.000kg de volume total',       check:(h,s)=>h.reduce((a,r)=>a+(volumeRegistro(r)),0)>=5000},
-  {id:'dez_toneladas', icon:'🏋️', nome:'10 Toneladas',    desc:'10.000kg de volume total',      check:(h,s)=>h.reduce((a,r)=>a+(volumeRegistro(r)),0)>=10000},
-  {id:'cem_toneladas', icon:'🚀', nome:'100 Toneladas',    desc:'100.000kg de volume total',     check:(h,s)=>h.reduce((a,r)=>a+(volumeRegistro(r)),0)>=100000},
-  {id:'dez_prs',       icon:'🥇', nome:'10 PRs',           desc:'10 recordes pessoais',          check:(h,s)=>{ const m={}; let n=0; h.forEach(r=>{if(m[r.exercicio]&&r.carga>m[r.exercicio])n++;if(!m[r.exercicio]||r.carga>m[r.exercicio])m[r.exercicio]=r.carga;}); return n>=10; }},
-  {id:'vinte_prs',     icon:'🏅', nome:'20 PRs',           desc:'20 recordes pessoais',          check:(h,s)=>{ const m={}; let n=0; h.forEach(r=>{if(m[r.exercicio]&&r.carga>m[r.exercicio])n++;if(!m[r.exercicio]||r.carga>m[r.exercicio])m[r.exercicio]=r.carga;}); return n>=20; }},
-  {id:'todos_grupos',  icon:'🌍', nome:'Completo',          desc:'Treinou todos os 6 grupos',     check:(h,s)=>new Set(h.map(r=>r.grupo).filter(Boolean)).size>=6},
-  {id:'vinte_exercicios',icon:'📖',nome:'20 Exercícios',   desc:'Usou 20 exercícios diferentes', check:(h,s)=>new Set(h.map(r=>r.exercicio)).size>=20},
-  {id:'guerreiro_manha',icon:'🌄',nome:'Guerreiro',         desc:'5 treinos antes das 7h',        check:(h,s)=>h.filter(r=>r.hora&&parseInt(r.hora)<7).length>=5},
-  {id:'consistente',   icon:'🎯', nome:'Consistente',       desc:'4 semanas com 3+ treinos',      check:(h,s)=>{ /* simplified */ return new Set(h.map(r=>r.data)).size>=12; }},
-  {id:'dois_anos',     icon:'🎂', nome:'2 Anos',            desc:'360+ dias treinados',           check:(h,s)=>new Set(h.map(r=>r.data)).size>=360},
-  {id:'nivel_expert',  icon:'💎', nome:'Expert',            desc:'Atingiu nível Expert',          check:(h,s)=>calcularXP(h)>=7000},
-  {id:'nivel_lenda',   icon:'🔥', nome:'Lenda',             desc:'Atingiu nível Lenda',           check:(h,s)=>calcularXP(h)>=30000},
-);
-
-
-// ════════════════════════════════════════════════
-// BATALHA SEMANAL
-// Compara sessão mais recente vs melhor sessão anterior do mesmo treino
-// ════════════════════════════════════════════════
-function inicializarBatalha() {
-  const sel = document.getElementById('batalhaSelectTreino');
-  if(!sel) return;
-  sel.innerHTML = '<option value="">Escolha um treino...</option>';
-  const treinos = getTreinosSalvos();
-  const hist = getHist();
-  // Só mostra treinos que têm pelo menos 2 sessões registradas
-  treinos.forEach(t => {
-    const datasDoTreino = [...new Set(
-      hist.filter(r => t.exercicios.includes(r.exercicio)).map(r => r.data)
-    )].sort();
-    if(datasDoTreino.length >= 1) {
-      const opt = new Option(`${t.icone||'💪'} ${t.nome} (${datasDoTreino.length} ${datasDoTreino.length>1?'sessões':'sessão'})`, t.id);
-      sel.add(opt);
-    }
-  });
-}
-
-function renderizarBatalha() {
-  const sel = document.getElementById('batalhaSelectTreino');
-  const container = document.getElementById('batalhaContent');
-  const dataRef = document.getElementById('batalhaDataRef');
-  if(!sel || !container) return;
-
-  const treinoId = parseInt(sel.value);
-  if(!treinoId) { container.innerHTML = ''; return; }
-
-  const template = getTreinosSalvos().find(t => t.id === treinoId);
-  if(!template) return;
-
-  const hist = getHist();
-  const maxEx = getMaxEx();
-
-  // Achar todas as datas em que esse treino foi registrado
-  const datasDoTreino = [...new Set(
-    hist.filter(r => template.exercicios.includes(r.exercicio)).map(r => r.data)
-  )].sort();
-
-  if(datasDoTreino.length === 0) {
-    container.innerHTML = '<div class="empty-state"><div class="ei">⚔️</div><p>Nenhuma sessão registrada ainda para este treino.</p></div>';
-    return;
-  }
-
-  // Sessão mais recente = "você hoje"
-  const dataAtual = datasDoTreino[datasDoTreino.length - 1];
-  // Melhor sessão anterior = a que teve maior volume total entre as anteriores
-  const datasAnteriores = datasDoTreino.slice(0, -1);
-
-  let melhorDataAnterior = null;
-  let melhorVolAnterior = -1;
-
-  datasAnteriores.forEach(d => {
-    const vol = hist.filter(r => r.data === d && template.exercicios.includes(r.exercicio))
-      .reduce((a, r) => a + (volumeRegistro(r)), 0);
-    if(vol > melhorVolAnterior) { melhorVolAnterior = vol; melhorDataAnterior = d; }
-  });
-
-  const sessaoAtual = hist.filter(r => r.data === dataAtual && template.exercicios.includes(r.exercicio));
-  const sessaoAnterior = melhorDataAnterior
-    ? hist.filter(r => r.data === melhorDataAnterior && template.exercicios.includes(r.exercicio))
-    : [];
-
-  const volAtual = sessaoAtual.reduce((a, r) => a + (volumeRegistro(r)), 0);
-  const volAnterior = sessaoAnterior.reduce((a, r) => a + (volumeRegistro(r)), 0);
-  const seriesAtual = sessaoAtual.length;
-  const seriesAnterior = sessaoAnterior.length;
-  const prsAtual = sessaoAtual.filter(r => r.carga === maxEx[r.exercicio]).length;
-  const prsAnterior = sessaoAnterior.filter(r => r.carga === maxEx[r.exercicio]).length;
-
-  // Resultado geral
-  let pontos = 0;
-  if(volAtual > volAnterior) pontos++;
-  if(seriesAtual >= seriesAnterior) pontos++;
-  if(prsAtual >= prsAnterior) pontos++;
-
-  const resultadoClass = pontos >= 2 ? 'ganhou' : pontos === 1 ? 'empate' : 'perdeu';
-  const resultadoTxt = pontos >= 2
-    ? `🏆 Você superou sua melhor sessão!`
-    : pontos === 1
-    ? `⚖️ Empate — quase lá!`
-    : `💪 Próximo treino você supera!`;
-
-  if(dataRef) dataRef.innerText = melhorDataAnterior
-    ? `vs ${melhorDataAnterior.split('-').reverse().join('/')}`
-    : 'Primeira sessão';
-
-  // Comparativo por exercício
-  let exsHTML = '';
-  template.exercicios.forEach(ex => {
-    if([...sessaoAtual,...sessaoAnterior].some(r=>r.exercicio===ex&&!cargaEmQuilos(r))){exsHTML+='<div class="comp-row"><strong>'+esc(ex)+'</strong><span>Placas/assistência: consulte o histórico por padrão.</span></div>';return;}
-    const serAtual = sessaoAtual.filter(r => r.exercicio === ex);
-    const serAnterior = sessaoAnterior.filter(r => r.exercicio === ex);
-    if(serAtual.length === 0 && serAnterior.length === 0) return;
-
-    const maxAtual = serAtual.length ? Math.max(...serAtual.map(r => r.carga)) : 0;
-    const maxAnt = serAnterior.length ? Math.max(...serAnterior.map(r => r.carga)) : 0;
-    const volEx_a = serAtual.reduce((a,r)=>a+(volumeRegistro(r)),0);
-    const volEx_p = serAnterior.reduce((a,r)=>a+(volumeRegistro(r)),0);
-
-    const melhorouCarga = maxAtual > maxAnt;
-    const melhorouVol = volEx_a > volEx_p;
-    const empatouCarga = maxAtual === maxAnt && maxAtual > 0;
-
-    // Sugestão de melhoria
-    let sugestao = '';
-    if(serAtual.length === 0) {
-      sugestao = '⚠️ Não registrado nessa sessão';
-    } else if(melhorouCarga) {
-      sugestao = `✅ +${(maxAtual-maxAnt).toFixed(1)}kg de carga máxima!`;
-    } else if(empatouCarga && melhorouVol) {
-      sugestao = `📈 Mesmo peso, mais volume!`;
-    } else if(maxAnt > 0 && maxAtual < maxAnt) {
-      sugestao = `💡 Tente ${maxAnt}kg para igualar — ou ${(maxAnt+2.5).toFixed(1)}kg para superar`;
-    } else if(maxAnt === 0) {
-      sugestao = `🆕 Primeira vez registrado`;
-    } else {
-      sugestao = `= Manteve a carga`;
-    }
-
-    const repsAtualStr = serAtual.map(r=>`${r.carga}×${r.reps||'?'}`).join(', ') || '—';
-    const repsAntStr = serAnterior.map(r=>`${r.carga}×${r.reps||'?'}`).join(', ') || '—';
-
-    exsHTML += `
-      <div class="batalha-ex-row">
-        <div class="batalha-ex-nome">${ex}${maxAtual===maxEx[ex]?'<span class="pr-badge" style="margin-left:6px;">🏆 PR</span>':''}</div>
-        <div class="batalha-ex-grid">
-          <div class="batalha-ex-cell ${melhorouCarga?'melhor':maxAtual<maxAnt&&maxAnt>0?'pior':''}">
-            <div class="lbl">📅 ${dataAtual.split('-').reverse().join('/')}</div>
-            <div class="val">${maxAtual?maxAtual+'kg':'—'}</div>
-            <div style="font-size:.72em;color:var(--text-muted);">${repsAtualStr}</div>
-          </div>
-          <div class="batalha-ex-cell ${maxAnt>maxAtual?'melhor':''}">
-            <div class="lbl">🏅 Melhor anterior</div>
-            <div class="val">${maxAnt?maxAnt+'kg':'—'}</div>
-            <div style="font-size:.72em;color:var(--text-muted);">${repsAntStr}</div>
-          </div>
-        </div>
-        <div style="font-size:.8em;margin-top:6px;color:var(--text-muted);">${sugestao}</div>
-      </div>`;
-  });
-
-  container.innerHTML = `
-    <div class="batalha-resultado ${resultadoClass}">${resultadoTxt}</div>
-    <div class="batalha-wrap">
-      <div class="batalha-lado voce">
-        <div class="batalha-nome">Sessão atual</div>
-        <div class="batalha-val">${(volAtual/1000).toFixed(2)}t</div>
-        <div style="font-size:.72em;color:var(--text-muted);">${dataAtual.split('-').reverse().join('/')}</div>
-      </div>
-      <div class="batalha-vs">VS</div>
-      <div class="batalha-lado passado">
-        <div class="batalha-nome">Melhor anterior</div>
-        <div class="batalha-val">${melhorDataAnterior?(volAnterior/1000).toFixed(2)+'t':'—'}</div>
-        <div style="font-size:.72em;color:var(--text-muted);">${melhorDataAnterior?melhorDataAnterior.split('-').reverse().join('/'):'Sem histórico'}</div>
-      </div>
-    </div>
-    <div class="batalha-stat">
-      <span class="batalha-stat-label">Volume total</span>
-      <span class="${volAtual>volAnterior?'batalha-win':volAtual<volAnterior?'batalha-lose':'batalha-tie'}">${(volAtual/1000).toFixed(2)}t vs ${(volAnterior/1000).toFixed(2)}t</span>
-    </div>
-    <div class="batalha-stat">
-      <span class="batalha-stat-label">Séries realizadas</span>
-      <span class="${seriesAtual>=seriesAnterior?'batalha-win':'batalha-lose'}">${seriesAtual} vs ${seriesAnterior}</span>
-    </div>
-    <div class="batalha-stat">
-      <span class="batalha-stat-label">PRs batidos</span>
-      <span class="${prsAtual>0?'batalha-win':'batalha-tie'}">${prsAtual} vs ${prsAnterior}</span>
-    </div>
-    <hr class="divider">
-    <div style="font-family:'Arial Narrow','Segoe UI',Arial,sans-serif;font-size:1em;font-weight:700;margin-bottom:8px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">Por exercício</div>
-    ${exsHTML}`;
-}
 
 // ════════════════════════════════════════════════
 // CALCULADORA DE AQUECIMENTO
@@ -5746,210 +5170,6 @@ function setPerfilConfig(obj) {
 }
 function renderizarConfigPerfilPub() {}
 
-function gerarHTMLRelatorio() {
-  const hist = getHist();
-  const p = getPerfil();
-  const pesoData = getPeso();
-  const maxEx = {};
-  hist.forEach(t => { if(setContaParaPR(t)&&cargaComparavelAtual(t)&&(!maxEx[t.exercicio] || t.carga > maxEx[t.exercicio])) maxEx[t.exercicio] = t.carga; });
-  const diasTreino = [...new Set(hist.map(r => r.data))].sort();
-  const xpVal = calcularXP(hist);
-  const nivelObj = getNivel(xpVal);
-  const hojeStr = hoje();
-  const volTotal = hist.reduce((a,r)=>a+(volumeRegistro(r)),0);
-
-  // Streak
-  let streakVal = 0; let dd2 = new Date();
-  while(true) { const ds = localDate(dd2); if(diasTreino.includes(ds)){streakVal++;dd2.setDate(dd2.getDate()-1);} else if(ds===hojeStr){dd2.setDate(dd2.getDate()-1);} else break; }
-
-  // PRs
-  const prsRows = Object.entries(maxEx).sort((a,b)=>b[1]-a[1]).map(([ex,carga])=>{
-    const reg = hist.filter(r=>r.exercicio===ex && r.carga===carga && cargaComparavelAtual(r) && setContaParaPR(r));
-    const dataPR = reg.length ? reg[reg.length-1].data.split('-').reverse().join('/') : '';
-    return '<tr><td>'+esc(ex)+'</td><td style="color:#f7c94f;font-weight:700;text-align:right;">'+carga+'kg</td><td style="color:#7b82a8;text-align:right;font-size:.85em;">'+dataPR+'</td></tr>';
-  }).join('');
-
-  // Volume por grupo
-  const grupos = {};
-  hist.forEach(r => { const g=r.grupo||'Outros'; grupos[g]=(grupos[g]||0)+(volumeRegistro(r)); });
-  const maxVolGrupo = Math.max(...Object.values(grupos), 1);
-  const gruposRows = Object.entries(grupos).sort((a,b)=>b[1]-a[1]).map(([g,v])=>
-    '<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:.85em;margin-bottom:3px;"><span>'+g+'</span><span style="color:#f7c94f;font-weight:700;">'+(v/1000).toFixed(1)+'t</span></div><div style="background:#22263a;border-radius:4px;height:8px;overflow:hidden;"><div style="height:100%;border-radius:4px;background:#4f8ef7;width:'+(v/maxVolGrupo*100).toFixed(1)+'%"></div></div></div>'
-  ).join('');
-
-  // Evolução de carga
-  const exsComDados = [...new Set(hist.map(r=>r.exercicio))];
-  let evolRows = '';
-  exsComDados.sort().forEach(ex => {
-    const regs = hist.filter(r=>r.exercicio===ex&&cargaComparavelAtual(r)&&cargaEmQuilos(r));
-    const datasEx = [...new Set(regs.map(r=>r.data))].sort();
-    if(datasEx.length < 2) return;
-    const ultimas = datasEx.slice(-10);
-    const primeira = Math.max(...regs.filter(r=>r.data===ultimas[0]).map(r=>r.carga));
-    const ultima = Math.max(...regs.filter(r=>r.data===ultimas[ultimas.length-1]).map(r=>r.carga));
-    const diff = ultima - primeira;
-    const diffColor = diff>0?'#4ff79a':diff<0?'#f74f4f':'#7b82a8';
-    const diffStr = diff>0?'+'+diff+'kg':diff<0?diff+'kg':'=';
-    evolRows += '<tr><td style="font-weight:600;">'+esc(ex)+'</td><td style="text-align:center;">'+primeira+'kg</td><td style="text-align:center;font-weight:700;color:#f7c94f;">'+ultima+'kg</td><td style="text-align:center;color:'+diffColor+';font-weight:700;">'+diffStr+'</td><td style="font-size:.75em;color:#7b82a8;">'+datasEx.length+' sessões</td></tr>';
-  });
-
-  // Peso corporal
-  const pesoDatas = Object.keys(pesoData).sort();
-  let pesoHtml = '';
-  if(pesoDatas.length >= 1) {
-    const pesoAtual = pesoData[pesoDatas[pesoDatas.length-1]];
-    const pesoPrimeiro = pesoData[pesoDatas[0]];
-    const pesoDiff = pesoAtual - pesoPrimeiro;
-    const pesoColor = Math.abs(pesoDiff)<0.3?'#7b82a8':pesoDiff>0?'#f7c94f':'#4ff79a';
-    pesoHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><div style="font-size:2em;font-weight:800;color:#4ff79a;">'+pesoAtual+'kg</div><div style="font-size:.78em;color:#7b82a8;">Peso atual</div></div><div style="text-align:right;"><div style="font-size:1.3em;font-weight:800;color:'+pesoColor+';">'+(pesoDiff>0?'+':'')+pesoDiff.toFixed(1)+'kg</div><div style="font-size:.72em;color:#7b82a8;">desde '+pesoDatas[0].split('-').reverse().join('/')+'</div></div></div>';
-    pesoHtml += pesoDatas.slice(-15).reverse().map(d=>'<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #2e3350;font-size:.85em;"><span style="color:#7b82a8;">'+d.split('-').reverse().join('/')+'</span><span style="font-weight:700;">'+pesoData[d]+'kg</span></div>').join('');
-  }
-
-  // Volume semanal
-  let volSemHtml = '';
-  if(diasTreino.length >= 3) {
-    const hojeD = new Date();
-    const semanas = [];
-    for(let w=0;w<8;w++) {
-      const fim = new Date(hojeD.getTime()-w*7*86400000);
-      const ini = new Date(fim.getTime()-6*86400000);
-      const iniS=localDate(ini), fimS=localDate(fim);
-      const sh = hist.filter(r=>r.data>=iniS && r.data<=fimS);
-      semanas.unshift({label:iniS.slice(5).replace('-','/'),vol:sh.reduce((a,r)=>a+(volumeRegistro(r)),0),dias:new Set(sh.map(r=>r.data)).size});
-    }
-    volSemHtml = '<table style="width:100%;border-collapse:collapse;font-size:.82em;"><tr>'+semanas.map(s=>'<th style="text-align:center;color:#7b82a8;font-weight:400;padding:4px;">'+s.label+'</th>').join('')+'</tr><tr>'+semanas.map(s=>'<td style="text-align:center;font-weight:700;color:#4f8ef7;padding:4px;">'+(s.vol>0?(s.vol/1000).toFixed(1)+'t':'-')+'</td>').join('')+'</tr><tr>'+semanas.map(s=>'<td style="text-align:center;font-size:.85em;color:'+(s.dias>=3?'#4ff79a':s.dias>=1?'#7b82a8':'#2e3350')+';padding:4px;">'+s.dias+'d</td>').join('')+'</tr></table>';
-  }
-
-  // Health Connect / Galaxy Watch — resumo fisiológico no relatório
-  const healthLinksRel = getHealthLinks();
-  const sessoesAgrupadasRel = Object.entries(agruparSessoes(hist))
-    .map(([sessionId,regs])=>({sessionId,regs,ts:getSessionTimestamp(regs),health:healthLinksRel[sessionId]}))
-    .sort((a,b)=>b.ts-a.ts);
-  const sessoesHealthRel = sessoesAgrupadasRel.filter(x=>x.health && (x.health.recordId||x.health.sourceApp||x.health.writtenByTreinoApp));
-  const corte30Rel = Date.now()-30*86400000;
-  const health30Rel = sessoesHealthRel.filter(x=>x.ts>=corte30Rel);
-  const kcal30Rel = health30Rel.reduce((a,x)=>a+(Number(x.health.kcal)||0),0);
-  const hrs30Rel = health30Rel.map(x=>Number(x.health.avgHr)).filter(v=>v>0);
-  const hrMedia30Rel = hrs30Rel.length?hrs30Rel.reduce((a,b)=>a+b,0)/hrs30Rel.length:0;
-  const min30Rel = health30Rel.reduce((a,x)=>a+((Number(x.health.durationSec)||boundsSessao(x.regs).durationSec||0)/60),0);
-  let healthRelHtml='';
-  if(sessoesHealthRel.length){
-    const rows=sessoesHealthRel.slice(0,15).map(x=>{
-      const h=x.health||{},b=boundsSessao(x.regs),data=(x.regs[0]?.data||'').split('-').reverse().join('/'),nome=x.regs.find(r=>r.templateNome)?.templateNome||'Treino';
-      return '<tr><td><strong>'+esc(nome)+'</strong><div style="font-size:.75em;color:#7b82a8;">'+data+' · '+esc(healthSourceLabel(h.sourceApp))+'</div></td><td style="text-align:center;">'+(h.avgHr?Math.round(h.avgHr)+' bpm':'—')+'</td><td style="text-align:center;">'+(h.maxHr?Math.round(h.maxHr)+' bpm':'—')+'</td><td style="text-align:center;">'+(h.kcal?Math.round(h.kcal)+' kcal':'—')+'</td><td style="text-align:right;">'+formatarDuracaoTreino(Number(h.durationSec)||b.durationSec)+'</td></tr>';
-    }).join('');
-    healthRelHtml='<div class="card" style="border-color:#315f50;"><div class="card-title">Galaxy Watch / Health Connect</div>'
-      +'<p style="font-size:.75em;color:#7b82a8;margin-bottom:12px;line-height:1.5;">Sinais fisiológicos importados do Health Connect. Calorias de wearables são estimativas e a frequência cardíaca deve ser interpretada no contexto da sessão.</p>'
-      +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;text-align:center;">'
-      +'<div style="background:#12151e;border-radius:8px;padding:10px;"><div style="font-size:1.35em;font-weight:800;color:#4ff79a;">'+health30Rel.length+'</div><div style="font-size:.62em;color:#7b82a8;">SESSÕES / 30D</div></div>'
-      +'<div style="background:#12151e;border-radius:8px;padding:10px;"><div style="font-size:1.35em;font-weight:800;color:#ef5b8b;">'+(hrMedia30Rel?Math.round(hrMedia30Rel)+' bpm':'—')+'</div><div style="font-size:.62em;color:#7b82a8;">FC MÉDIA</div></div>'
-      +'<div style="background:#12151e;border-radius:8px;padding:10px;"><div style="font-size:1.35em;font-weight:800;color:#f7c94f;">'+Math.round(kcal30Rel)+'</div><div style="font-size:.62em;color:#7b82a8;">KCAL / 30D</div></div>'
-      +'</div><div style="font-size:.72em;color:#7b82a8;margin-bottom:8px;">Tempo monitorado nos últimos 30 dias: '+Math.round(min30Rel)+' min</div>'
-      +'<div style="overflow-x:auto;"><table><tr><th>Treino</th><th style="text-align:center;">FC média</th><th style="text-align:center;">FC máx.</th><th style="text-align:center;">kcal</th><th style="text-align:right;">Duração</th></tr>'+rows+'</table></div></div>';
-  }
-
-  // Últimas 10 sessões
-  const ultimasDatas = diasTreino.slice(-10).reverse();
-  let sessoesHtml = '';
-  ultimasDatas.forEach(data => {
-    const regs = hist.filter(r=>r.data===data);
-    const exs = {};
-    regs.forEach(r => { if(!exs[r.exercicio]) exs[r.exercicio]=[]; exs[r.exercicio].push(r); });
-    const dataBr = data.split('-').reverse().join('/');
-    const gruposSessao = [...new Set(regs.map(r=>r.grupo).filter(Boolean))].join(', ');
-    const volSessao = regs.reduce((a,r)=>a+(volumeRegistro(r)),0);
-    let exsDetail = Object.entries(exs).map(([ex,series])=>{
-      const maxC=Math.max(...series.map(s=>s.carga));
-      const isPR=series.some(s=>ehPrCargaRegistro(s));
-      const txt=series.map(s=>esc(textoCargaRegistro(s))+' × '+(s.reps||'?')).join('  ');
-      return '<div style="padding:4px 0;border-bottom:1px solid #1a1d27;font-size:.82em;"><div style="display:flex;justify-content:space-between;"><span style="font-weight:600;">'+esc(ex)+(isPR?' <span style="background:#3d2e08;color:#f7c94f;font-size:.75em;padding:1px 5px;border-radius:3px;">PR</span>':'')+'</span><span style="color:#f7c94f;font-weight:700;">'+esc(new Set(series.map(tipoCargaRegistro)).size===1?textoCargaCurta({...series[0],carga:maxC}):'Padrões diferentes')+'</span></div><div style="color:#7b82a8;font-size:.85em;">'+txt+'</div></div>';
-    }).join('');
-    sessoesHtml += '<div style="background:#1a1d27;border:1px solid #2e3350;border-radius:8px;padding:12px;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><div><strong>\ud83d\udcc5 '+dataBr+'</strong><div style="font-size:.72em;color:#7b82a8;">'+gruposSessao+' \u00b7 '+regs.length+' s\u00e9ries</div></div><div style="font-weight:800;color:#4f8ef7;">'+(volSessao/1000).toFixed(2)+'t</div></div>'+exsDetail+'</div>';
-  });
-
-  // Plateaus
-  const plateaus = detectarPlateauExercicios(hist);
-  let plateauHtml = '';
-  if(plateaus.length>0) {
-    plateauHtml = plateaus.map(ex=>{
-      const exD={}; hist.filter(t=>t.exercicio===ex).forEach(t=>{if(!exD[t.data]||t.carga>exD[t.data])exD[t.data]=t.carga;});
-      const u3=Object.keys(exD).sort().slice(-3);
-      return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2e3350;font-size:.85em;"><span style="font-weight:600;">'+esc(ex)+'</span><span style="color:#f7874f;">'+u3.map(d=>exD[d]+'kg').join(' \u2192 ')+'</span></div>';
-    }).join('');
-  }
-
-  const nome = esc(p.nome||'Atleta');
-  const avatar = p.avatar||'\ud83d\udcaa';
-
-  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Relat\u00f3rio de Treino \u2014 '+nome+'</title><style>*{box-sizing:border-box;margin:0;padding:0;}    html{scroll-behavior:smooth;}body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0f1117;color:#e8eaf6;padding:16px;max-width:640px;margin:0 auto;}.card{background:#1a1d27;border:1px solid #2e3350;border-radius:12px;padding:16px;margin-bottom:14px;}.card-title{font-family:"Arial Narrow","Segoe UI",Arial,sans-serif;font-size:1.1em;font-weight:700;margin-bottom:12px;}table{width:100%;border-collapse:collapse;}th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #2e3350;font-size:.85em;}th{color:#7b82a8;font-weight:600;font-size:.75em;text-transform:uppercase;}.fc{font-family:"Arial Narrow","Segoe UI",Arial,sans-serif;}</style></head><body>'
-    + '<div style="background:linear-gradient(135deg,#1e3a6e,#3d2e08);border:1px solid #4f8ef7;border-radius:12px;padding:20px;margin-bottom:14px;">'
-    + '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;"><div style="font-size:2.5em;">'+avatar+'</div><div><div class="fc" style="font-size:1.6em;font-weight:800;">'+nome+'</div><div style="background:#3d2e08;border:1px solid #f7c94f;border-radius:20px;padding:3px 10px;display:inline-block;font-size:.82em;color:#f7c94f;font-weight:700;margin-top:4px;">'+nivelObj.icon+' '+nivelObj.nome+'</div></div></div>'
-    + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;">'
-    + '<div style="background:rgba(0,0,0,.2);border-radius:8px;padding:10px;"><div class="fc" style="font-size:1.6em;font-weight:800;color:#f7c94f;">'+streakVal+'</div><div style="font-size:.65em;color:#7b82a8;">STREAK</div></div>'
-    + '<div style="background:rgba(0,0,0,.2);border-radius:8px;padding:10px;"><div class="fc" style="font-size:1.6em;font-weight:800;color:#4f8ef7;">'+diasTreino.length+'</div><div style="font-size:.65em;color:#7b82a8;">TREINOS</div></div>'
-    + '<div style="background:rgba(0,0,0,.2);border-radius:8px;padding:10px;"><div class="fc" style="font-size:1.6em;font-weight:800;color:#4ff79a;">'+(volTotal/1000).toFixed(1)+'t</div><div style="font-size:.65em;color:#7b82a8;">VOLUME</div></div>'
-    + '<div style="background:rgba(0,0,0,.2);border-radius:8px;padding:10px;"><div class="fc" style="font-size:1.6em;font-weight:800;">'+xpVal.toLocaleString()+'</div><div style="font-size:.65em;color:#7b82a8;">XP</div></div>'
-    + '</div></div>'
-    + (pesoHtml ? '<div class="card"><div class="card-title">\u2696\ufe0f Peso Corporal</div>'+pesoHtml+'</div>' : '')
-    + (volSemHtml ? '<div class="card"><div class="card-title">\ud83d\udcca Volume Semanal (8 semanas)</div>'+volSemHtml+'</div>' : '')
-    + healthRelHtml
-    + (evolRows ? '<div class="card"><div class="card-title">\ud83d\udcc8 Evolu\u00e7\u00e3o de Carga</div><div style="overflow-x:auto;"><table><tr><th>Exerc\u00edcio</th><th style="text-align:center;">1\u00aa</th><th style="text-align:center;">Atual</th><th style="text-align:center;">\u0394</th><th>Sess\u00f5es</th></tr>'+evolRows+'</table></div></div>' : '')
-    + '<div class="card"><div class="card-title">\ud83c\udfc6 Recordes Pessoais ('+Object.keys(maxEx).length+')</div><table><tr><th>Exerc\u00edcio</th><th style="text-align:right;">Carga</th><th style="text-align:right;">Data</th></tr>'+prsRows+'</table></div>'
-    + (plateauHtml ? '<div class="card" style="border-color:#4a2a0a;"><div class="card-title" style="color:#f7874f;">\ud83d\udcc9 Exerc\u00edcios em Plateau</div><p style="font-size:.75em;color:#7b82a8;margin-bottom:8px;">Sem progress\u00e3o nas \u00faltimas 3 sess\u00f5es</p>'+plateauHtml+'</div>' : '')
-    + '<div class="card"><div class="card-title">\ud83d\udcaa Volume por Grupo Muscular</div>'+(gruposRows||'<p style="color:#7b82a8;">Sem dados.</p>')+'</div>'
-    + '<div style="margin-bottom:14px;"><div class="fc" style="font-size:1.1em;font-weight:700;margin-bottom:12px;padding:0 4px;">\ud83d\udccb \u00daltimas '+ultimasDatas.length+' Sess\u00f5es</div>'+sessoesHtml+'</div>'
-    + '<div style="text-align:center;font-size:.75em;color:#7b82a8;padding:16px 0;border-top:1px solid #2e3350;">Gerado em '+hojeStr.split('-').reverse().join('/')+' \u00b7 <strong style="color:#4f8ef7;">TreinoApp</strong></div>'
-    + '</body></html>';
-}
-
-async function gerarRelatorioPersonal() {
-  const html = gerarHTMLRelatorio();
-  const nome = getPerfil().nome || 'atleta';
-  const filename = 'relatorio_treino_'+nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'_')+'_'+hoje()+'.html';
-  if(isNativeAndroid() && window.TreinoNativeBridge?.saveTextFile){
-    try{
-      const r=await window.TreinoNativeBridge.saveTextFile({fileName:filename,content:html,mimeType:'text/html'});
-      toast(`Relatório salvo${r?.location?' em '+r.location:''}`,'success');
-      haptic(80);
-      return;
-    }catch(e){
-      console.error('Falha ao salvar relatório nativo',e);
-      toast('Não foi possível salvar o relatório: '+String(e?.message||e),'error');
-      return;
-    }
-  }
-  const blob = new Blob([html], {type:'text/html'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
-  toast('Download do relatório iniciado','success');
-  haptic(80);
-}
-
-async function compartilharRelatorioPersonal() {
-  const html = gerarHTMLRelatorio();
-  const nome = getPerfil().nome || 'atleta';
-  const filename = 'relatorio_treino_'+nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'_')+'_'+hoje()+'.html';
-  if(isNativeAndroid() && window.TreinoNativeBridge?.shareTextFile){
-    try{
-      await window.TreinoNativeBridge.shareTextFile({fileName:filename,content:html,mimeType:'text/html',title:'Compartilhar relatório de treino'});
-      return;
-    }catch(e){
-      console.error('Falha ao compartilhar relatório nativo',e);
-      toast('Não foi possível abrir o compartilhamento: '+String(e?.message||e),'error');
-      return;
-    }
-  }
-  const blob = new Blob([html], {type:'text/html'});
-  const file = new File([blob], filename, {type:'text/html'});
-  if(navigator.canShare && navigator.canShare({files:[file]})) {
-    try{await navigator.share({title:'Relatório de Treino — '+nome,text:'Meu relatório de evolução do TreinoApp',files:[file]});}
-    catch(e){if(e?.name!=='AbortError')gerarRelatorioPersonal();}
-  } else {
-    gerarRelatorioPersonal();
-  }
-}
 
 // Retrocompatibilidade: links antigos com ?perfil=slug
 function verificarModoPerfilPublico() {
@@ -6706,7 +5926,7 @@ function abrirSonoWidget(){irParaAba('progresso');ativarSubTab('recovery');}
 async function atualizarWidgetNativo(){
   if(!isNativeAndroid())return;
   try{
-    const hist=getHist(),challenge=gerarDesafio(hist),week=TreinoMovementData.week(hoje());
+    const hist=getHist(),week=TreinoMovementData.week(hoje());
     const suggestion=obterTreinoEmDestaque();
     const draft=suggestion.draft||(treinoAtivoTemplate?getRascunhoValido(treinoAtivoTemplate.id):null);
     await window.TreinoNativeBridge.updateWidgetState({
@@ -6714,7 +5934,7 @@ async function atualizarWidgetNativo(){
       workoutDraftName:draft?suggestion.template?.nome||'':'',
       workoutDraftUntil:draft?Number(draft.timestamp)+86400000:0,
       weeklyDone:contarSessoes(hist.filter(row=>row.data>=week.start&&row.data<=hoje())),
-      weeklyTarget:challenge.tipo==='frequencia'?challenge.alvo:4,streak:calcularStreakAtual(hist),
+      weeklyTarget:Object.values(getWeeklyPlan()).filter(Boolean).length||4,streak:calcularStreakAtual(hist),
       ...resumoAlimentacaoWidget(),movement:{...resumoMovimentoWidget(),...painelSaudeWidget(hist,hoje())}
     });
     localStorage.setItem('widgetSent151',String(Date.now()));
@@ -7458,7 +6678,12 @@ const _v122OldRequestNotif=pedirPermissaoNotif;pedirPermissaoNotif=async functio
 const _v122OldDashboard=renderizarDashboard;renderizarDashboard=function(){const r=_v122OldDashboard.apply(this,arguments);renderizarTreinoPlanejadoDashboard();renderizarNutricaoDashboard();return r;};
 const _v122OldSubTab=ativarSubTab;ativarSubTab=function(subId){const r=_v122OldSubTab.apply(this,arguments);if(subId==='recovery'){carregarRecoveryHealth(false);renderizarCargaRecenteRecovery();}if(subId==='agenda'){renderizarPlanoSemanal();renderizarAgendaMensal();}return r;};
 const _v122OldCopyPrev=copiarSerieAnterior;copiarSerieAnterior=function(btn,fromQuick=false){const row=fromQuick?_quickInputTarget?.closest('.serie-row'):btn.closest('.serie-row'),rows=row?[...row.closest('.ex-card-body')?.querySelectorAll('.serie-row')||[]]:[],idx=rows.indexOf(row),prev=idx>0?rows[idx-1]:null;const r=_v122OldCopyPrev.apply(this,arguments);if(prev&&row){const a=prev.querySelector('.ativo-rir')?.value,b=prev.querySelector('.ativo-rpe')?.value;if(a!==undefined&&row.querySelector('.ativo-rir'))row.querySelector('.ativo-rir').value=a;if(b!==undefined&&row.querySelector('.ativo-rpe'))row.querySelector('.ativo-rpe').value=b;salvarRascunho();}return r;};
-setTimeout(()=>{aplicarRuntimeAndroidUI();renderizarTreinoPlanejadoDashboard();renderizarNutricaoDashboard();},250);
+// O diário precisa estar disponível mesmo em uma inicialização lenta.
+document.addEventListener('DOMContentLoaded',()=>{
+ aplicarRuntimeAndroidUI();
+ renderizarTreinoPlanejadoDashboard();
+ renderizarNutricaoDashboard();
+},{once:true});
 
 // v12.7: apresentação móvel, sem migração ou alteração dos registros existentes.
 const _uiMealsOpen=new Map();

@@ -1,5 +1,5 @@
-const APP_VERSION = '15.4.0';
-const BUILD = '2026.12.18.7';
+const APP_VERSION = '15.5.0';
+const BUILD = '2026.12.18.8';
 const CACHE_PREFIX = 'treinoapp-';
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}-${BUILD}`;
 const FOOD_LIBRARY_ASSETS = ['./food-library.js', './food-library.css'];

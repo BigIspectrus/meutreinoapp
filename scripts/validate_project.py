@@ -118,8 +118,11 @@ for token in ['HeartRatePoint','readDetailedMetrics','BPM_MIN','heartRateSamples
     ok(token in repo, f'Leitura Health detalhada ausente: {token}')
 migrations=[f'MIGRATION_{i}_{i+1}' for i in range(1,8)]
 ok('version = 8' in dbkt and all('val '+m in dbkt for m in migrations) and '.addMigrations('+', '.join(migrations)+')' in dbkt, 'Cadeia de migrações Room 1 a 8 incompleta')
-for token in ['modalDetalhesSessao','abrirDetalhesTreino','compartilharSessaoDetalhada','renderHealthPerformance','healthPerformanceChart','calcularZonasFc','calcularFcPorExercicio','normalizarAmostrasHealth','healthRelHtml','Galaxy Watch / Health Connect']:
+for token in ['modalDetalhesSessao','abrirDetalhesTreino','compartilharSessaoDetalhada','renderHealthPerformance','healthPerformanceChart','calcularZonasFc','calcularFcPorExercicio','normalizarAmostrasHealth','performance.js','openPerformance154']:
     ok(token in html, f'UI de detalhes/performance/relatório ausente: {token}')
+performance=read('web/performance.js')
+for token in ['getHealthLinks()', 'normalizarAmostrasHealth(health)', 'calcularRecuperacaoSeries(rows,samples)', 'health.avgHr', 'health.maxHr', 'offline(data,dates)', 'bridge.shareTextFile']:
+    ok(token in performance, f'Relatório interativo ou integração Health ausente: {token}')
 ok('healthLinksV12:localStorage.getItem' in html, 'Backup não inclui vínculos Health')
 ok('DATA_SCHEMA_VERSION = 18' in html or 'DATA_SCHEMA_VERSION=18' in html, 'Schema web v18 esperado para integrações e análises')
 
