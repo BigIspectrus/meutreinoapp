@@ -393,3 +393,28 @@ body:has(.zoom151[open]){overflow:hidden}
 .modal-overlay .modal input,.modal-overlay .modal select{min-width:0}
 .bnav-btn:focus-visible,.btn:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
 @media(prefers-reduced-motion:no-preference){body:not(.quiet-motion) :is(.panel152[open],.modal-overlay.open .modal){animation:enter151 .16s ease-out}}
+
+/* 15.3 */
+#oneHandSetNumber{font-size:clamp(1.18rem,5vw,1.46rem);font-weight:800;font-variant-numeric:tabular-nums}
+.clock153{font-size:.92rem;color:var(--primary);font-variant-numeric:tabular-nums}
+.segments153{display:flex;gap:4px;margin:6px 0 8px;max-width:240px}
+.segments153 i{flex:1;height:5px;border-radius:5px;background:#829abd40}
+.segments153 i.done{background:#44c89d}.segments153 i.now{background:var(--primary);outline:1px solid var(--text);outline-offset:1px}
+.note153:not(:empty){display:block;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:63vw}
+#oneHandWorkout .controls152{flex-wrap:wrap;gap:4px}
+#oneHandWorkout .controls152 .btn{font-size:.79rem;min-height:44px;padding:6px;flex:1 1 auto}
+#oneHandWorkout .controls152 [hidden]{display:none!important}
+#pulsePad [data-key="⌫"]{touch-action:none;user-select:none}
+.budget153:not(:empty){position:sticky;top:0;display:block;padding:9px 10px;border-radius:12px;z-index:3;font-size:.81rem;line-height:1.5;background:var(--surface);color:var(--text);border:1px solid #8196bf42;font-variant-numeric:tabular-nums}
+.list153{display:grid;gap:7px}
+.list153 .btn{text-align:left;white-space:pre-line;font-size:.9rem;line-height:1.45}
+.panel152 textarea{box-sizing:border-box;width:100%;min-height:84px;background:var(--surface2);color:var(--text);font:inherit;border-radius:12px;padding:12px;border:1px solid #829ac644}
+.panel152 details input{margin:6px 0 12px}
+.panel152 summary,.tools151 summary{min-height:44px;align-content:center}
+.accent153{--v-accent:var(--accent153)}
+.accent153 :is(.card,.v-tabs,.onehand-heading){border-inline-start:3px solid var(--accent153)}
+.accent153 :is(.v-tabs button[aria-pressed=true],.week151 button[aria-pressed=true]){background:color-mix(in srgb,var(--accent153) 23%,var(--surface));color:var(--text)}
+#headerContextTitle{transform-origin:left center}
+#headerContextTitle.reduced153{transform:scale(.88)}
+@media(prefers-reduced-motion:no-preference){body:not(.quiet-motion) #headerContextTitle{transition:transform .18s ease}}
+.modal-overlay.open :is(input,select,textarea){scroll-margin-block:65px 110px}

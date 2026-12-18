@@ -6,7 +6,12 @@ export function buildCommonFoods(){
   const taco=JSON.parse(readFileSync(resolve(root,'web/data/taco-v4.json'),'utf8'));
   const config=JSON.parse(readFileSync(resolve(root,'web/data/common-foods-config.json'),'utf8'));
   const measures=rows=>(rows||[]).map(([name,grams],i)=>({id:'common-measure-'+i,name,grams}));
-  const foods=config.taco.map(item=>{
+  // Keep curated labels and measures ahead of the remaining validated TACO entries.
+  const curated=new Set(config.taco.map(item=>'taco:'+item.code));
+  const extra=taco.foods.filter(f=>!curated.has(f.id)&&f.kcal100>0&&
+    f.protein100+f.carbs100+f.fat100>0&&f.protein100+f.carbs100+f.fat100<=101
+  ).map(f=>({code:Number(f.id.slice(5)),name:f.name.replace(/\s+/g,' ').trim()}));
+  const foods=config.taco.concat(extra).map(item=>{
     const original=taco.foods.find(f=>f.id==='taco:'+item.code);
     if(!original)throw new Error('Alimento TACO inexistente: '+item.code);
     return {...original,name:item.name,brand:'',aliases:[original.name,...(item.aliases||[])],source:'taco',sourceId:original.id,sourceUrl:taco.sourceUrl,sourceEdition:'TACO · 4ª edição, 2011',measures:measures(item.measures),note:item.note||'',...(item.reviewEquivalent?{reviewEquivalent:true}:{})};

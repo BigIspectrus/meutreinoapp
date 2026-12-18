@@ -8,7 +8,7 @@ const catalog=buildCommonFoods();
 const sandbox={window:{},console,Map,Date};
 vm.runInNewContext(readFileSync(new URL('../web/data/common-foods.js',import.meta.url),'utf8'),sandbox);
 assert.deepEqual(JSON.parse(JSON.stringify(sandbox.window.TreinoCommonFoods)),catalog,'Asset gerado deve corresponder às fontes/configuração');
-assert.equal(catalog.foods.length,190);
+assert.equal(catalog.foods.length,600);
 const storage=new Map(),elements=new Map();
 const element=id=>{if(!elements.has(id))elements.set(id,{value:'',innerHTML:'',style:{},disabled:false});return elements.get(id);};
 const ctx=vm.createContext({window:{TreinoCommonFoods:catalog},console,Date,

@@ -204,7 +204,7 @@ function report(){
  line.style.borderLeft='4px solid '+colors[i];line.style.paddingLeft='8px';result.append(line)
  });
  const canvas=make('canvas');canvas.width=640;canvas.height=260;canvas.style.width='100%';result.append(canvas,make('small','Período A · cada cor usa a própria escala. Toque para ver o dia.' ));
- const detail=make('p');result.append(detail);
+  const detail=make('p');result.append(detail);
  const ctx=canvas.getContext('2d'),rows=ranges[0];
  const x=i=>12+i*616/Math.max(1,rows.length-1);
  keys.forEach((k,i)=>{
@@ -216,16 +216,17 @@ function report(){
  ctx.fillRect(x(j)-4,y-4,8,8);prev=[x(j),y]
  })
  });
- canvas.onclick=e=>{const i=Math.max(0,Math.min(rows.length-1,Math.round((e.offsetX*640/canvas.clientWidth-12)*(rows.length-1)/616)));detail.textContent=day(a,i).split('-').reverse().join('/')+' · '+keys.map((k,j)=>fmt(rows[i][k])+' '+['kg','kcal','passos','treino'][j]).join(' · ')}
+ const notes=get('notes',{});rows.forEach((r,i)=>{if(notes[day(a,i)]){ctx.fillStyle='#eab75c';ctx.fillRect(10+i*616/Math.max(1,rows.length-1),0,4,260)}});
+canvas.onclick=e=>{const i=Math.max(0,Math.min(rows.length-1,Math.round((e.offsetX*640/canvas.clientWidth-12)*(rows.length-1)/616)));detail.textContent=day(a,i).split('-').reverse().join('/')+' · '+(notes[day(a,i)]||'')+' · '+keys.map((k,j)=>fmt(rows[i][k])+' '+['kg','kcal','passos','treino'][j]).join(' · ')}
  }
  function monthView(){
  calendar.replaceChildren();if(!month.value)return;
  for(let d=month.value+'-01';d.startsWith(month.value+'-');d=day(d,1)){
- const record=at(d),b=btn(d.slice(-2),()=>{inputs[0].value=inputs[1].value=d;plot();result.scrollIntoView()});
+ const record=at(d),b=btn(d.slice(-2)+(get('notes',{})[d]?'•':''),()=>{timeline(d)});
  b.style.background='linear-gradient(to right,'+keys.map((k,i)=>(Number.isFinite(record[k])?colors[i]:'#8797b22b')+' '+i*25+'% '+(i+1)*25+'%').join(',')+') bottom/100% 5px no-repeat';calendar.append(b)
  }}
  inputs.forEach(n=>n.onchange=plot);month.onchange=monthView;
- open('Semana e evolução','A · última semana completa ou período livre',inputs[0],inputs[1],'B · comparação',inputs[2],inputs[3],result,'Calendário de registros',month,calendar);plot();monthView()
+ open('Semana e evolução',btn('Registros do dia',()=>timeline()),btn('Recordes pessoais',records),'A · última semana completa ou período livre',inputs[0],inputs[1],'B · comparação',inputs[2],inputs[3],result,'Calendário de registros',month,calendar);plot();monthView()
 }
 
 const nav=all('.bnav-btn[data-tab]'),names=nav.map(b=>b.textContent.trim()),routes=nav.map(b=>()=>b.click());
@@ -271,18 +272,255 @@ function organize(grid){
  },arr=>{put('order',arr);cards.forEach((c,i)=>c.style.order=arr.indexOf(labels[i]))});
  open('Cartões do Início',list,btn('Restaurar automático',()=>{put('hide',[]);put('order',[]);dialog.close();renderizarDashboard()}))
  });
- const row=make('div','','controls152');row.append(btn('Resumo semanal',report),edit);
+ const row=make('div','','controls152');row.append(btn('Meu dia',()=>timeline()),btn('Evolução',report),edit);
  grid.after(row)
 }
 if(today){
  const watch=new MutationObserver(()=>{const grid=today.querySelector('.v-grid');if(grid&&!grid.dataset.ready){grid.dataset.ready='1';organize(grid)}});
  watch.observe(today,{childList:true});
 }
+
+ // Sessão: manter a edição independente do relógio de descanso.
+ const haptic=pattern=>{if(localStorage.getItem('pulseHaptic')!=='0'&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.(pattern)};
+ const readRest=()=>get('rests',{});
+ window.rest153=(row,fallback)=>{
+  const kind=row.querySelector('.ativo-tipo')?.value,override=readRest()[kind];
+  return override==null?fallback:override
+ };
+ const textField=(value,type='text')=>{const el=make('input');el.type=type;el.value=value??'';return el};
+ function setup(){
+  const s=_oneHandState;if(!s?.card)return;
+  const name=s.card.dataset.ex,field=make('textarea');
+  field.value=get('machine:'+name,'');field.maxLength=400;field.placeholder='Banco, polia, pegada…';
+  const times=readRest(),group=make('details');group.append(make('summary','Intervalos por tipo de série'));
+  const inputs=Object.keys(SET_TYPES).map(k=>{
+   const input=textField(times[k],'number');input.min=0;input.max=3600;input.placeholder='Usar intervalo do treino';
+   group.append(make('label',SET_TYPES[k]+' · segundos'),input);return [k,input]
+  });
+  open(name,'Regulagem do aparelho',field,group,btn('Salvar ajustes',()=>{
+   const values={};
+   for(const [k,input] of inputs){
+    if(!input.checkValidity())return input.reportValidity();
+    if(input.value!=='')values[k]=Number(input.value)
+   }
+   put('rests',values);put('machine:'+name,field.value.trim());dialog.close();haptic(18)
+  }))
+ }
+ const machine=btn('Aparelho',setup);controls.append(machine);
+ const progress=make('div','','segments153'),clock=make('small','','clock153'),note=make('small','','note153');
+ $('oneHandSetNumber').after(clock,progress);$('oneHandExercise').after(note);
+ let signature='';
+ function editLast(){
+  const row=_ultimaSerieConcluida;
+  if(!row?.isConnected||!row.querySelector('.serie-check.checked'))return;
+  const fields=['.ativo-carga','.ativo-reps','.ativo-rir'].map(q=>row.querySelector(q));
+  if(fields.some(x=>!x))return;
+  const values=fields.map(x=>x.value);
+  const [w,r,effort]=fields.map(x=>{const y=x.cloneNode(true);y.removeAttribute('id');y.removeAttribute('class');y.removeAttribute('onchange');y.removeAttribute('oninput');y.value=x.value;y.disabled=y.readOnly=false;return y});
+  w.step='any';r.min=1;r.step=1;r.required=true;
+  const error=make('small');
+  open('Corrigir série '+numeroSerieSessao(row),row.closest('.exercicio-card').dataset.ex,$('oneHandWeightLabel').textContent,w,'Repetições',r,'RIR',effort,error,btn('Salvar correção',()=>{
+   if(!row.isConnected||row!==_ultimaSerieConcluida||!row.querySelector('.serie-check.checked')||fields.some((x,i)=>x.value!==values[i]))return dialog.close();
+   if(!r.checkValidity()||!w.checkValidity()||Number(w.value)<0||values[0]&&!w.value){error.textContent='Confira a carga e as repetições.';return}
+   fields.forEach((x,i)=>{x.value=[w,r,effort][i].value;x.dispatchEvent(new Event('change',{bubbles:true}))});
+   salvarRascunho();agendarTreinoUmaMao();dialog.close();haptic(20)
+  }))
+ }
+ const last=btn('Última série',()=>{
+  const row=_ultimaSerieConcluida;if(!row?.isConnected)return;
+  open('Última série',row.closest('.exercicio-card').dataset.ex+' · '+numeroSerieSessao(row),btn('Corrigir valores',editLast),btn('Desfazer conclusão',()=>{dialog.close();if(row===_ultimaSerieConcluida)desfazerUltimaSerie()}))
+ });
+ controls.append(last);last.hidden=true;
+ const oldPrepare=prepararAcoesDescanso;
+ prepararAcoesDescanso=function(row){
+  oldPrepare(row);haptic([18,45,24]);
+  if(!document.body.classList.contains('quiet-motion')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)progress.animate([{opacity:.3},{opacity:1}],{duration:390})
+ };
+ const summaryModal=$('modalResumoSessao');
+ new MutationObserver(()=>{if(summaryModal.classList.contains('open'))haptic([50,60,80])}).observe(summaryModal,{attributes:true,attributeFilter:['class']});
+ const setError=$('oneHandSetError');
+ new MutationObserver(()=>{if(setError.textContent)haptic([28,55,28,55,28])}).observe(setError,{childList:true});
+ setInterval(()=>{
+  if(document.hidden||!treinoAtivoTemplate||_currentTab!=='treinar')return;
+  const s=_oneHandState;
+  last.hidden=!_ultimaSerieConcluida?.isConnected||!_ultimaSerieConcluida.querySelector('.serie-check.checked');
+  if(!s?.row){clock.textContent='';progress.replaceChildren();note.textContent='';signature='';return}
+  const {card,row}=s,rows=all('.serie-row',card).filter(r=>r.dataset.skipped!=='1'),name=card.dataset.ex;
+  const positions=rows.map(r=>r===row?'now':r.querySelector('.serie-check.checked')?'done':'wait');
+  const config=get('machine:'+name,''),key=JSON.stringify([s.token,positions,config,s.action,s.rest>0]);
+  if(key!==signature){
+   signature=key;
+   progress.replaceChildren(...positions.map(k=>make('i','',k)));
+   progress.setAttribute('aria-label','Série '+(rows.indexOf(row)+1)+' de '+rows.length);
+   const prev=s.rest>0?obterUltimaSessao(getHist().filter(e=>e.exercicio===name&&tipoCargaRegistro(e)===capturarTipoCargaSerie(row).mode))?.[1]?.[rows.indexOf(row)]:null;
+   note.textContent=[config,prev?'Última vez · '+textoCargaCurta(prev)+' × '+prev.reps:''].filter(Boolean).join(' · ');
+   note.onclick=setup
+  }
+  const seconds=Math.max(0,Math.floor((Date.now()-Number(row.dataset.setStartedAt))/1000));
+  const stamp=s.action==='complete'&&Number.isFinite(seconds)?' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'';
+  if(clock.textContent!==stamp)clock.textContent=stamp
+ },500);
+ let delTimer,delLoop;
+ document.addEventListener('pointerdown',e=>{
+  const key=e.target.closest('#pulsePad [data-key="⌫"]');if(!key)return;
+  delTimer=setTimeout(()=>{delLoop=setInterval(()=>{if(key.isConnected&&key.offsetWidth)key.click();else clearInterval(delLoop)},105)},450)
+ });
+ for(const ev of ['pointercancel','pointerup','visibilitychange'])document.addEventListener(ev,()=>{clearTimeout(delTimer);clearInterval(delLoop)});
+ // A medida muda, a massa permanece.
+ const unit=$('nutritionAddUnit');
+ let savedGrams=0,selectedFood;
+ const oldPreview=atualizarPreviaRegistroNutricao;
+ atualizarPreviaRegistroNutricao=function(){
+  const result=oldPreview.apply(this,arguments);
+  selectedFood=alimentoSelecionadoMontagemNutricao()||getItensCatalogoPessoalNutricao().find(x=>x.id===_nutritionSelectedFoodId);
+  savedGrams=selectedFood?quantidadeSelecionadaNutricao(selectedFood):0;
+  return result
+ };
+ unit.addEventListener('change',()=>{
+  if(!selectedFood||selectedFood.id!==_nutritionSelectedFoodId||!(savedGrams>0))return;
+  const before=amount.value;amount.value='1';const factor=quantidadeSelecionadaNutricao(selectedFood);
+  amount.value=factor>0?String(+(savedGrams/factor).toFixed(6)):before
+ },true);
+ function foodInfo(f){
+  if(!f)return;
+  const items=getRegistrosNutricao().filter(x=>x.foodId===f.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const grams=items.map(x=>+x.grams).filter(x=>x>0).sort((a,b)=>a-b);
+  open(f.name,make('strong',f.sourceEdition||fonteAlimentoNutricao(f.source)||'Cadastro pessoal'),
+   make('small',f.sourceId||f.brand||'Confira a referência na embalagem'),
+   make('p',items.length?items.length+' registros · última vez '+items[0].date.split('-').reverse().join('/')+' · porção mediana '+fmt(grams[Math.floor(grams.length/2)])+' g':'Sem consumo registrado para este alimento.'),
+   btn('Criar uma variante',()=>{
+    dialog.close();
+    const variant={...f,name:f.name+' (variante)',source:'manual',favorite:false,builtIn:false};
+    for(const k of ['id','library','sourceId','sourceUrl','sourceEdition','barcode','aliases','checkedAt','reviewEquivalent'])delete variant[k];
+    abrirModalAlimentoNutricao(null,variant)
+   }))
+ }
+ const foodButton=btn('Fonte e histórico',()=>foodInfo(selectedFood));foodButton.hidden=true;amount.parentElement.parentElement.after(foodButton);
+ const budget=make('small','','budget153');$('nutritionMealDraft').before(budget);
+ const draftRender=renderizarMontagemRefeicaoNutricao;
+ renderizarMontagemRefeicaoNutricao=function(){
+  const out=draftRender.apply(this,arguments),draft=TreinoMealBuilder.data();budget.textContent='';foodButton.hidden=!TreinoMealBuilder.selected();
+  if(!draft||draft.mode==='planned'||!draft.items.length)return out;
+  const goal=getMetasNutricao(draft.date);if(!goal)return out;
+  const totals=totaisNutricao(getRegistrosNutricao().filter(x=>x.date===draft.date).concat(draft.items.map(x=>calcularPorGramasNutricao(x.food,+x.grams||0))));
+  budget.textContent='Restante · '+['kcal','protein','carbs','fat'].map((k,i)=>['','P ','C ','G '][i]+fmt(goal[k]-totals[k])+(i?'g':' kcal')).join(' · ');return out
+ };
+ const proteinDraw=tools.ontoggle;
+ tools.ontoggle=()=>{
+  proteinDraw();if(!tools.open)return;
+  const items=getRegistrosNutricao().filter(x=>x.date===_nutritionDate),sum=totaisNutricao(items);
+  if(!items.length){proteins.replaceChildren(make('p','Registre uma refeição para comparar calorias e proteínas.'));return}
+  proteins.append(make('p','Calorias por refeição'));
+  for(const m of NUTRITION_MEALS){
+   const k=totaisNutricao(items.filter(x=>x.mealType===m.id)).kcal,bar=make('progress');bar.max=sum.kcal||1;bar.value=k;proteins.append(make('small',m.label+' · '+fmt(k)+' kcal'),bar)
+  }
+ };
+ const voice=btn('Ditar',()=>{abrirRefeicaoPorTexto();if(!$('dictateMeal').hidden)$('dictateMeal').click()});
+ if(isNativeAndroid())tools.append(voice);
+ document.addEventListener('contextmenu',e=>{
+  const row=e.target.closest('.nutrition-entry'),card=e.target.closest('.exercicio-card'),tile=e.target.closest('.weight-record');
+  if(e.target.closest('input,textarea,select')||!row&&!card&&!tile)return;
+  e.preventDefault();
+  if(row){
+   const item=getRegistrosNutricao().find(x=>x.id===row.dataset.entryId);if(!item)return;
+   const f=getItensCatalogoPessoalNutricao().find(x=>x.id===item.foodId);
+   open(item.name,btn('Editar',()=>{dialog.close();abrirEdicaoRegistroNutricao(item.id)}),btn('Mover',()=>{dialog.close();row.querySelector('.drag151')?.click()}));
+   if(f)body.append(btn('Fonte e histórico',()=>foodInfo(f)))
+  }else if(card)card.querySelector('.flow-ex-menu')?.click();else tile.querySelector('[data-weight-edit]')?.click()
+ });
+
+ function timeline(date=hoje()){
+  const pick=dateInput(date),rows=[],notes=get('notes',{}),field=make('textarea');
+  pick.onchange=()=>{if(pick.value)timeline(pick.value)};
+  field.placeholder='Como foi o dia?';field.maxLength=600;field.value=notes[date]||'';
+  const saveNote=btn('Guardar anotação',()=>{
+   const updated=get('notes',{});if(field.value.trim())updated[date]=field.value.trim();else delete updated[date];
+   put('notes',updated);saveNote.textContent='Anotação salva';haptic(20)
+  });
+  const add=(time,text,run)=>rows.push({time:time||'',text,run});
+  for(const x of getRegistrosNutricao())if(x.date===date)add(x.time,x.name+' · '+fmt(x.grams)+' g',()=>{irParaAba('nutricao');selecionarDataNutricao(date);abrirEdicaoRegistroNutricao(x.id)});
+  for(const x of getHist())if(x.data===date)add(x.hora||x.time,x.exercicio+' · '+textoCargaCurta(x)+' × '+x.reps,()=>abrirEditarRegistro(x.id));
+  const weight=getPesosParaTendencia()[date];if(weight)add('',fmt(weight.kg)+' kg',()=>abrirRegistroPeso(date));
+  const water=TreinoHydration.summary(date);
+  if(water.totalMl)add('','Água · '+fmt(water.totalMl)+' mL',()=>{abrirAguaWidget();selecionarDataNutricao(date)});
+  const activity=getAtividadeHealth();
+  for(const s of activity.sessions||[])if(s.date===date)add(s.startMs?new Date(s.startMs).toTimeString().slice(0,5):'','Cardio · '+(s.title||s.kind||'Atividade'),()=>abrirCardioPassos());
+  const list=make('div','','list153');
+  rows.sort((a,b)=>String(b.time).localeCompare(String(a.time)));
+  for(const x of rows)list.append(btn((x.time?String(x.time).slice(0,5)+' · ':'')+x.text,()=>{dialog.close();x.run()}));
+  if(!rows.length)list.append(make('p','Sem registros nesta data.'),btn('Registrar refeição',()=>{dialog.close();irParaAba('nutricao');selecionarDataNutricao(date);abrirRegistroNutricao(refeicaoSugeridaNutricao())}));
+  const status=make('small',activity.generatedAt?'Movimento atualizado em '+new Date(activity.generatedAt).toLocaleString('pt-BR'):'Movimento sem sincronização registrada');
+  const compare=make('p');
+  if(date===hoje()){
+   const now=new Date().toTimeString().slice(0,5),items=getRegistrosNutricao();
+   const past=[date,day(date,-1)].map(d=>items.filter(x=>x.date===d&&x.time&&x.time.slice(0,5)<=now));
+   if(past.every(x=>x.length))compare.textContent='Até '+now+' · hoje e ontem · '+past.map(x=>fmt(totaisNutricao(x).kcal)+' kcal').join(' × ')
+  }
+  open('Registros do dia',pick,status,compare,list,field,saveNote)
+ }
+ function records(){
+  const byEx=new Map();
+  for(const r of getHist()){
+   if(!setContaParaPR(r)||!(+r.reps>0)||!(+r.carga>0))continue;
+   const name=r.exercicio,entry=byEx.get(name)||{weight:0,reps:0,volume:0};
+   if(+r.carga>entry.weight){entry.weight=+r.carga;entry.date=r.data}
+   entry.reps=Math.max(entry.reps,+r.reps);entry.volume=Math.max(entry.volume,volumeRegistro(r)||0);byEx.set(name,entry)
+  }
+  const list=make('div','','list153');
+  for(const [name,r] of [...byEx].sort(([a],[b])=>a.localeCompare(b,'pt-BR'))){
+   list.append(btn(name+' · '+fmt(r.weight)+' kg · '+r.date.split('-').reverse().join('/')+'\nMáx. '+r.reps+' reps · melhor volume por série '+fmt(r.volume)+' kg',()=>{dialog.close();abrirInsightsExercicio(name)}))
+  }
+  open('Recordes pessoais','Melhores marcas independentes em séries de trabalho com carga em kg.',byEx.size?list:make('p','Complete uma série com carga em kg e repetições para ver suas marcas.'))
+ }
+ window.timeline153=timeline;
+ const looks=make('details','','tools151');looks.append(make('summary','Aparência por área'),btn('Preto AMOLED',()=>mudarTema('amoled')));
+ for(const [id,label] of [['aba-treinar','Treino'],['aba-nutricao','Alimentação'],['sub-peso','Peso'],['sub-atividade','Movimento']]){
+  const region=$(id)|| (label==='Movimento'?$('activityChart')?.closest('[id^=sub-]'):null);if(!region)continue;
+  const row=make('label',label),color=textField(get('color'+id,'#83bafa'),'color');
+  function apply(){const v=get('color'+id,'');if(/^#[0-9a-f]{6}$/i.test(v)){region.style.setProperty('--accent153',v);region.classList.add('accent153')}else region.classList.remove('accent153')}
+  color.onchange=()=>{put('color'+id,color.value);apply()};apply();
+  row.append(color,btn('Padrão',e=>{e.preventDefault();put('color'+id,'');apply()}));looks.append(row)
+ }
+ pref.before(looks);
+ const timings=new Map();
+ const diagnostic=btn('Desempenho local',()=>{
+  let size=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);size+=new Blob([k,localStorage.getItem(k)]).size}
+  const health=getAtividadeHealth();
+  open('Desempenho',fmt(size/1048576)+' MB de registros e preferências',make('p',health.generatedAt?'Movimento · '+new Date(health.generatedAt).toLocaleString('pt-BR'):'Movimento sem leitura disponível'),make('small','Última abertura até o próximo quadro'),...[...timings].map(([name,ms])=>make('p',name+' · '+Math.round(ms)+' ms'+(ms>350?' · lenta':''))))
+ });
+ document.querySelector('.v-settings').append(diagnostic);
+ const titleNode=$('headerContextTitle');
+ let frame;
+ if(titleNode)window.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>{titleNode.classList.toggle('reduced153',scrollY>55);frame=null})},{passive:true});
+ window.visualViewport?.addEventListener('resize',()=>{
+  const field=document.activeElement;
+  if(field?.matches('textarea,input,select')&&field.closest('.modal,dialog')&&!field.readOnly)requestAnimationFrame(()=>{if(field===document.activeElement&&field.getBoundingClientRect().bottom>visualViewport.height-70)field.scrollIntoView({block:'center'})})
+ });
+ const protectedButtons=new WeakMap();
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('#nutritionAddSave,#oneHandMainAction,[onclick*="salvarPeso("]');
+  if(!b)return;
+  const key=b.textContent+(_oneHandState?.token||''),prev=protectedButtons.get(b);
+  if(prev?.key===key&&performance.now()-prev.time<470){e.preventDefault();e.stopImmediatePropagation();return}
+  protectedButtons.set(b,{key,time:performance.now()})
+ },true);
+ const pendingKey='pendingWeight';
+ $('valorPeso').addEventListener('input',()=>put(pendingKey,{d:$('dataPeso').value,v:$('valorPeso').value,t:Date.now()}));
+ const weightOpen=abrirRegistroPeso;
+ abrirRegistroPeso=function(date=''){
+  const result=weightOpen.apply(this,arguments),p=get(pendingKey,null);
+  if(!date&&p?.d===$('dataPeso').value&&Date.now()-p.t<86400000&&!$('valorPeso').value)$('valorPeso').value=p.v;
+  return result
+ };
+ const weightSave=salvarPeso;
+ salvarPeso=function(){const result=weightSave.apply(this,arguments);if(!$('valorPeso').value||getPesosParaTendencia()[$('dataPeso').value]?.kg===Number($('valorPeso').value.replace(',','.')))put(pendingKey,null);return result};
+
 const positions=new Map(),go=irParaAba;
 irParaAba=function(id){
  const from=_currentTab;
  if(from!==id)positions.set(from,scrollY);
- const result=go.apply(this,arguments);
+ const startTime=performance.now(),result=go.apply(this,arguments);
+ if(!document.hidden)requestAnimationFrame(()=>timings.set(id,performance.now()-startTime));
  if(from!==id&&positions.has(id)&&!['progresso','treinar','config'].includes(id))scrollTo({top:positions.get(id),behavior:'instant'});
  return result
 };

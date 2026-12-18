@@ -79,7 +79,7 @@
   function linked(food,common){
     const explicit=(food.library?.catalogIds||[]).includes(common?.id);
     const sameSource=food.source===common?.source&&food.sourceId&&food.sourceId===common?.sourceId;
-    return !!common?.builtIn&&sameFood(food,common)&&(explicit||(sameSource&&similar(food,common)))&&
+    return !!common?.builtIn&&(explicit||sameSource)&&sameFood(food,common)&&(explicit||similar(food,common))&&
       (brandCompatible(food,common)||(explicit&&(!brand(food)||!brand(common))));
   }
   function resolve(id){

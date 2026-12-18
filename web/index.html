@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="15.2.0">
-  <meta name="treinoapp-build" content="2026.12.18.5">
+  <meta name="treinoapp-version" content="15.3.0">
+  <meta name="treinoapp-build" content="2026.12.18.6">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,7 +1086,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Use Foco e Ordem durante o treino. Segure Concluir para repetir a carga e as repetições da série anterior.</p><p>No diário, abra Repetir, editar e simular. No Início, confira o resumo semanal e personalize os cartões.</p></div>
+      <p><b>Treino</b> · Use Aparelho para guardar regulagens e intervalos. Última série permite corrigir valores durante o descanso.</p><p><b>Alimentação</b> · 600 opções no catálogo local. Consulte a fonte, reveja as porções e compare a distribuição das calorias.</p><p><b>Início</b> · Abra Meu dia para conferir registros ou adicionar uma anotação. Em Evolução, consulte os recordes e o calendário.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2406,14 +2406,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '15.2.0';
-const APP_BUILD = '2026.12.18.5';
+const APP_VERSION = '15.3.0';
+const APP_BUILD = '2026.12.18.6';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v15.2.0-202612185';
+const APP_CACHE_VERSION = 'treinoapp-v15.3.0-202612186';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -6293,7 +6293,7 @@ function toggleSerieCheck(el){
     prepararAcoesDescanso(row);
     focarProximaSerie(row);
     const descanso=row.dataset.rest===''||row.dataset.rest===undefined?getDescansoPadrao():Number(row.dataset.rest);
-    if(descanso>0)iniciarTimer(descanso,{completedRow:row});
+    const interval=window.rest153?.(row,descanso)??descanso;if(interval>0)iniciarTimer(interval,{completedRow:row});
   }else{
     delete row.dataset.completedAt;
     row.classList.add('serie-manual');
@@ -7094,7 +7094,7 @@ function receitaComoAlimentoNutricao(recipe){
 function getAlimentosComunsNutricao(){return window.TreinoCommonFoods?.foods||[];}
 function metadadosBibliotecaAlimentoNutricao(f){return window.TreinoFoodLibrary?.metadata(f)||{};}
 function resolverIdAlimentoNutricao(id){return window.TreinoFoodLibrary?.resolve(id)||id;}
-function referenciaComumNutricao(f){return f?getAlimentosComunsNutricao().find(b=>(b.id===f.id||(b.source===f.source&&b.sourceId===f.sourceId)||(f.library?.catalogIds||[]).includes(b.id))&&(!window.TreinoFoodLibrary||window.TreinoFoodLibrary.sameFood(f,b))):null;}
+function referenciaComumNutricao(f){if(f?.builtIn&&getAlimentosComunsNutricao().includes(f))return f;return f?getAlimentosComunsNutricao().find(b=>(b.id===f.id||(b.source===f.source&&b.sourceId===f.sourceId)||(f.library?.catalogIds||[]).includes(b.id))&&(!window.TreinoFoodLibrary||window.TreinoFoodLibrary.sameFood(f,b))):null;}
 function getAlimentosDisponiveisNutricao(){
   const personal=getAlimentosNutricao();
   const common=getAlimentosComunsNutricao().filter(b=>!personal.some(f=>f.id===b.id||window.TreinoFoodLibrary?.linked(f,b)));
@@ -7255,7 +7255,12 @@ function alimentosFiltradosNutricao(search='',scope='all'){
   else if(scope==='recipes')foods=foods.filter(f=>f.source==='recipe');
   else if(scope==='common')foods=foods.filter(f=>referenciaComumNutricao(f));
   else if(scope==='recent')foods=foods.filter(f=>f.lastUsedAt>0).sort((a,b)=>b.lastUsedAt-a.lastUsedAt).slice(0,12);
-  if(q&&window.rankFood151)return window.rankFood151(foods,q);
+  if(q){
+    const exact=f=>[f.name,...(f.aliases||[])].some(a=>normalizarBuscaNutricao(a)===q);
+    const ordered=window.rankFood151?window.rankFood151(foods,q):foods;
+    const matches=new Set(ordered.filter(exact));
+    return ordered.sort((a,b)=>Number(matches.has(b))-Number(matches.has(a)));
+  }
   return foods.sort((a,b)=>scope==='recent'&&!q?0:Number(b.favorite)-Number(a.favorite)||a.name.localeCompare(b.name,'pt-BR'));
 }
 function htmlLinhaAlimentoNutricao(f,manage=false){
