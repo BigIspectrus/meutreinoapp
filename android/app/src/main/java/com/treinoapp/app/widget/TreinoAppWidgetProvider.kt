@@ -100,7 +100,8 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             val options = manager.getAppWidgetOptions(id)
             val views = if (Build.VERSION.SDK_INT >= 31) {
                 val heights = when (settings.mode) {
-                    WidgetMode.COMBINED -> listOf(184, 240, 320)
+                    WidgetMode.COMBINED -> listOf(184, 240, 320, 432, 510)
+                    WidgetMode.NUTRITION -> listOf(156, 240, 320, 432, 510)
                     else -> listOf(156, 240, 320)
                 }
                 RemoteViews(listOf(170, 225, 275).flatMap { width -> heights.map { height ->
@@ -186,7 +187,8 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             if (movement != null) {
                 for (key in listOf("date", "weekStart", "weekEnd", "zoneId", "stepsState", "cardioState"))
                     edit.putString("movement.$key", movement.optString(key, ""))
-                for (key in listOf("steps", "minutes", "sessions", "stepsGoal", "minutesGoal", "sessionsGoal")) {
+                for (key in listOf("steps", "minutes", "sessions", "stepsGoal", "minutesGoal", "sessionsGoal",
+                    "sleepMin", "restBpm", "workoutMin", "workoutCount", "workoutKnown", "workoutKcal")) {
                     val value = if (movement.isNull(key)) -1.0 else movement.optDouble(key, -1.0)
                     edit.putFloat("movement.$key", if (value.isFinite() && value >= 0) value.toFloat() else -1f)
                 }
@@ -346,12 +348,53 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             val waterFormat = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 3 }
             fun waterVolume(ml: Int) = if (ml < 1000) "$ml mL" else "${waterFormat.format(ml / 1000.0)} L"
             val waterTotal = waterVolume(water) + if (waterGoal > 0) " / ${waterVolume(waterGoal)}" else ""
-            text(R.id.widgetTitle, if (combined) "Resumo do dia" else settings.mode.title)
+            val dashboard = (food || combined) && large && width / scale >= 240 && (height - 165) / scale >= 265
+            visible(R.id.widgetVitals, dashboard)
+            if (dashboard) {
+                val zone = prefs.getString("movement.zoneId", "").orEmpty()
+                val fresh = (zone.isBlank() || zone == ZoneId.systemDefault().id) &&
+                    prefs.getString("movement.date", "") == todayString
+                fun metric(key: String) = number("movement.$key")?.toInt()?.takeIf { fresh }
+                val steps = metric("steps")
+                val target = metric("stepsGoal")?.takeIf { it > 0 }
+                val sleep = metric("sleepMin")?.takeIf { it > 0 }
+                val pulse = metric("restBpm")?.takeIf { it > 0 }
+                val calories = metric("workoutKcal")
+                val minutes = metric("workoutMin")
+                val sessions = metric("workoutCount")
+                val known = metric("workoutKnown") ?: 0
+                text(R.id.vitalWalkValue, count(steps))
+                text(R.id.vitalWalkHint, when {
+                    steps == null -> "Sem leitura"
+                    target != null -> "${(100.0 * steps / target).toInt()}% da meta"
+                    else -> "Hoje"
+                })
+                text(R.id.vitalSleepValue, sleep?.let { "${it / 60}h ${(it % 60).toString().padStart(2, '0')}" } ?: "—")
+                text(R.id.vitalSleepHint, pulse?.let { "$it bpm repouso" } ?: if (sleep != null) "Última noite" else "Sem leitura")
+                text(R.id.vitalBurnValue, calories?.let { "${count(it)} kcal" } ?: "—")
+                text(R.id.vitalBurnHint, when {
+                    active -> "Em treino"
+                    sessions == 0 -> "Sem treino"
+                    calories == null && minutes != null -> "$minutes min"
+                    calories == null -> "Sem leitura"
+                    known < (sessions ?: 0) -> "Parcial"
+                    minutes != null -> "$minutes min"
+                    else -> "Gastas hoje"
+                })
+                if (width / scale < 275) {
+                    size(R.id.vitalBurnValue, 12f)
+                    size(R.id.vitalSleepHint, 9f)
+                }
+                views.setOnClickPendingIntent(R.id.vitalWalk, openMovement)
+                views.setOnClickPendingIntent(R.id.vitalSleep, pending("sleep", "progresso", "openSleep"))
+                views.setOnClickPendingIntent(R.id.vitalBurn, pending("sessions", "historico"))
+            }
+            text(R.id.widgetTitle, if (dashboard) "Hoje · Visão geral" else if (combined) "Resumo do dia" else settings.mode.title)
             visible(R.id.widgetStatusChip, !narrow)
             text(R.id.widgetStatusChip, if (training && active) if (paused) "Pausado" else "Em treino" else dateLabel)
             visible(R.id.widgetNutritionSection, food || combined)
             visible(R.id.widgetTrainingSection, training || combined)
-            visible(R.id.widgetMovementSection, movement || combined)
+            visible(R.id.widgetMovementSection, movement || (combined && !dashboard))
             visible(R.id.widgetFoodActions, food)
             visible(R.id.widgetTextMealButton, food)
             visible(R.id.widgetMealButton, food && medium)
@@ -397,7 +440,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                     views.setImageViewBitmap(R.id.widgetNutritionRing, WidgetNutritionGraphics.ring(fraction))
                 }
                 val remaining = prefs.getBoolean("remaining.$id", false)
-                val showMacros = food && medium && settings.showMacros && foodToday
+                val showMacros = (food || (combined && dashboard)) && medium && settings.showMacros && foodToday
                 visible(R.id.widgetMacros, showMacros)
                 if (showMacros) {
                     val switch = PendingIntent.getBroadcast(context, id, Intent(context, WaterTapReceiver::class.java)

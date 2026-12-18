@@ -63,6 +63,21 @@ class WidgetModesTest {
         assertEquals("Água · 500 mL", text(refreshed, R.id.widgetHydrationTotal))
     }
 
+    @Test fun dashboardUsesOnlyTodayAndKeepsCompactMode() {
+        save(movement().put("sleepMin", 428).put("restBpm", 57).put("workoutKcal", 314)
+            .put("workoutCount", 2).put("workoutKnown", 1))
+        val v = build(WidgetMode.NUTRITION, height = 432)
+        assertTrue(visible(v, R.id.widgetVitals))
+        assertEquals("7h 08", text(v, R.id.vitalSleepValue))
+        assertEquals("314 kcal", text(v, R.id.vitalBurnValue))
+        assertEquals("Parcial", text(v, R.id.vitalBurnHint))
+        assertFalse(visible(build(WidgetMode.NUTRITION, height = 432, compact = true), R.id.widgetVitals))
+        save(movement(LocalDate.now().minusDays(1)).put("sleepMin", 428).put("workoutKcal", 314))
+        val stale = build(WidgetMode.COMBINED, height = 432)
+        for (id in listOf(R.id.vitalWalkValue, R.id.vitalSleepValue, R.id.vitalBurnValue))
+            assertEquals("—", text(stale, id))
+    }
+
     private fun save(move: JSONObject? = movement()) = TreinoAppWidgetProvider.saveState(context,
         "Treino A", 2, 4, 3, LocalDate.now().toString(), 400f, 30f, 50f, 10f, 2000f, move,
         goalProtein = 150f, goalCarbs = 230f, goalFat = 65f)
@@ -131,7 +146,7 @@ class WidgetModesTest {
         save()
         val density = context.resources.displayMetrics.density
         val cases = WidgetMode.entries.flatMap { mode ->
-            listOf(170 to (if (mode == WidgetMode.COMBINED) 184 else 156), 225 to 240, 275 to 320)
+            listOf(170 to (if (mode == WidgetMode.COMBINED) 184 else 156), 225 to 240, 275 to 320, 275 to 432)
                 .map { (width, height) -> Triple(mode, width, height) }
         }
         val failures = mutableListOf<String>()

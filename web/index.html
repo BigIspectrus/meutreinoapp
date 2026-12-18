@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="14.0.1">
-  <meta name="treinoapp-build" content="2026.12.18.1">
+  <meta name="treinoapp-version" content="14.0.2">
+  <meta name="treinoapp-build" content="2026.12.18.2">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,8 +1086,9 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><strong>Mais espaço para o conteúdo.</strong> Os cabeçalhos acompanham a rolagem e a área dos ícones do Android fica protegida.</p>
-      <p>Transições mais leves, títulos adaptáveis e melhor alinhamento ao navegar entre seções.</p>
+      <p><strong>Seu dia na tela inicial</strong></p>
+      <p>Amplie o widget Alimentação ou Resumo do dia para ver passos, sono e calorias dos treinos sincronizados. Desative o modo compacto para exibir o painel.</p>
+      <p>Toque em cada indicador para abrir os detalhes. As calorias do treino não alteram a meta alimentar.</p>
     </div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
@@ -2406,14 +2407,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '14.0.1';
-const APP_BUILD = '2026.12.18.1';
+const APP_VERSION = '14.0.2';
+const APP_BUILD = '2026.12.18.2';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v14.0.1-202612181';
+const APP_CACHE_VERSION = 'treinoapp-v14.0.2-202612182';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -6498,6 +6499,7 @@ function setHealthLink(sessionId,data,persistNative=true){
   const normalized=normalizarHealthLinkData(data),m=getHealthLinks();m[sessionId]={...m[sessionId],...normalized,linkedAt:Number(normalized.linkedAt)||Date.now()};localStorage.setItem('healthLinksV12',JSON.stringify(m));removerHealthPendente(sessionId);renderHealthLastMatch();renderizarHistorico();renderHealthPerformance();
   if(window._detalheSessaoKey===sessionId&&document.getElementById('modalDetalhesSessao')?.classList.contains('open'))setTimeout(()=>abrirDetalhesTreino(sessionId),30);
   atualizarResumoPosTreinoHealth(sessionId,{found:true,...m[sessionId]});
+  atualizarWidgetNativo();
   if(persistNative&&isNativeAndroid())window.TreinoNativeBridge.saveHealthLink({sessionId,state:'linked',...m[sessionId],confidence:Number(m[sessionId]?.confidence)||1}).catch(()=>{});
 }
 function getHealthPending(){return parseJSONSeguro(localStorage.getItem('healthPendingV12')||'{}',{},'healthPendingV12');}
@@ -6660,6 +6662,25 @@ function resumoAlimentacaoWidget(){
     goalKcal:goal?.kcal||0,goalProtein:goal?.protein||0,goalCarbs:goal?.carbs||0,goalFat:goal?.fat||0,
     weightHistory:JSON.stringify(Object.entries(typeof getPesosParaTendencia==='function'?getPesosParaTendencia():{}).map(([d,v])=>[d,v.kg]).filter(([d,v])=>d<=date&&Number(v)>0).sort(([a],[b])=>a.localeCompare(b)).slice(-120)),waterEntries:JSON.stringify(water?.entries||[]),waterMl:water?.totalMl,waterGoalMl:water?.goalMl,bottleMl:water?.bottleMl,waterAck:water?.widgetIds};
 }
+function painelSaudeWidget(hist,date){
+  const recovery=parseJSONSeguro(localStorage.getItem('healthRecoveryCacheV12')||'{}',{})?.daily;
+  const night=Array.isArray(recovery)?recovery.find(d=>d.date===date):null;
+  const links=getHealthLinks()||{},seen=new Set();
+  const sessions=Object.entries(agruparSessoes(hist.filter(row=>row.data===date)));
+  let energy=0,known=0,seconds=0;
+  for(const [id,rows] of sessions){
+    const h=links[id],key=h?.recordId||id;
+    seconds+=Math.max(0,Number(rows[0]?.durationSec)||0);
+    if(Number(h?.kcal)>0&&!seen.has(key)){
+      seen.add(key);energy+=Number(h.kcal);known++;
+    }
+  }
+  return {sleepMin:night?.sleepMinutes>0?Math.round(night.sleepMinutes):null,
+    restBpm:night?.restingHr>0?Math.round(night.restingHr):null,
+    workoutCount:sessions.length,workoutKnown:known,workoutKcal:known?Math.round(energy):null,
+    workoutMin:seconds?Math.round(seconds/60):null};
+}
+window.abrirSonoWidget=()=>{irParaAba('progresso');ativarSubTab('recovery');};
 async function atualizarWidgetNativo(){
   if(!isNativeAndroid())return;
   try{
@@ -6672,7 +6693,7 @@ async function atualizarWidgetNativo(){
       workoutDraftUntil:draft?Number(draft.timestamp)+86400000:0,
       weeklyDone:contarSessoes(hist.filter(row=>row.data>=week.start&&row.data<=hoje())),
       weeklyTarget:challenge.tipo==='frequencia'?challenge.alvo:4,streak:calcularStreakAtual(hist),
-      ...resumoAlimentacaoWidget(),movement:resumoMovimentoWidget()
+      ...resumoAlimentacaoWidget(),movement:{...resumoMovimentoWidget(),...painelSaudeWidget(hist,hoje())}
     });
   }catch(error){console.warn('Atualização dos widgets',error);}
 }
@@ -6729,7 +6750,7 @@ async function carregarRecoveryHealth(force=false){
   let cache=null;try{cache=JSON.parse(localStorage.getItem('healthRecoveryCacheV12')||'null')}catch(e){}
   if(!force&&cache?.generatedAt&&(Date.now()-Number(cache.generatedAt))<15*60*1000){renderRecoverySnapshot(cache);return;}
   out.innerHTML='<div style="font-size:.78em;color:var(--text-muted)">Lendo Health Connect...</div>';
-  try{const r=await window.TreinoNativeBridge.getRecoverySnapshot({days:28});localStorage.setItem('healthRecoveryCacheV12',JSON.stringify(r));renderRecoverySnapshot(r);renderizarTelaPeso();}catch(e){out.innerHTML=`<div class="recovery-context"><strong>Não foi possível carregar recuperação.</strong><br>${esc(String(e?.message||e))}<br><br>Abra Mais → Health Connect → Conectar para revisar as permissões.</div>`;}
+  try{const r=await window.TreinoNativeBridge.getRecoverySnapshot({days:28});localStorage.setItem('healthRecoveryCacheV12',JSON.stringify(r));renderRecoverySnapshot(r);renderizarTelaPeso();atualizarWidgetNativo();}catch(e){out.innerHTML=`<div class="recovery-context"><strong>Não foi possível carregar recuperação.</strong><br>${esc(String(e?.message||e))}<br><br>Abra Mais → Health Connect → Conectar para revisar as permissões.</div>`;}
 }
 function renderRecoverySnapshot(r){
   const out=document.getElementById('recoveryHealthContent');if(!out)return;

@@ -185,6 +185,7 @@ class MainActivity : BridgeActivity() {
         bridge?.webView?.postDelayed({
             val action = when {
                 safe == "progresso" && requested("recordWeight") -> "window.TreinoCompanionFeatures?.openWeight"
+                safe == "progresso" && requested("openSleep") -> "window.abrirSonoWidget"
                 safe == "progresso" && requested("openActivity") -> "window.abrirCardioPassos"
                 safe == "nutricao" && requested("addMealText") -> "window.abrirRefeicaoTextoWidget"
                 safe == "nutricao" && requested("addMeal") -> "window.abrirRefeicaoWidget"
