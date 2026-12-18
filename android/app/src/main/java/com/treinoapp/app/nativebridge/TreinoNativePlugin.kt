@@ -542,7 +542,7 @@ class TreinoNativePlugin : Plugin() {
                             put("kcal", s.kcal); put("calorieKind", s.calorieKind)
                             put("sessionReadAt", s.sessionReadAt); put("kcalReadAt", s.kcalReadAt)
                             put("kcalCheckedAt", s.kcalCheckedAt); put("kcalReadState", s.kcalReadState)
-                            put("distanceMeters", s.distanceMeters); put("distanceCoverage", s.distanceCoverage)
+                            put("avgHr", s.avgHr); put("distanceMeters", s.distanceMeters); put("distanceCoverage", s.distanceCoverage)
                             put("distanceComplete", s.distanceComplete); put("distanceReason", s.distanceReason)
                             put("distanceReadAt", s.distanceReadAt); put("distanceCheckedAt", s.distanceCheckedAt)
                             put("distanceReadState", s.distanceReadState)

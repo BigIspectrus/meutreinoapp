@@ -62,7 +62,7 @@ window.TreinoActivityData = (() => {
         ...s,id:String(s.id),sourcePackage:String(s.sourcePackage||''),source:String(s.source||'Health Connect'),title:String(s.title||''),
         startMs:Number(s.startMs),endMs:Number(s.endMs),minutes:(Number(s.endMs)-Number(s.startMs))/60000,kcal:value(s.kcal),
         calorieKind:['active','total'].includes(s.calorieKind)?s.calorieKind:null,
-        distanceMeters:value(s.distanceMeters),distanceCoverage:value(s.distanceCoverage)<=1?value(s.distanceCoverage):null,
+        avgHr:value(s.avgHr),distanceMeters:value(s.distanceMeters),distanceCoverage:value(s.distanceCoverage)<=1?value(s.distanceCoverage):null,
         distanceComplete:value(s.distanceMeters)!=null&&s.distanceComplete===true&&value(s.distanceCoverage)>=.95&&value(s.distanceCoverage)<=1,
         distanceReason:['','no_data','invalid_data','outside_interval','overlapping_records','ambiguous_interval','partial_coverage'].includes(s.distanceReason)?s.distanceReason:'no_data',
         readInfo:{sessions:legacyInfo(raw,s,'sessions',true),sessionKcal:legacyInfo(raw,s,'sessionKcal',value(s.kcal)!=null),sessionDistance:legacyInfo(raw,s,'sessionDistance',value(s.distanceMeters)!=null)}
@@ -326,14 +326,25 @@ function htmlSessaoCardio(row,expanded){
   const hour=new Date(row.startMs).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   const energy=formatarAtividade(row.kcal,' kcal');
   const energyDetail=row.kcal==null?'Kcal não informadas':energy+(row.calorieKind==='active'?' ativas':' no intervalo');
-  return '<details class="cardio-session" data-cardio-session="'+esc(row.id)+'"'+(expanded?' open':'')+'><summary><span><strong>'+esc(label)+'</strong><small>'+date+' · '+hour+'</small></span><span class="cardio-session-duration">'+formatarAtividade(row.minutes,' min',1)+(row.kcal==null?'':'<small>'+energy+'</small>')+'</span></summary><div class="cardio-session-details"><div><strong>'+esc(row.source)+'</strong>'+(row.title?'<small>'+esc(row.title)+'</small>':'')+htmlQualidadeAtividade(quality([row],'sessions'))+'</div><div><strong>'+energyDetail+'</strong>'+htmlQualidadeAtividade(quality([row],'sessionKcal'))+'</div>'+htmlDistanciaCardio(row)+'</div></details>';
+  return '<details class="cardio-session" data-cardio-session="'+esc(row.id)+'"'+(expanded?' open':'')+'><summary><span><strong>'+esc(label)+'</strong><small>'+date+' · '+hour+'</small></span><span class="cardio-session-duration">'+formatarAtividade(row.minutes,' min',1)+(row.kcal==null?'':'<small>'+energy+'</small>')+'</span></summary><div class="cardio-session-details"><div><strong>'+esc(row.source)+'</strong>'+(row.title?'<small>'+esc(row.title)+'</small>':'')+htmlQualidadeAtividade(quality([row],'sessions'))+'</div><div><strong>'+energyDetail+'</strong>'+htmlQualidadeAtividade(quality([row],'sessionKcal'))+'</div>'+(row.avgHr>0?'<div><strong>'+formatarAtividade(row.avgHr,' bpm')+'</strong> · FC média</div>':'')+htmlDistanciaCardio(row)+'</div></details>';
 }
 function renderizarAtividades(){
+  if(typeof _currentTab!=='undefined'&&(_currentTab!=='progresso'||_currentSubTab!=='atividade'))return;
   if(typeof renderizarMetasMovimento==='function')renderizarMetasMovimento();
   const el=document.getElementById('activityStats');if(!el)return;
   const data=getAtividadeHealth(),range=periodoAtividade(),today=hoje(),kind=document.getElementById('activityKind').value||'all';
   const overall=TreinoActivityData.summarize(data,range,today);
   const s=kind==='all'?overall:TreinoActivityData.summarize(data,range,today,kind);
+  const compare=document.getElementById('cardioCompare15');
+  if(compare){
+    const end=new Date(range[0]+'T12:00:00');end.setDate(end.getDate()-1);
+    const priorEnd=[end.getFullYear(),String(end.getMonth()+1).padStart(2,'0'),String(end.getDate()).padStart(2,'0')].join('-');
+    const previous=TreinoActivityData.summarize(data,TreinoActivityData.dates(priorEnd,range.length),today,kind);
+    const mins=group=>group.sessions.reduce((sum,x)=>sum+x.minutes,0);
+    const diff=Math.round(mins(s)-mins(previous));
+    compare.textContent=s.sessions.length&&previous.sessions.length?
+      (diff>0?'+':'')+diff+' min em relação aos '+range.length+' dias anteriores · sessões registradas':'Sem sessões nos dois períodos para comparar.';
+  }
   const last=data.daily.find(d=>d.date===hoje()),quality=TreinoActivityData.quality,
     stepsToday=quality(last?[last]:[],'steps'),stepsAverage=quality(s.daily.filter(d=>d.date<hoje()&&d.steps!=null),'steps'),
     cardio=quality([...s.daily.filter(d=>d.cardioKnown),...s.sessions],'sessions'),energy=quality(s.sessions.filter(x=>x.kcal!=null),'sessionKcal'),

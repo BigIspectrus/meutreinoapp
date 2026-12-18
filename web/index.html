@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="14.0.2">
-  <meta name="treinoapp-build" content="2026.12.18.2">
+  <meta name="treinoapp-version" content="15.0.0">
+  <meta name="treinoapp-build" content="2026.12.18.3">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,9 +1086,9 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><strong>Seu dia na tela inicial</strong></p>
-      <p>Amplie o widget Alimentação ou Resumo do dia para ver passos, sono e calorias dos treinos sincronizados. Desative o modo compacto para exibir o painel.</p>
-      <p>Toque em cada indicador para abrir os detalhes. As calorias do treino não alteram a meta alimentar.</p>
+      <p><strong>Treino</strong> · Execute a série em um único painel. Toque em Ações para ajustar séries, trocar o exercício ou revisar o aparelho.</p>
+      <p><strong>Alimentação</strong> · Alterne entre diário, planejamento, biblioteca e análises. Em Água, toque em Ajustar para configurar a garrafa.</p>
+      <p><strong>Evolução</strong> · Consulte o histórico de sessões, peso, movimento e recuperação. A simulação de peso também estima datas.</p>
     </div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
@@ -1450,7 +1450,7 @@
   <button class="bnav-btn active" data-tab="dashboard" aria-current="page"><span class="bnav-icon" data-ui-icon="home" aria-hidden="true"></span>Início</button>
   <button class="bnav-btn" data-tab="treinar"><span class="bnav-icon" data-ui-icon="train" aria-hidden="true"></span>Treinar</button>
   <button class="bnav-btn" data-tab="nutricao"><span class="bnav-icon" data-ui-icon="food" aria-hidden="true"></span>Alimentação</button>
-  <button class="bnav-btn" data-tab="historico"><span class="bnav-icon" data-ui-icon="history" aria-hidden="true"></span>Histórico</button>
+  <button class="bnav-btn" data-tab="historico"><span class="bnav-icon" data-ui-icon="trend" aria-hidden="true"></span>Histórico</button>
   <button class="bnav-btn" data-tab="config"><span class="bnav-icon" data-ui-icon="settings" aria-hidden="true"></span>Mais</button>
 </nav>
 
@@ -1546,7 +1546,7 @@
   </section>
   <!-- selecionar treino -->
   <div class="card workout-picker">
-    <div class="section-heading"><h2>Meus modelos</h2><button type="button" class="btn btn-ghost btn-sm" onclick="abrirModalTreino()">+ Criar modelo</button></div>
+    <div class="section-heading"><h2>Escolher modelo</h2><button type="button" class="btn btn-ghost btn-sm" onclick="abrirModalTreino()">+ Criar modelo</button></div>
     <label class="visually-hidden" for="treinoBusca">Buscar treino</label>
     <input type="search" id="treinoBusca" placeholder="Buscar treino ou grupo muscular" oninput="filtrarTreinosUI()" autocomplete="off">
     <div class="treino-selector" id="treinoSelector"></div>
@@ -1701,6 +1701,8 @@
     </div>
     <div class="hydration-footer"><span id="hydrationNote"></span><button id="hydrationUndo" type="button" class="btn btn-ghost" hidden>Desfazer</button></div>
     <form id="hydrationGoalForm" class="hydration-goal" hidden>
+      <label>Garrafa personalizada (mL)<input id="customBottle15" type="number" min="1" max="5000" step="1" required></label>
+      <details><summary>Registros do dia</summary><div id="hydrationLog15"></div></details>
       <label for="hydrationGoal"><span>Meta diária (mL)</span><input id="hydrationGoal" type="number" min="0" step="1" max="2147483647" inputmode="numeric" placeholder="Ex. 2000"></label>
       <button type="submit" class="btn btn-primary">Salvar meta</button>
     </form>
@@ -1923,7 +1925,7 @@
     </section>
     <section class="card cardio-detail" id="activityCardioDetail" aria-labelledby="activityCardioTitle">
       <h2 id="activityCardioTitle" tabindex="-1">Todos os cardios</h2>
-      <div id="activityStats" class="activity-stats cardio-metrics"></div>
+      <div id="activityStats" class="activity-stats cardio-metrics"></div><p class="activity-note" id="cardioCompare15"></p>
       <label for="activityChartMetric">Evolução por dia</label>
       <select id="activityChartMetric" onchange="alterarGraficoAtividade()">
         <option value="steps" hidden>Passos</option><option value="cardioMinutes">Tempo de cardio</option>
@@ -2185,7 +2187,7 @@
     <button type="button" data-settings-tab="app" onclick="abrirCategoriaConfig('app')">📱 <div>Aplicativo<span>Versão e ferramentas</span></div></button>
   </div>
   <div class="card" data-settings-group="treinos">
-    <div class="card-title">🗂️ Meus Treinos</div>
+    <div class="card-title">Meus modelos</div>
     <div id="listaTreinosSalvos"></div>
     <button class="btn btn-outline btn-sm" style="width:auto;margin-top:9px;" onclick="abrirModalTreino()">+ Criar Novo Treino</button>
   </div>
@@ -2407,14 +2409,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '14.0.2';
-const APP_BUILD = '2026.12.18.2';
+const APP_VERSION = '15.0.0';
+const APP_BUILD = '2026.12.18.3';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v14.0.2-202612182';
+const APP_CACHE_VERSION = 'treinoapp-v15.0.0-202612183';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -6113,6 +6115,12 @@ function desfazerAlteracaoExercicioSessao(changeId){
 }
 function executarDesfazerAlteracaoSessao(change,added){
   let target=null;if(change.type==='replace'){target=getExerciseCards().find(c=>c.dataset.ex===change.replacedEx&&c.dataset.replacedBy===change.ex);if(target){delete target.dataset.replacedBy;definirExercicioPulado(target,false,{save:false});}}
+  if(change.remainingReplacement){
+    target=getExerciseCards().find(c=>c.dataset.ex===change.replacedEx);
+    for(const row of target?.querySelectorAll('.serie-row')||[]){
+      if(row.dataset.skipped==='1'&&change.skippedSeries?.includes(numeroSerieSessao(row)))window.TreinoQuickFlow.restoreRow(row);
+    }
+  }
   added?.remove();_sessionExerciseChanges=_sessionExerciseChanges.filter(x=>x.id!==change.id);atualizarBarraAlteracoesSessao();prepararModoAcademiaCards();atualizarProgressoTreino();salvarRascunho();const focus=target||cardExercicioAtivoSessao();if(focus)focarExercicioCard(focus,true);toast('Alteração desfeita','info');
 }
 async function atualizarStorageStatus(){
@@ -6680,7 +6688,7 @@ function painelSaudeWidget(hist,date){
     workoutCount:sessions.length,workoutKnown:known,workoutKcal:known?Math.round(energy):null,
     workoutMin:seconds?Math.round(seconds/60):null};
 }
-window.abrirSonoWidget=()=>{irParaAba('progresso');ativarSubTab('recovery');};
+function abrirSonoWidget(){irParaAba('progresso');ativarSubTab('recovery');}
 async function atualizarWidgetNativo(){
   if(!isNativeAndroid())return;
   try{
@@ -7111,7 +7119,7 @@ function renderizarResumoNutricao(entries){
   renderNutritionProfileSelect();
   const goals=getMetasNutricao(_nutritionDate),tot=totaisNutricao(entries);
   if(!goals){
-    el.innerHTML='<div class="card"><div class="card-title">🎯 Defina suas metas</div><p class="nutrition-note" style="margin-bottom:13px;">Informe manualmente kcal, proteína, carboidratos e gorduras. Nenhuma meta será calculada ou modificada automaticamente.</p><button class="btn btn-primary" onclick="abrirMetasNutricao()">Definir metas manuais</button></div>';
+    el.innerHTML='<div class="card"><div class="card-title">Defina suas metas</div><p class="nutrition-note" style="margin-bottom:13px;">Escolha suas metas de calorias e macros.</p><button class="btn btn-primary" onclick="abrirMetasNutricao()">Definir metas manuais</button></div>';
     return;
   }
   const diff=goals.kcal-tot.kcal,state=diff>=0?formatarNutricao(diff,0)+' kcal restantes':formatarNutricao(Math.abs(diff),0)+' kcal acima da meta';
@@ -7128,7 +7136,7 @@ function renderizarAtalhosNutricao(){
   el.innerHTML=cards.length?'<section class="nutrition-quick-section"><div class="nutrition-quick-heading"><strong>Seus atalhos</strong><span>toque para adicionar</span></div><div class="nutrition-quick-strip">'+cards.join('')+'</div></section>':'';
 }
 function renderizarRefeicoesNutricao(entries){
-  const quantityFoods=new Map(getItensCatalogoPessoalNutricao().map(f=>[f.id,f]));
+  const quantityFoods=entries.length?new Map(getItensCatalogoPessoalNutricao().map(f=>[f.id,f])):new Map();
   const el=document.getElementById('nutritionMeals');if(!el)return;
   const yesterday=dataOffsetNutricao(_nutritionDate,-1),all=getRegistrosNutricao();
   const date=_nutritionDate;
@@ -7136,13 +7144,22 @@ function renderizarRefeicoesNutricao(entries){
   const counts=Object.fromEntries(NUTRITION_MEALS.map(meal=>[meal.id,entries.filter(e=>e.mealType===meal.id).length])),prior=_uiMealEntryCounts.get(date);
   if(prior)NUTRITION_MEALS.forEach(meal=>{if(counts[meal.id]>prior[meal.id])_uiMealsOpen.get(date).add(meal.id);});
   _uiMealEntryCounts.set(date,counts);
-  el.innerHTML=NUTRITION_MEALS.map(meal=>{
+  const markup=NUTRITION_MEALS.map(meal=>{
     const list=entries.filter(e=>e.mealType===meal.id).sort((a,b)=>(a.time||'').localeCompare(b.time||'')),tot=totaisNutricao(list);
     const previous=all.filter(e=>e.date===yesterday&&e.mealType===meal.id).length;
     const rows=list.length?list.map(e=>'<div class="nutrition-entry" data-entry-id="'+esc(e.id)+'"><button type="button" class="ux-entry-main" onclick=\'abrirQuantidadeInlineUX('+jsArg(e.id)+',this)\'><span class="nutrition-entry-name">'+esc(e.name)+'</span><span class="nutrition-entry-quantity">'+esc(textoQuantidadeRegistroNutricao(e,quantityFoods.get(e.foodId)))+(e.time?' · '+esc(e.time):'')+'</span><span class="nutrition-entry-sub">Prot '+formatarNutricao(e.protein,1)+' g · Carb '+formatarNutricao(e.carbs,1)+' g · Gord '+formatarNutricao(e.fat,1)+' g</span><span class="ux-inline-edit-hint">Toque para ajustar quantidade</span></button><button type="button" class="nutrition-entry-kcal ux-entry-full" onclick=\'abrirEdicaoRegistroNutricao('+jsArg(e.id)+')\'>'+formatarNutricao(e.kcal,0)+' kcal<small>Mais opções ›</small></button></div>').join(''):'<div class="nutrition-meal-empty">Ainda não há alimentos aqui. Registre o primeiro abaixo.</div>';
-    return '<details class="nutrition-meal" data-meal="'+meal.id+'"'+(_uiMealsOpen.get(date).has(meal.id)?' open':'')+'><summary><span class="nutrition-meal-icon" aria-hidden="true">'+meal.icon+'</span><span class="nutrition-meal-title">'+meal.label+'</span><span class="nutrition-meal-total"><strong>'+formatarNutricao(tot.kcal,0)+' kcal</strong>'+list.length+' '+(list.length===1?'item':'itens')+'</span>'+(list.length?'<span class="nutrition-meal-macros"><span><b>Prot</b> '+formatarNutricao(tot.protein,1)+' g</span><span><b>Carb</b> '+formatarNutricao(tot.carbs,1)+' g</span><span><b>Gord</b> '+formatarNutricao(tot.fat,1)+' g</span></span>':'')+'<span class="nutrition-meal-chevron" aria-hidden="true">⌄</span></summary><div class="nutrition-meal-content">'+rows+'<div class="nutrition-meal-footer"><button class="btn btn-outline btn-sm" onclick=\'abrirRegistroNutricao('+jsArg(meal.id)+')\'>+ Adicionar alimento</button><span class="nutrition-inline-actions">'+(list.length?'<button type="button" class="btn btn-ghost btn-sm" onclick=\'startNutritionMealEditor(&quot;diary&quot;,'+jsArg(meal.id)+')\'>Editar refeição</button>':'')+(previous?'<button class="btn btn-ghost btn-sm" onclick=\'copiarRefeicaoAnteriorNutricao('+jsArg(meal.id)+')\'>Copiar ontem</button>':'')+(list.length?'<button class="btn btn-ghost btn-sm" onclick=\'abrirSalvarRefeicaoProntaNutricao('+jsArg(meal.id)+')\'>Salvar pronta</button>':'')+'</span></div></div></details>';
-  }).join('');
-  el.querySelectorAll('details[data-meal]').forEach(details=>details.addEventListener('toggle',()=>{if(!details.isConnected||date!==_nutritionDate)return;const open=_uiMealsOpen.get(date);if(details.open)open.add(details.dataset.meal);else open.delete(details.dataset.meal);}));
+    return '<details class="nutrition-meal" data-meal="'+meal.id+'"'+(_uiMealsOpen.get(date).has(meal.id)?' open':'')+'><summary><span class="nutrition-meal-icon" aria-hidden="true">'+iconeUI('food')+'</span><span class="nutrition-meal-title">'+meal.label+'</span><span class="nutrition-meal-total"><strong>'+formatarNutricao(tot.kcal,0)+' kcal</strong>'+list.length+' '+(list.length===1?'item':'itens')+'</span>'+(list.length?'<span class="nutrition-meal-macros"><span><b>Prot</b> '+formatarNutricao(tot.protein,1)+' g</span><span><b>Carb</b> '+formatarNutricao(tot.carbs,1)+' g</span><span><b>Gord</b> '+formatarNutricao(tot.fat,1)+' g</span></span>':'')+'<span class="nutrition-meal-chevron" aria-hidden="true">⌄</span></summary><div class="nutrition-meal-content">'+rows+'<div class="nutrition-meal-footer"><button class="btn btn-outline btn-sm" onclick=\'abrirRegistroNutricao('+jsArg(meal.id)+')\'>+ Adicionar alimento</button><span class="nutrition-inline-actions">'+(list.length?'<button type="button" class="btn btn-ghost btn-sm" onclick=\'startNutritionMealEditor(&quot;diary&quot;,'+jsArg(meal.id)+')\'>Editar refeição</button>':'')+(previous?'<button class="btn btn-ghost btn-sm" onclick=\'copiarRefeicaoAnteriorNutricao('+jsArg(meal.id)+')\'>Copiar ontem</button>':'')+(list.length?'<button class="btn btn-ghost btn-sm" onclick=\'abrirSalvarRefeicaoProntaNutricao('+jsArg(meal.id)+')\'>Salvar pronta</button>':'')+'</span></div></div></details>';
+  });
+  // Manter os cartões não alterados e o foco durante uma edição local.
+  if(el.dataset.date!==date){el.replaceChildren();el.dataset.date=date}
+  markup.forEach((html,i)=>{
+    const old=el.children[i];
+    if(old?._mealMarkup===html)return;
+    const template=document.createElement('template');template.innerHTML=html;
+    const fresh=template.content.firstElementChild;fresh._mealMarkup=html;
+    if(old)old.replaceWith(fresh);else el.append(fresh);
+  });
+  el.querySelectorAll('details[data-meal]').forEach(details=>details.ontoggle=()=>{if(!details.isConnected||date!==_nutritionDate)return;const open=_uiMealsOpen.get(date);if(details.open)open.add(details.dataset.meal);else open.delete(details.dataset.meal);});
 }
 function renderizarSemanaNutricao(){
   const el=document.getElementById('nutritionWeekly');if(!el)return;
@@ -7155,7 +7172,7 @@ function renderizarNutricao(){
   const dayContext=document.getElementById('nutritionDayContext');
   if(dayContext){const today=_nutritionDate===hoje(),day=new Date(_nutritionDate+'T12:00:00');dayContext.innerHTML='<span>'+esc(today?'Hoje · '+day.toLocaleDateString('pt-BR',{weekday:'long'}):day.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'+(!today?'<button type="button" onclick="selecionarDataNutricao(hoje())">Voltar para hoje</button>':'');}
   const entries=getRegistrosNutricao().filter(e=>e.date===_nutritionDate);
-  window.refreshFoodTools?.();renderizarResumoNutricao(entries);renderizarEstadoDiaNutricao(entries);renderizarAtalhosNutricao();renderizarRefeicoesNutricao(entries);renderizarSemanaNutricao();renderizarNutricaoDashboard();
+  window.refreshFoodTools?.();renderizarResumoNutricao(entries);renderizarEstadoDiaNutricao(entries);renderizarAtalhosNutricao();renderizarRefeicoesNutricao(entries);if(document.getElementById('aba-nutricao').dataset.page==='3')renderizarSemanaNutricao();renderizarNutricaoDashboard();
   window.TreinoHydration?.render();
 }
 function renderizarNutricaoDashboard(){
@@ -7427,7 +7444,7 @@ function filtrarTreinosUI(){
   const empty=document.getElementById('treinoBuscaVazia');if(empty)empty.hidden=!buttons.length||buttons.some(btn=>!btn.hidden);
 }
 function iconeUI(name){
-  const paths={home:'<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',train:'<path d="M7 5v14M3 8v8m14-11v14m4-11v8M7 12h10"/>',food:'<path d="M5 3v7m3-7v7m-6-7v7h6M5 10v11M18 3c-4 4-4 9 0 9h2V3h-2Zm2 9v9"/>',history:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',trend:'<path d="M4 18V5m0 13h16M7 14l4-5 4 2 5-6"/>',activity:'<path d="M2 12h5l3-7 4 14 3-7h5"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="m7 21 4-6 1-5m-5 2 4-4 3 1 2 4h4m-8 1 4 3v4"/>',bike:'<circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="m5 17 5-8 4 8H5m9 0 3-9 2 9m-3-9h3m-11 1h4"/>',heart:'<path d="M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z"/><path d="M5 12h4l2-4 2 8 2-4h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>'};
+  const paths={drop:'<path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0C19 11 14 6 12 2Z"/>',moon:'<path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>',home:'<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',train:'<path d="M7 5v14M3 8v8m14-11v14m4-11v8M7 12h10"/>',food:'<path d="M5 3v7m3-7v7m-6-7v7h6M5 10v11M18 3c-4 4-4 9 0 9h2V3h-2Zm2 9v9"/>',history:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',trend:'<path d="M4 18V5m0 13h16M7 14l4-5 4 2 5-6"/>',activity:'<path d="M2 12h5l3-7 4 14 3-7h5"/>',walk:'<circle cx="13" cy="4" r="2"/><path d="m7 21 4-6 1-5m-5 2 4-4 3 1 2 4h4m-8 1 4 3v4"/>',bike:'<circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="m5 17 5-8 4 8H5m9 0 3-9 2 9m-3-9h3m-11 1h4"/>',heart:'<path d="M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z"/><path d="M5 12h4l2-4 2 8 2-4h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>'};
   return '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(paths[name]||paths.plus)+'</svg>';
 }
 function iniciarSugestaoDashboardUI(){
@@ -7516,5 +7533,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./pulse.js"></script>
 <script src="./review.js"></script>
 <script src="./coach.js"></script>
+<script src="./navigation15.js"></script>
 </body>
 </html>

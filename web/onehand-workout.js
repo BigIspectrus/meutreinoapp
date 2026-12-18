@@ -13,7 +13,7 @@ function estadoTreinoUmaMao(){
   const action=window._treinoPaused?'resume':row?(running?'complete':'start'):other?'next':'finish';
   if(row&&!row.dataset.oneHandToken)row.dataset.oneHandToken=gerarId('hand');return {sessionId:window._treinoSessionId,card,row,other,action,rest,token:row?.dataset.oneHandToken||'end'};
 }
-function agendarTreinoUmaMao(){if(_oneHandFrame)return;_oneHandFrame=requestAnimationFrame(()=>{_oneHandFrame=0;renderizarTreinoUmaMao();});}
+function agendarTreinoUmaMao(){if(_oneHandFrame||(!treinoAtivoTemplate&&!_oneHandState&&!document.body.classList.contains('one-hand-workout')))return;_oneHandFrame=requestAnimationFrame(()=>{_oneHandFrame=0;renderizarTreinoUmaMao();});}
 function renderizarTreinoUmaMao(){
   const bar=document.getElementById('oneHandWorkout');if(!bar)return;
   const waitingForExercise=treinoAtivoTemplate?.isBlank&&!getExerciseCards().length;
@@ -46,6 +46,7 @@ function renderizarTreinoUmaMao(){
   const loadField=document.getElementById('oneHandWeight'),plateMode=capturarTipoCargaSerie(state.row).mode==='plates';loadField.step=plateMode?'1':'any';loadField.inputMode=plateMode?'numeric':'decimal';loadField.placeholder=plateMode?'placas':'kg';
   const rest=document.getElementById('oneHandRestControls');rest.hidden=!resting;document.getElementById('oneHandRestTime').textContent=Math.floor(state.rest/60)+':'+String(state.rest%60).padStart(2,'0');rest.querySelectorAll('button').forEach(b=>b.disabled=!!window._treinoPaused);
   document.getElementById('oneHandFields').hidden=!row||resting||action==='resume';
+  window.syncPanel15?.(state);
   bar.style.bottom=_oneHandKeyboardGap>0?_oneHandKeyboardGap+'px':'var(--app-safe-bottom)';
   bar.classList.toggle('editing',bar.contains(document.activeElement)&&document.activeElement.tagName==='INPUT');
 }
@@ -76,5 +77,8 @@ function atualizarViewportUmaMao(){const v=window.visualViewport;_oneHandKeyboar
 document.addEventListener('input',e=>{if(e.target.id==='oneHandWeight'||e.target.id==='oneHandReps')editarValorUmaMao(e.target);agendarTreinoUmaMao();});
 for(const event of ['click','change','focusin','focusout'])document.addEventListener(event,agendarTreinoUmaMao);
 window.visualViewport?.addEventListener('resize',atualizarViewportUmaMao);window.addEventListener('resize',atualizarViewportUmaMao);
-document.addEventListener('DOMContentLoaded',()=>{document.getElementById('oneHandModeSetting').value=modoUmaMaoAtivo()?'1':'0';renderizarTreinoUmaMao();});
-setInterval(()=>{if(treinoAtivoTemplate&&!document.hidden)agendarTreinoUmaMao();},1000);
+document.addEventListener('DOMContentLoaded',()=>{
+  const refresh=new MutationObserver(()=>{if(treinoAtivoTemplate)agendarTreinoUmaMao()});
+  document.querySelectorAll('.modal-overlay').forEach(modal=>refresh.observe(modal,{attributes:true,attributeFilter:['class']}));
+  document.getElementById('oneHandModeSetting').value=modoUmaMaoAtivo()?'1':'0';renderizarTreinoUmaMao();});
+setInterval(()=>{if(treinoAtivoTemplate&&!document.hidden&&_currentTab==="treinar")agendarTreinoUmaMao();},1000);

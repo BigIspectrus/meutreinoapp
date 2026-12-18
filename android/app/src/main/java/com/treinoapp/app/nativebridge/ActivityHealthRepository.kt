@@ -6,6 +6,7 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.metadata.DataOrigin
@@ -179,21 +180,33 @@ class ActivityHealthRepository(private val context: Context) {
         val unique = CardioMath.deduplicate(cardio)
         var energySucceeded = 0
         var energyFailed = 0
+        val readPulse = HealthPermission.getReadPermission(HeartRateRecord::class) in granted
         val energySessions = unique.map { row ->
             var kcal: Double? = null
             var calorieKind: String? = null
             var kcalReadAt: Long? = null
             var kcalState = if (readActive || readTotal) "error" else "denied"
-            if (readActive || readTotal) try {
-                val metrics = buildSet {
+            var avgHr: Long? = null
+            if (readActive || readTotal || readPulse) try {
+                val metrics = buildSet<androidx.health.connect.client.aggregate.AggregateMetric<*>> {
                     if (readActive) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
                     if (readTotal) add(TotalCaloriesBurnedRecord.ENERGY_TOTAL)
                 }
-                val result = hc.aggregate(AggregateRequest(
-                    metrics = metrics,
+                val query = AggregateRequest(
+                    metrics = if (metrics.isEmpty()) setOf(HeartRateRecord.BPM_AVG) else metrics,
                     timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochMilli(row.startMs), Instant.ofEpochMilli(row.endMs)),
                     dataOriginFilter = setOf(DataOrigin(row.sourcePackage)),
-                ))
+                )
+                val result = if (!readPulse) hc.aggregate(query) else try {
+                    hc.aggregate(AggregateRequest(
+                        metrics = metrics + HeartRateRecord.BPM_AVG,
+                        timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochMilli(row.startMs), Instant.ofEpochMilli(row.endMs)),
+                        dataOriginFilter = setOf(DataOrigin(row.sourcePackage)),
+                    )).also { avgHr = it[HeartRateRecord.BPM_AVG] }
+                } catch (e: Exception) {
+                    if (e is CancellationException || metrics.isEmpty()) throw e
+                    hc.aggregate(query)
+                }
                 kcal = if (readActive) result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories else null
                 if (kcal != null) calorieKind = "active"
                 else if (readTotal) {
@@ -201,14 +214,13 @@ class ActivityHealthRepository(private val context: Context) {
                     if (kcal != null) calorieKind = "total"
                 }
                 kcalReadAt = System.currentTimeMillis()
-                kcalState = "ok"
-                energySucceeded++
+                if (readActive || readTotal) { kcalState = "ok"; energySucceeded++ }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if ("sessionCalories" !in errors) errors += "sessionCalories"
                 energyFailed++
             }
-            row.copy(kcal = kcal?.takeIf { it.isFinite() && it >= 0 }, calorieKind = calorieKind,
+            row.copy(avgHr = avgHr, kcal = kcal?.takeIf { it.isFinite() && it >= 0 }, calorieKind = calorieKind,
                 kcalReadAt = kcalReadAt, kcalCheckedAt = System.currentTimeMillis(), kcalReadState = kcalState)
         }
         // Uma consulta paginada por janela/origens, DEPOIS das calorias. Não

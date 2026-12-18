@@ -91,6 +91,11 @@ ok(meal_check.returncode==0,'JavaScript de montagem de refeição inválido: '+m
 ok('./meal-builder.js' in html and './meal-builder.js' in sw, 'Montagem de refeição fora do APK/shell offline')
 activity_check=subprocess.run(['node','--check',str(ROOT/'web/activity.js')],capture_output=True,text=True)
 ok(activity_check.returncode==0,'JavaScript de atividade inválido: '+activity_check.stderr)
+# Os handlers também são declarados pelos módulos locais carregados pela página.
+for module in re.findall(r'<script[^>]+src="\./([\w-]+\.js)"',html):
+    source=read('web/'+module)
+    functions.update(re.findall(r'\bfunction\s+([A-Za-z_$][\w$]*)\s*\(',source))
+    functions.update(re.findall(r'\bwindow\.([A-Za-z_$][\w$]*)\s*=(?!=)',source))
 missing=sorted(h for h in handlers if h not in functions and h not in {'prompt','confirm','alert'})
 ok(not missing,'Handlers sem função declarada: '+', '.join(missing[:30]))
 
@@ -111,7 +116,8 @@ for token in ['longArgOrNull','getHealthExerciseDetail','heartRateSamples','hear
     ok(token in plugin, f'Bridge Health avançado ausente: {token}')
 for token in ['HeartRatePoint','readDetailedMetrics','BPM_MIN','heartRateSamples','getExerciseDetail']:
     ok(token in repo, f'Leitura Health detalhada ausente: {token}')
-ok('version = 7' in dbkt and all(x in dbkt for x in ['MIGRATION_1_2','MIGRATION_2_3','MIGRATION_3_4','MIGRATION_4_5','MIGRATION_5_6','MIGRATION_6_7']) and '.addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)' in dbkt, 'Migrações Room 1->2->3->4->5->6->7 ausentes')
+migrations=[f'MIGRATION_{i}_{i+1}' for i in range(1,8)]
+ok('version = 8' in dbkt and all('val '+m in dbkt for m in migrations) and '.addMigrations('+', '.join(migrations)+')' in dbkt, 'Cadeia de migrações Room 1 a 8 incompleta')
 for token in ['modalDetalhesSessao','abrirDetalhesTreino','compartilharSessaoDetalhada','renderHealthPerformance','healthPerformanceChart','calcularZonasFc','calcularFcPorExercicio','normalizarAmostrasHealth','healthRelHtml','Galaxy Watch / Health Connect']:
     ok(token in html, f'UI de detalhes/performance/relatório ausente: {token}')
 ok('healthLinksV12:localStorage.getItem' in html, 'Backup não inclui vínculos Health')
@@ -241,7 +247,7 @@ for kind in ['', '_nutrition', '_workout', '_movement']:
     info=read('android/app/src/main/res/xml/treinoapp'+kind+'_widget_info.xml')
     ok('WidgetConfigActivity' in info and 'reconfigurable|configuration_optional' in info, 'Configuração de widget ausente: '+kind)
 ok('openWidgetSettings' in plugin and 'openWidgetSettings' in read('src/native-bridge.js'), 'Gerenciador nativo de widgets ausente')
-ok('resumoMovimentoWidget' in read('web/movement.js') and 'movement:resumoMovimentoWidget()' in html, 'Espelho de movimento do widget ausente')
+ok('resumoMovimentoWidget' in read('web/movement.js') and 'movement:{...resumoMovimentoWidget(),...painelSaudeWidget(hist,hoje())}' in html, 'Espelho de movimento do widget ausente')
 
 if errors:
     print('VALIDAÇÃO FALHOU')

@@ -204,3 +204,108 @@ html { scroll-padding-top:calc(var(--app-safe-top) + 12px);
 #subTabsProgresso .sub-tab { scroll-snap-align:center; min-height:44px }
 input:is([type=date],[type=time],[type=datetime-local]) { color-scheme:dark; min-width:0; max-width:100% }
 [data-theme=light] input:is([type=date],[type=time],[type=datetime-local]) { color-scheme:light }
+
+/* v15 — navegação por tarefa */
+.v-off, #subTabsProgresso,.section-switch:has([onclick*="progresso"]),#aba-config .settings-hub,
+.v-settings[hidden],#aba-nutricao>section[hidden],#sub-peso>[hidden],#aba-config .section-heading:first-child small {display:none!important}
+.v-tabs,.v-quick{display:flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:16px;background:var(--surface)}
+.v-tabs button,.v-quick button,.v-return,.v-row,.v-tile{font:inherit;cursor:pointer;color:var(--text);border:0;min-height:44px;background:transparent}
+.v-tabs button,.v-quick button{flex:1 1 auto;min-width:0;padding:6px 3px;font-size:clamp(11px,3.3vw,14px);font-weight:650;border-radius:12px;color:var(--text-muted)}
+.v-tabs button[aria-pressed=true],.v-quick button{background:color-mix(in srgb,var(--v-accent,var(--primary)) 18%,var(--surface));color:var(--v-accent,var(--primary))}
+.v-return{font-size:13px;color:var(--primary);padding:0 4px;margin-bottom:8px}
+.v-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.v-tile,.v-row,.v-group{display:flex;text-align:left;padding:15px;background:var(--surface);border-radius:18px;width:100%;gap:7px}
+.v-tile{flex-direction:column;justify-content:center;background:linear-gradient(125deg,color-mix(in srgb,var(--tile) 11%,var(--surface)),var(--surface))}
+.v-tile span{font-size:13px;color:var(--text-muted)}.v-tile strong{color:var(--tile);font-size:18px;letter-spacing:-.4px;overflow-wrap:anywhere}
+.v-row{justify-content:space-between;align-items:center;margin:7px 0;font-weight:600;font-size:15px}
+.v-row:after{content:"›";font-size:21px;color:var(--text-muted)}
+.v-group{display:block;background:var(--surface2);font-size:14px}.v-group summary{cursor:pointer;font-weight:600}
+.v-group .v-row{padding:8px}
+#sub-central>.nutrition-note{margin-bottom:18px}
+#aba-nutricao{--v-accent:#71dfba}#sub-peso{--v-accent:#c5a5ff}#sub-atividade{--v-accent:#ffb47e}
+[data-theme=light] :is(.v-tile strong,.v-tabs button[aria-pressed=true],.v-quick button){color:var(--text)}
+#aba-nutricao .nutrition-primary-actions{display:grid;grid-template-columns:1fr 50px}
+#nutritionSummary .v-tabs{background:var(--surface2);margin-bottom:12px}
+#nutritionSummary>.card{background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface))}
+#nutritionSummary .nutrition-macro:nth-child(2) .nutrition-progress span{background:#57c9a6}
+#nutritionSummary .nutrition-macro:nth-child(3) .nutrition-progress span{background:#e9b471}
+#hydrationCard .hydration-actions{display:flex;margin:6px 0}
+#hydrationCard .hydration-actions button{flex:1;min-height:42px}
+#hydrationCard:not(:has(#hydrationGoalForm:not([hidden]))) .v-bottle{display:none}
+#hydrationCard .v-bottle{display:block;margin-block:12px}
+#hydrationCard .hydration-heading{align-items:center}
+#hydrationCard{padding:14px;border:1px solid color-mix(in srgb,#59c9df 22%,var(--border))}
+#undo15{pointer-events:auto;min-height:46px}
+#mealPicker15 .v-row{background:var(--surface2)}
+@media(max-width:700px){
+ :is(#modalTreino,#modalNutritionFood,#modalNutritionRecipe,#modalNutritionAdd,#modalNutritionMonthly,#modalExerciseInsights,#modalExerciseProfile,#modalNutritionMealEditor).modal-overlay{padding:0;align-items:stretch}
+ :is(#modalTreino,#modalNutritionFood,#modalNutritionRecipe,#modalNutritionAdd,#modalNutritionMonthly,#modalExerciseInsights,#modalExerciseProfile,#modalNutritionMealEditor).modal-overlay>.modal{border-radius:0;width:100%;max-width:none!important;max-height:100%;height:100%;overscroll-behavior:contain}
+ #modalWeightEntry.open,#mealPicker15.open,#modalExerciseActionsFlow.open,#modalNutritionEntry.open{align-items:flex-end;padding:0}
+ :is(#modalWeightEntry,#mealPicker15,#modalExerciseActionsFlow,#modalNutritionEntry)>.modal{border-radius:24px 24px 0 0}
+}
+body.workout-mode #aba-treinar>.v-tabs{display:none}
+
+#vReturnSet,#vSetNav,#vEffort,#vSetDots{display:none}
+body.workout-mode.v-detail #vReturnSet{display:block;margin-bottom:10px}
+body.workout-mode.one-hand-workout:is(.workout-overview,.v-detail) #oneHandWorkout{display:none!important}
+body.workout-mode.one-hand-workout:not(.flow-table-mode):not(.v-detail):not(.workout-overview) #treinoAtivoCard>:not(.card-title,#oneHandWorkout){display:none!important}
+body.workout-mode.one-hand-workout #aba-treinar{padding-bottom:calc(24px + var(--app-safe-bottom))!important}
+body.workout-mode.one-hand-workout{padding-bottom:0!important}
+body.workout-mode.one-hand-workout #oneHandWorkout:not([hidden]){
+ position:static;display:flex;flex-direction:column;gap:9px;padding:14px;margin:0 auto;
+ background:linear-gradient(155deg,color-mix(in srgb,var(--primary) 8%,var(--surface)),var(--surface));
+ border:1px solid var(--border);border-radius:22px;box-shadow:none;width:100%;max-height:none;overflow:visible
+}
+#oneHandWorkout #vSetNav{display:flex;gap:6px;align-items:center}
+#vSetNav span{flex:1;text-align:center;color:var(--text-muted);font-size:13px;font-weight:650}
+#vSetNav button{min-width:42px;min-height:42px;font-size:18px;padding:5px}
+#oneHandWorkout .onehand-heading{margin:4px 0}
+#oneHandWorkout #oneHandSetNumber{font-size:25px;line-height:1.2}
+#oneHandWorkout #oneHandExercise{font-size:16px;color:var(--text);white-space:normal}
+#oneHandWorkout .onehand-heading button{font-size:12px;min-width:64px}
+#oneHandWorkout #vSetDots{display:flex;gap:6px;overflow:auto}
+#vSetDots span{background:var(--surface2);border-radius:11px;min-width:32px;padding:7px;flex:1;text-align:center;font-weight:700;font-size:13px}
+#vSetDots [data-status=now],#vEffort button[aria-pressed=true]{background:var(--primary);color:var(--on-primary,#10203a)}
+#vSetDots [data-status=done]{color:var(--success);background:color-mix(in srgb,var(--success) 15%,transparent)}
+#oneHandWorkout #vEffort:not([hidden]){display:grid;gap:6px}
+#vEffort div{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--text-muted);overflow:auto}
+#vEffort button{padding:3px;min-width:34px;min-height:42px;flex:1}
+#oneHandWorkout :is(#oneHandFields,#oneHandStateLabel,#pulseTrack,#coachLive){margin:0}
+#oneHandWorkout #oneHandMainAction{min-height:54px;font-size:17px}
+#oneHandWorkout.v-rest #oneHandRestControls{min-height:104px;align-items:center}
+#oneHandWorkout.v-rest #oneHandRestTime{font-size:30px}
+.v-menu{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+body.v-detail .serie-dock-row .set-effort-tools{display:flex}
+
+.v-tile span{display:flex;align-items:center;gap:6px;line-height:1.25}
+.v-tile .ui-icon{color:var(--tile);flex:none;width:17px;height:17px}
+[data-theme=light] .v-tile .ui-icon{color:var(--primary)}
+#homeSlotWorkout .home-workout{padding:16px 18px}
+#homeSlotWorkout .home-workout h2{margin:6px 0;font-size:21px}
+#homeSlotWorkout .home-workout p{margin-bottom:12px}
+.v-today .v-tile{padding:13px 15px}
+#vSetNav button.btn{width:42px;flex:0 0 42px}
+#vSetNav span{font-size:12px}
+#treinoAtivoCard:has(#oneHandWorkout.v-rest:not([hidden])) #workoutRestChipUI{visibility:hidden}
+body:has(.modal-overlay.open) #undo15{display:none}
+#nutritionDayContext{margin:3px 0 12px}
+#aba-nutricao .nutrition-datebar{margin-bottom:0}
+#nutritionSummary .card{padding:15px}
+#aba-nutricao .nutrition-macro{padding:10px}
+#hydrationGoalForm:not([hidden]){display:grid;grid-template-columns:1fr;gap:12px}
+#hydrationLog15{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#hydrationLog15 button{width:auto}
+#nutritionSummary .v-tabs{margin-bottom:10px}
+#sub-recovery>.card{border-color:color-mix(in srgb,#bf9ffc 24%,var(--border))}
+#sub-peso .weight-summary-card h2,#sub-atividade #activityStepsTitle{font-size:18px}
+#sub-peso #coachWeight{margin:8px 0 14px}
+#sub-central .v-tile strong{font-size:16px}
+#oneHandWorkout #oneHandRestControls:not([hidden]){justify-content:space-between}
+@media(max-width:355px){
+ #vSetNav button.btn{min-width:36px;flex-basis:36px}
+ #vSetNav span{font-size:11px}
+ #vEffort button{min-width:29px}
+ .v-tabs button{font-size:11px}
+ #oneHandWorkout #oneHandSetNumber{font-size:21px}
+ .v-tile{padding:12px}
+}

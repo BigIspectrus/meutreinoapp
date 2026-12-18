@@ -26,6 +26,7 @@ data class CardioSession(
     val distanceReadAt: Long? = null,
     val distanceCheckedAt: Long? = null,
     val distanceReadState: String = "unknown",
+    val avgHr: Long? = null,
 ) {
     val minutes: Double get() = (endMs - startMs).coerceAtLeast(0L) / 60_000.0
 }

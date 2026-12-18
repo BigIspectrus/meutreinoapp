@@ -2,10 +2,10 @@
 const HOME_LAYOUT_KEY='homeLayoutV1288';
 const HOME_CARDS=[
   {id:'workout',slot:'homeSlotWorkout',label:'Treino sugerido ou em andamento',placement:'main'},
-  {id:'week',slot:'homeSlotWeek',label:'Resumo da semana',placement:'main'},
+  {id:'week',slot:'homeSlotWeek',label:'Resumo da semana',placement:'details'},
   {id:'shortcuts',slot:'homeSlotShortcuts',label:'Atalhos do dia',placement:'main'},
-  {id:'nutrition',slot:'homeSlotNutrition',label:'Alimentação de hoje',placement:'main'},
-  {id:'movement',slot:'homeSlotMovement',label:'Cardio e passos',placement:'main'},
+  {id:'nutrition',slot:'homeSlotNutrition',label:'Alimentação de hoje',placement:'details'},
+  {id:'movement',slot:'homeSlotMovement',label:'Cardio e passos',placement:'details'},
   {id:'challenge',slot:'homeSlotChallenge',label:'Desafio da semana',placement:'details'},
   {id:'charts',slot:'homeSlotCharts',label:'Gráficos rápidos e grupos musculares',placement:'details'},
   {id:'weight',slot:'homeSlotWeight',label:'Evolução do peso',placement:'details'},

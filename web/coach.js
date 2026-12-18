@@ -69,10 +69,17 @@ function sleepAndEffort(){
  });
  return '<h3>Sono e desempenho · 90 dias</h3>'+(findings.join('')||'<p>São necessárias quatro sessões do mesmo modelo com os mesmos exercícios e sono registrado em durações diferentes.</p>')+'<p>Compara as noites mais curtas e mais longas pela data do Health Connect. Associação não indica causa. Placas ficam fora do volume em kg.</p><h3>Recuperação · 7 dias</h3>'+(signals.join('')||'<p>Sem séries de trabalho com músculos principais associados.</p>')+'<p>Indícios de esforço, sem medição direta de recuperação. RIR ausente não entra na contagem.</p>';
 }
+qRecovery15();
+function qRecovery15(){
+ const target=document.createElement('section');
+ target.className='card';$('sub-recovery').append(target);
+ window.drawRecovery15=()=>{target.innerHTML=sleepAndEffort()};
+ $('coachPanel').querySelector('summary').textContent='Ficha e histórico por exercício';
+}
 $('coachPanel').ontoggle=()=>{
  if(!$('coachPanel').open)return;
  const names=exerciciosConhecidosToolkit();
- $('coachContent').innerHTML='<select id="coachPick" aria-label="Exercício">'+names.map(ex=>'<option>'+esc(ex)+'</option>').join('')+'</select><div id="coachExercise"></div>'+sleepAndEffort();
+ $('coachContent').innerHTML='<select id="coachPick" aria-label="Exercício">'+names.map(ex=>'<option>'+esc(ex)+'</option>').join('')+'</select><div id="coachExercise"></div>';
  if(names.length){$('coachPick').onchange=()=>sheet($('coachPick').value);sheet(names[0])}
 };
 const renderWeight=renderizarTelaPeso;
@@ -101,7 +108,7 @@ function live(){
  if(start&&state.action==='complete')msg='Em execução · '+Math.max(0,Math.floor((Date.now()-start)/1000))+' s'+(msg?'  |  '+msg:'');
  line.hidden=!msg||state.action==='resume';if(line.textContent!==msg)line.textContent=msg;
 }
-setInterval(()=>{if(!document.hidden&&treinoAtivoTemplate)live()},500);
+setInterval(()=>{if(!document.hidden&&treinoAtivoTemplate&&_currentTab==='treinar')live()},500);
 new MutationObserver(()=>{
  if(!$('modalResumoSessao').classList.contains('open'))return;
  const groups=sessions(getHist()),rows=groups.find(g=>g[0].sessionId===window._lastFinishedSessionId)||[];
@@ -115,8 +122,7 @@ new MutationObserver(()=>{
  $('coachSummary').innerHTML=cards.map(([a,b,c])=>'<article>'+esc(a)+'<strong>'+esc(b)+'</strong>'+esc(c)+'</article>').join('');
 }).observe($('modalResumoSessao'),{attributes:true,attributeFilter:['class']});
 
-function foodTools(){
- if(!$('coachFood').open)return;
+function weekly15(){
  const from=dataOffsetNutricao(_nutritionDate,-((new Date(_nutritionDate+'T12:00:00').getDay()+6)%7));
  const dates=Array.from({length:7},(_,i)=>dataOffsetNutricao(from,i)),entries=getRegistrosNutricao(),marks=getEstadoDiasNutricao();
  let balance=0,days=0;
@@ -126,8 +132,18 @@ function foodTools(){
   if(complete&&goal){balance+=diff;days++}
   return '<span class="day-stat">'+date(d)+'<b>'+(complete&&goal?(diff>0?'+':'')+fmt(diff)+' kcal':!goal?'Sem meta':rows.length?'Parcial':'—')+'</b></span>';
  }).join('');
+ return '<h3>Saldo da semana</h3><strong>'+(days?(balance>0?'+':'')+fmt(balance)+' kcal em '+days+' dia(s)':'Sem dias concluídos com meta')+'</strong><p>Consumo menos meta dos dias concluídos.</p>'+log;
+}
+window.weekBalance15=()=>{
+ let box=$('balance15');
+ if(!box){box=document.createElement('section');box.id='balance15';box.className='card';$('nutritionWeekly').before(box)}
+ box.innerHTML=weekly15();
+};
+function foodTools(){
+ if($('aba-nutricao').dataset.page==='3')window.weekBalance15();
+ if(!$('coachFood').open)return;
  const foods=catalogoTextoRefeicao().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')),options=foods.map((f,i)=>'<option value="'+i+'">'+esc(f.name+(f.brand?' · '+f.brand:''))+'</option>').join('');
- $('coachFoodBody').innerHTML='<h3>Saldo da semana</h3><strong>'+(days?(balance>0?'+':'')+fmt(balance)+' kcal em '+days+' dia(s)':'Sem dias concluídos com meta')+'</strong><p>Consumo menos meta manual. Só dias concluídos entram na soma.</p>'+log+'<h3>Compras para 7 dias</h3><label>Começar em<input id="shoppingDate" type="date" value="'+_nutritionDate+'"></label><div id="shoppingList"></div><h3>Substituir por equivalência</h3><label>Alimento original<select id="equivA">'+options+'</select></label><label>Quantidade em gramas<input type="number" min="0" step="any" value="100" id="equivGrams"></label><label>Igualar<select id="equivKey"><option value="kcal100">Calorias</option><option value="protein100">Proteína</option><option value="carbs100">Carboidratos</option><option value="fat100">Gorduras</option></select></label><label>Substituto<select id="equivB">'+options+'</select></label><p id="equivResult" role="status"></p>';
+ $('coachFoodBody').innerHTML='<h3>Compras para 7 dias</h3><label>Começar em<input id="shoppingDate" type="date" value="'+_nutritionDate+'"></label><div id="shoppingList"></div><h3>Substituir por equivalência</h3><label>Alimento original<select id="equivA">'+options+'</select></label><label>Quantidade em gramas<input type="number" min="0" step="any" value="100" id="equivGrams"></label><label>Igualar<select id="equivKey"><option value="kcal100">Calorias</option><option value="protein100">Proteína</option><option value="carbs100">Carboidratos</option><option value="fat100">Gorduras</option></select></label><label>Substituto<select id="equivB">'+options+'</select></label><p id="equivResult" role="status"></p>';
  function shop(){
   const start=$('shoppingDate').value;if(!start)return;
   const sums=new Map(),end=dataOffsetNutricao(start,6);

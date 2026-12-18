@@ -26,6 +26,7 @@ function tratarVoltarApp(source='button'){
   if(document.body.classList.contains('ux-date-open')){document.body.classList.remove('ux-date-open');focused?.blur();return true;}
   if(_uxInlineEntry){if(!uxQuantidadeAlterada()||confirm('Descartar a edição de quantidade ainda não salva e voltar?'))fecharQuantidadeInlineUX();return true;}
   if(_currentTab==='treinar'&&treinoAtivoTemplate){voltarDoTreinoUX();return true;}
+  if(window.back15?.())return true;
   const previous=_uxTabStack.pop();
   if(previous){_uxNavigatingBack=true;try{if(previous.tab===_currentTab&&previous.sub)ativarSubTab(previous.sub);else{if(previous.sub)_currentSubTab=previous.sub;irParaAba(previous.tab);}requestAnimationFrame(()=>window.scrollTo({top:previous.scroll,behavior:'instant'}));}finally{_uxNavigatingBack=false;}return true;}
   if(_currentTab!=='dashboard'){_uxNavigatingBack=true;try{irParaAba('dashboard');}finally{_uxNavigatingBack=false;}return true;}

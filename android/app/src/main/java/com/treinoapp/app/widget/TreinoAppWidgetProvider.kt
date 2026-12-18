@@ -59,7 +59,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val WIDGET_PREFS = "treino_widget_state"
         private const val WATER_QUEUE = "pendingWaterTaps"
-        private val bottles = setOf(250, 500, 1000, 1500, 2000)
+        private val bottles = 1..5000
         private val nutritionLock = Any()
         fun pendingWater(context: Context): JSONArray = synchronized(nutritionLock) {
             val prefs = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)

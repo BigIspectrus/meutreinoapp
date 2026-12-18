@@ -45,9 +45,10 @@ function mostrarMaisPesagens() {
 
 function renderizarHistoricoPeso(range,weights) {
   const host=document.getElementById('weightPageHistory');
-  const records=range.filter(date=>weights[date]).reverse();
+  const records=Object.keys(weights).filter(d=>d<=hoje()).sort().reverse();
   const more=document.getElementById('weightShowMore');
   more.hidden=records.length<=_weightPageLimit;
+  if(!records.length){host.textContent='Nenhuma pesagem registrada.';return}
   host.innerHTML=records.slice(0,_weightPageLimit).map(date=>{
     const record=weights[date],label=date.split('-').reverse().join('/');
     return '<div class="weight-record"><div><strong>'+formatarAtividade(record.kg,' kg',2)+'</strong><small>'+label+' · '+esc(record.source)+'</small></div><button type="button" class="btn btn-ghost btn-sm" data-weight-edit="'+date+'" aria-label="Corrigir pesagem de '+label+'">Corrigir</button></div>';

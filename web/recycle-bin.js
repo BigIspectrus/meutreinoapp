@@ -35,8 +35,8 @@ function atualizarDepoisLixeira(kind){
   if(kind==='sets')agendarEspelhoLixeira();
   renderizarLixeira();
 }
-function restaurarItemLixeira(id){
-  confirmarAcao('Restaurar registros?','Os registros voltarão com os mesmos valores e IDs. Itens que já existem não serão duplicados.',()=>{
+function restaurarItemLixeira(id,immediate=false){
+  const restore=()=>{
     try{const rows=lerLixeiraSegura(),entry=rows.find(e=>e.id===id);if(!entry||entry.state==='restored'||Date.now()-entry.deletedAt>=TRASH_RETENTION_MS)return toast('Este item não está disponível para recuperação.','warn');
       const current=dadosAtuaisLixeira(entry.kind),ids=new Set(current.map(r=>String(r?.id))),missing=[];
       for(const item of entry.items){if(!ids.has(String(item.id))){missing.push(item);ids.add(String(item.id));}}
@@ -44,7 +44,9 @@ function restaurarItemLixeira(id){
       // Se o marcador falhar, nova tentativa encontra os IDs já existentes.
       marcarEstadoLixeira(entry.id,'restored');atualizarDepoisLixeira(entry.kind);toast(missing.length?missing.length+' registro(s) restaurado(s)':'Os registros já estavam presentes; nada foi duplicado.','success');
     }catch(error){console.warn('Restauração não concluída',error);toast('Não foi possível concluir a restauração. A cópia da lixeira foi mantida.','error');}
-  });
+  };
+  if(immediate===true)return restore();
+  confirmarAcao('Restaurar registros?','Os registros voltarão com os mesmos valores e IDs. Itens que já existem não serão duplicados.',restore);
 }
 function eliminarItemLixeira(id){confirmarAcao('Excluir cópia definitivamente?','Esta cópia deixará de ser recuperável pela lixeira. Backups anteriores podem conter cópias.',()=>{try{if(guardarEstadoLixeira(lerLixeiraSegura().filter(e=>e.id!==id)))renderizarLixeira();}catch(_){toast('Lixeira inválida. Faça um backup antes de alterar.','error');}});}
 function esvaziarLixeira(){confirmarAcao('Esvaziar lixeira?','Todas as cópias da lixeira serão removidas. Isso não exclui os registros que estão no aplicativo. Backups anteriores não são apagados.',()=>{if(guardarEstadoLixeira([]))renderizarLixeira();});}
@@ -63,4 +65,11 @@ function renderizarLixeira(){
 apagarRegistro=function(id){const records=getHist().filter(r=>String(r.id)===String(id));if(!records.length)return;confirmarAcao('Mover série para a lixeira?','Você poderá recuperar por 30 dias.',()=>{if(excluirComLixeira('sets',records,records[0].exercicio+' · série '+records[0].numSerie)){atualizarDepoisLixeira('sets');toast('Série movida para a lixeira','success');}});};
 apagarSessao=function(sessionKey){const records=getHist().filter(r=>getSessionKey(r)===sessionKey);if(!records.length)return;confirmarAcao('Mover sessão para a lixeira?','As séries serão removidas do histórico e poderão ser recuperadas por 30 dias. Dados do relógio não serão apagados.',()=>{if(excluirComLixeira('sets',records,(records[0].templateNome||'Treino')+' · '+records[0].data)){atualizarDepoisLixeira('sets');toast('Sessão movida para a lixeira','success');}});};
 apagarTreino=function(id){const records=getTreinosSalvos().filter(t=>String(t.id)===String(id));if(!records.length)return;if(excluirComLixeira('template',records,records[0].nome)){atualizarDepoisLixeira('template');toast('Rotina movida para a lixeira','success');}};
-excluirRegistroNutricao=function(){const id=document.getElementById('nutritionEntryId').value,records=dadosAtuaisLixeira('nutrition').filter(e=>String(e.id)===String(id));if(!records.length)return;confirmarAcao('Mover alimento registrado para a lixeira?','O consumo sairá do diário, mas poderá ser recuperado por 30 dias com a quantidade e os nutrientes originais.',()=>{if(excluirComLixeira('nutrition',records,records[0].name+' · '+records[0].date)){fecharModal('modalNutritionEntry');atualizarDepoisLixeira('nutrition');toast('Registro movido para a lixeira','success');}});};
+excluirRegistroNutricao=function(){
+  const id=document.getElementById('nutritionEntryId').value;
+  const records=dadosAtuaisLixeira('nutrition').filter(e=>String(e.id)===String(id));
+  if(!records.length||!excluirComLixeira('nutrition',records,records[0].name+' · '+records[0].date))return;
+  fecharModal('modalNutritionEntry');atualizarDepoisLixeira('nutrition');
+  const copy=lerLixeiraSegura().reverse().find(e=>e.kind==='nutrition'&&e.state!=='restored'&&e.items.some(r=>String(r.id)===String(id)));
+  if(copy)window.undo15?.('Alimento removido',()=>restaurarItemLixeira(copy.id,true));
+};

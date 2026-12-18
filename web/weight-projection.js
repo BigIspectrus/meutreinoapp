@@ -60,7 +60,19 @@ window.TreinoWeightProjection=(()=>{
     const today=hoje(),max=dateAt(day(today)+365);if(!TreinoMovementData.validDate(state.target)||state.target<today||state.target>max)state.target=dateAt(day(today)+30);
     const section=document.createElement('section');section.id='weightProjection';section.className='weight-projection';
     section.innerHTML='<h3>Seu peso em uma data</h3><p class="activity-note">Estimativa baseada no seu histórico, para perda, ganho ou manutenção.</p><div class="weight-projection-fields"><label for="weightProjectionDate">Quero estimar para<input id="weightProjectionDate" type="date" min="'+today+'" max="'+max+'" value="'+state.target+'" onchange="TreinoWeightProjection.render()"></label><label for="weightProjectionDays">Histórico usado<select id="weightProjectionDays" onchange="TreinoWeightProjection.render()">'+windows.map(days=>'<option value="'+days+'"'+(days===state.days?' selected':'')+'>Últimos '+days+' dias</option>').join('')+'</select></label></div><div class="weight-projection-shortcuts">'+[30,60,90].map(days=>'<button type="button" class="btn btn-ghost btn-sm" onclick="TreinoWeightProjection.shortcut('+days+')">Daqui a '+days+' dias</button>').join('')+'</div><div id="weightProjectionResult" aria-live="polite"></div><div id="weightProjectionChartWrap" class="weight-projection-chart" hidden><canvas id="weightProjectionChart" role="img"></canvas></div><details class="activity-disclosure"><summary>Como a estimativa é calculada</summary><p>O período termina na última pesagem disponível, usando um peso por dia. O app calcula a mediana de cada semana e a mediana das inclinações entre essas semanas, reduzindo a influência de uma medida isolada. A linha parte da tendência calculada, que pode diferir da última pesagem. Não preenche dias sem peso nem usa calorias ou metas para forçar o resultado. Registros locais têm prioridade sobre o Health Connect no mesmo dia. Para comparar ritmos recentes e mais longos, altere o histórico usado.</p></details>';
-    parent.appendChild(section);render();
+    const inverse=document.createElement('div');
+    inverse.innerHTML='<h3>Quando posso chegar a esse peso?</h3><label>Peso desejado (kg)<input type="number" inputmode="decimal" step="0.1" min="1" id="goalWeight15"></label><button type="button" class="btn btn-outline">Estimar data</button><p role="status" class="activity-note"></p>';
+    const input=inverse.querySelector('input'),note=inverse.querySelector('p');
+    inverse.querySelector('button').onclick=()=>{
+      const goal=Number(input.value),now=hoje(),fit=model(getPesosParaTendencia(),now,Number(section.querySelector('#weightProjectionDays').value));
+      if(!(goal>0))return note.textContent='Informe um peso positivo.';
+      if(!fit.ready)return note.textContent=fit.reason;
+      const n=Math.ceil((goal-fit.baseline)/fit.slope-fit.age);
+      if(!Number.isFinite(n)||n<0||n>365)return note.textContent='A tendência atual não alcança esse peso nos próximos 365 dias.';
+      shortcut(n);note.textContent='Por volta de '+displayDate(dateAt(day(now)+n))+'. Estimativa se o ritmo se mantiver.';
+    };
+    input.oninput=()=>note.textContent='';
+    section.append(inverse);parent.appendChild(section);render();
   }
   return {model,estimate,mount,render,shortcut,destroyChart};
 })();
