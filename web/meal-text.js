@@ -73,7 +73,19 @@ function abrirRefeicaoTextoWidget(){
   const pending=rascunhoRefeicaoPendente();_nutritionDate=hoje();irParaAba('nutricao');abrirRefeicaoPorTexto();
   if(pending&&pending.date!==hoje())document.getElementById('mealTextStatus').textContent='Retomei sua montagem de '+pending.date.split('-').reverse().join('/')+'. Confira a data acima antes de registrar; nenhum item foi descartado.';
 }
+let mealPreviewTimer;
+function scheduleTextPreview(){
+ clearTimeout(mealPreviewTimer);
+ const field=document.getElementById('mealTextInput'),draft=window.TreinoMealBuilder.data();
+ const source=field.value.trim();
+ if(!source)return;
+ mealPreviewTimer=setTimeout(()=>{
+  if(_mealTextBusy||_mealTextRows||!modoTextoRefeicao()||!field.isConnected||field.value.trim()!==source||draft!==window.TreinoMealBuilder.data()||!document.getElementById('modalNutritionAdd').classList.contains('open')||document.getElementById('nutritionAddSave').hasAttribute('aria-busy'))return;
+  prepararTextoRefeicao();
+ },600);
+}
 function alterarTextoRefeicao(){
+  scheduleTextPreview();
   const builder=window.TreinoMealBuilder;if(!builder.active())return;builder.data().textInput=document.getElementById('mealTextInput').value.slice(0,6000);builder.data().textReview=null;_mealTextRows=null;_mealTextSource='';builder.persist();document.getElementById('mealTextReview').innerHTML='';document.getElementById('mealTextStatus').textContent='O texto é guardado como rascunho. O consumo só entra no diário ao registrar.';atualizarAcoesEntradaRefeicao();
   if(!builder.items().length&&!builder.data().textInput.trim())localStorage.removeItem(window.TreinoWorkflowStore.keys.draft);
   document.getElementById('mealTextGroups').replaceChildren();document.getElementById('mealReviewTools').hidden=true;
@@ -154,6 +166,7 @@ function ajustarUnidadeTextoRefeicao(index,value){const row=_mealTextRows?.[inde
 function removerItemTextoRefeicao(index,excluded){if(_mealTextRows?.[index]){_mealTextRows[index].excluded=excluded;renderizarRevisaoTextoRefeicao();}}
 function cadastrarAlimentoTextoRefeicao(index){if(!_mealTextRows?.[index])return;_mealTextRegisterRow=index;abrirModalAlimentoNutricao();document.getElementById('nutritionFoodName').value=_mealTextRows[index].name.slice(0,80);}
 function salvarRefeicaoDaTela(){
+  clearTimeout(mealPreviewTimer);
   if(!modoTextoRefeicao()){
     const draft=window.TreinoMealBuilder.data();if(String(draft?.textInput||'').trim()){toast('Há uma refeição digitada pendente. Revise em “Digitar refeição” para salvá-la junto ou apague o texto antes de salvar só os alimentos montados.','info');mudarModoEntradaRefeicao(true);return;}
     return salvarRegistroNutricao();

@@ -31,7 +31,7 @@ assert.equal(d.summarize(original,range,today,'stationary').cardioCount,0);
 // Handler real do widget: nunca usar o dia antigo aberto no diário.
 const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
 const a=html.indexOf('function resumoAlimentacaoWidget('),b=html.indexOf('async function atualizarWidgetNativo(',a);
-const widget=vm.createContext({hoje:()=>today,getRegistrosNutricao:()=>[...entries,{date:today,kcal:400,protein:30,carbs:20,fat:10}],getMetasNutricao:()=>({kcal:2000}),totaisNutricao:arr=>arr.reduce((sum,e)=>Object.fromEntries(['kcal','protein','carbs','fat'].map(k=>[k,(sum[k]||0)+(e[k]||0)])),{})});
+const widget=vm.createContext({window:{},storedNutritionGoals:()=>({}),nutritionProfileForDate:()=>"standard",hoje:()=>today,getRegistrosNutricao:()=>[...entries,{date:today,kcal:400,protein:30,carbs:20,fat:10}],getMetasNutricao:()=>({kcal:2000}),totaisNutricao:arr=>arr.reduce((sum,e)=>Object.fromEntries(['kcal','protein','carbs','fat'].map(k=>[k,(sum[k]||0)+(e[k]||0)])),{})});
 vm.runInContext(html.slice(a,b),widget);const w=widget.resumoAlimentacaoWidget();assert.equal(w.nutritionDate,today);assert.equal(w.kcal,400);assert.equal(w.goalKcal,2000);
 const calls=[];context.hoje=()=>today;context.irParaAba=tab=>calls.push(tab);context.abrirRegistroNutricao=m=>calls.push(m);context.refeicaoSugeridaNutricao=()=> 'lunch';vm.runInContext('let _nutritionDate="2026-01-01";',context);context.abrirRefeicaoWidget();assert.equal(vm.runInContext('_nutritionDate',context),today);assert.deepEqual(calls,['nutricao','lunch']);
 for(const asset of ['activity.js','activity.css']){assert.ok(html.includes('./'+asset));assert.ok(readFileSync(new URL('../web/sw.js',import.meta.url),'utf8').includes('./'+asset));}

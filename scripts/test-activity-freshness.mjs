@@ -3,9 +3,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const script=readFileSync(new URL('../web/activity.js',import.meta.url),'utf8');
 const elements=new Map(),storage=new Map();let request,widgetUpdates=0;
-const el=id=>{if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',value:'all',disabled:false,hidden:false,classList:{contains:()=>false}});return elements.get(id);};
+const el=id=>{if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',value:'all',disabled:false,hidden:false,querySelectorAll:()=>[],appendChild(){},classList:{contains:()=>false}});return elements.get(id);};
 const context=vm.createContext({console,Date,Map,Set,window:{addEventListener(){},TreinoNativeBridge:{getActivitySnapshot:async()=>request()}},
-  document:{addEventListener(){},getElementById:el,querySelectorAll:()=>[]},
+  iconeUI:()=>"",document:{createElement:()=>({dataset:{}}),addEventListener(){},getElementById:el,querySelectorAll:()=>[]},
   localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
   parseJSONSeguro:(raw,fallback)=>{try{return JSON.parse(raw);}catch{return fallback;}},
   hoje:()=> '2026-10-05',isNativeAndroid:()=>true,toast:()=>{},esc:s=>String(s),atualizarWidgetNativo:()=>{widgetUpdates++;},

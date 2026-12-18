@@ -90,7 +90,7 @@ irParaAba=function(id){
 };
 const tapTimes=new WeakMap();
 document.addEventListener('click',e=>{
- const b=e.target.closest('#nutritionAddSave,#oneHandMainAction,.serie-check,#hydrationAdd,#modalWeightEntry .btn-primary,[data-pulse-action],.serie-start');
+ const b=e.target.closest('#nutritionAddSave,#oneHandMainAction,.serie-check,#hydrationAdd,#modalWeightEntry .btn-primary,[data-pulse-action],.serie-start,#modalContextoSessao .btn-primary,#modalConfirmar .btn-primary,#modalConsumeNutritionPlan .btn-primary');
  if(!b)return;
  const now=performance.now();
  if(now-(tapTimes.get(b)??-1000)<340){e.preventDefault();e.stopImmediatePropagation();return}
@@ -205,7 +205,7 @@ const quick=sheet('pulseQuick','Registro rápido');
 document.body.insertAdjacentHTML('beforeend','<button id="pulseFab" type="button" aria-label="Registro rápido">'+iconeUI('plus')+'</button>');
 document.querySelector('.header-right').prepend($('pulseFab'));
 $('pulseFab').onclick=()=>{
- quick.innerHTML=[['text','Refeição por texto','history'],['food','Alimento','food'],['water','Água','drop'],['weight','Peso','trend'],['workout',treinoAtivoTemplate?'Voltar ao treino':'Treinar','train'],['cardio','Cardio e passos','activity']].map(([id,title,svg])=>'<button data-pulse-action="'+id+'">'+icon(svg)+title+'</button>').join('');
+ window.shortcuts151(quick,false,icon);
  $('pulseQuick').classList.add('open');
 };
 document.addEventListener('click',e=>{
@@ -215,6 +215,8 @@ document.addEventListener('click',e=>{
  if(!action)return;
  fecharModal('pulseQuick');
  switch(action){
+ case 'recipes':abrirDiaAlimentacaoWidget();abrirBibliotecaNutricao();break;
+ case 'sync':if(isNativeAndroid())Promise.allSettled([sincronizarAtividadesHealth(true),carregarRecoveryHealth(true)]).then(()=>abrirCardioPassos());else abrirCardioPassos();break;
  case 'last':{const last=obterUltimaSessao(getHist().filter(r=>r.data===hoje()));if(last)abrirDetalhesTreino(last[0]);break}
  case 'text':abrirRefeicaoTextoWidget();break;
  case 'food':abrirDiaAlimentacaoWidget();abrirRegistroNutricao(refeicaoSugeridaNutricao());break;
@@ -238,22 +240,27 @@ function showPad(field){
  if(!enabled('pulsePadToggle')||!_oneHandState?.row||field.disabled)return;
  const initial=_oneHandState,weight=field.id==='oneHandWeight',ex=initial.card.dataset.ex;
  const decimal=weight&&capturarTipoCargaSerie(_oneHandState.row).mode!=='plates';
+ const last=window.Experience?.previous(initial);
+ const lastValue=last?.[weight?'weight':'reps'];
  selectedToken=field.dataset.token;selectedSession=field.dataset.sessionId;
  let value=field.value,replace=true;
- pad.innerHTML='<p>'+esc(ex)+' · '+esc(weight?$('oneHandWeightLabel').textContent:'Repetições')+'</p><div class="pad-line"><button data-key="-">−</button><output></output><button data-key="+">+</button></div>'+
+ pad.innerHTML='<p>'+esc(ex)+' · '+esc(tituloSerieSessao(initial.row))+' · '+esc(weight?$('oneHandWeightLabel').textContent:'Repetições')+'</p><div class="pad-line"><button data-key="-">−</button><output></output><button data-key="+">+</button></div>'+
  (decimal?'<label>Incremento <select>'+[...new Set([.25,.5,1,1.25,2,2.5,5,10,stepFor(field)])].map(v=>'<option value="'+v+'" '+(v===stepFor(field)?'selected':'')+'>'+fmt(v)+' kg</option>').join('')+'</select></label>':'')+
- '<div class="pad-grid">'+['1','2','3','4','5','6','7','8','9',decimal?',':'Limpar','0','⌫'].map(k=>'<button data-key="'+k+'">'+k+'</button>').join('')+'</div><button class="btn btn-primary" data-key="ok">Aplicar</button>';
+ (lastValue?'<button class="btn btn-ghost btn-sm" data-key="last">Repetir anterior · '+esc(lastValue)+'</button>':'')+'<div class="pad-grid">'+['1','2','3','4','5','6','7','8','9',decimal?',':'Limpar','0','⌫'].map(k=>'<button data-key="'+k+'">'+k+'</button>').join('')+'</div><div class="pad-end">'+(weight?'<button class="btn btn-ghost" data-key="next">Ir para reps ›</button>':'')+'<button class="btn btn-primary" data-key="ok">Confirmar</button></div>';
  const output=pad.querySelector('output'),update=()=>output.textContent=value.replace('.',',')||'—';update();
  const sel=pad.querySelector('select');if(sel)sel.onchange=()=>localStorage.setItem(stepKey(ex),sel.value);
  pad.onclick=e=>{
   const key=e.target.dataset.key;if(!key)return;
-  if(key==='ok'){
+  if(key==='last'){value=lastValue;replace=true;update();return}
+  if(key==='ok'||key==='next'){
    const state=estadoTreinoUmaMao();
    if(state?.token!==selectedToken||String(state.sessionId||'')!==selectedSession||window._treinoPaused){fecharModal('pulsePad');return toast('A série mudou. Abra a edição novamente.','info')}
    if(!value||!Number.isFinite(Number(value))||Number(value)<0||(!decimal&&!Number.isInteger(Number(value)))||(!weight&&Number(value)<1))return toast('Confira o valor.','warn');
    const target=state.row.querySelector(weight?'.ativo-carga':'.ativo-reps');
    target.value=String(Number(value));target.dispatchEvent(new Event('input',{bubbles:true}));
-   fecharModal('pulsePad');field.blur();agendarTreinoUmaMao();return;
+   fecharModal('pulsePad');field.blur();agendarTreinoUmaMao();
+   if(key==='next')requestAnimationFrame(()=>{if(_oneHandState?.token===state.token)showPad($('oneHandReps'))});
+   return;
   }
   if(key==='+'||key==='-')value=String(Math.max(0,Math.round((Number(value)+(key==='+'?1:-1)*stepFor(field,initial))*100)/100));
   else if(key==='⌫')value=value.slice(0,-1);

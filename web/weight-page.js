@@ -48,9 +48,9 @@ function renderizarHistoricoPeso(range,weights) {
   const records=Object.keys(weights).filter(d=>d<=hoje()).sort().reverse();
   const more=document.getElementById('weightShowMore');
   more.hidden=records.length<=_weightPageLimit;
-  if(!records.length){host.textContent='Nenhuma pesagem registrada.';return}
+  if(!records.length){host.innerHTML='<div class="empty-state">'+iconeUI('trend')+'<p>Sem pesagem neste período. Registre seu peso para acompanhar a evolução.</p><button class="btn btn-ghost" onclick="abrirRegistroPeso()">Registrar peso</button></div>';return}
   host.innerHTML=records.slice(0,_weightPageLimit).map(date=>{
-    const record=weights[date],label=date.split('-').reverse().join('/');
+    const record=weights[date],label=date===hoje()?'Hoje':date===dataOffsetNutricao(hoje(),-1)?'Ontem':date.split('-').reverse().join('/');
     return '<div class="weight-record"><div><strong>'+formatarAtividade(record.kg,' kg',2)+'</strong><small>'+label+' · '+esc(record.source)+'</small></div><button type="button" class="btn btn-ghost btn-sm" data-weight-edit="'+date+'" aria-label="Corrigir pesagem de '+label+'">Corrigir</button></div>';
   }).join('');
   host.querySelectorAll('[data-weight-edit]').forEach(button=>button.onclick=()=>abrirRegistroPeso(button.dataset.weightEdit));

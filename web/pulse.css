@@ -309,3 +309,60 @@ body:has(.modal-overlay.open) #undo15{display:none}
  #oneHandWorkout #oneHandSetNumber{font-size:21px}
  .v-tile{padding:12px}
 }
+
+/* 15.1 · sessão e diário */
+.ex-route:not([hidden]),.day151,.move151,.week151{display:flex;gap:5px;margin:8px 0;align-items:center;overflow:auto;scrollbar-width:none}
+.ex-route button,.week151 button,.move151 button,.day151 button,.diary-choice,.drag151,.zoomButton151{background:var(--surface);color:var(--text);min-height:42px;border:1px solid #849bc533;border-radius:13px;padding:5px 10px;font:inherit;font-size:.82rem;font-weight:600}
+.ex-route button{min-width:42px}
+.ex-route [data-state=now],.week151 [aria-pressed=true]{color:var(--primary);border-color:currentColor;background:color-mix(in srgb,var(--primary) 14%,var(--surface))}
+.ex-route [data-state=done]{background:#36cfa52b}
+.ex-incoming:not([hidden]){display:grid;gap:6px;padding:12px;background:#56cda420;border-radius:14px}
+.ex-incoming button{min-height:42px;color:var(--text);background:var(--surface);border:none;border-radius:12px}
+.ex-suggestion{color:var(--primary);font-size:.78rem}
+#oneHandFields input.proposed{outline:2px dashed var(--primary);outline-offset:-3px;color:var(--primary)}
+#oneHandWorkout[data-stage=running]{--phase151:#519eff}
+#oneHandWorkout[data-stage=paused]{--phase151:#89909c}
+#oneHandWorkout[data-stage=rest],#oneHandWorkout[data-stage=ready]{--phase151:#40cc94}
+body.workout-mode.one-hand-workout #oneHandWorkout[data-stage]:not([hidden]){background:linear-gradient(140deg,color-mix(in srgb,var(--phase151,var(--primary)) 14%,var(--surface)),var(--surface) 65%)!important;border-color:color-mix(in srgb,var(--phase151,var(--primary)) 42%,transparent)!important}
+.week151 button{flex:1;min-width:0;display:grid;justify-items:center;padding:6px 0;gap:3px}
+.week151 button:after{content:'';border-radius:50%;height:5px;width:5px;background:#89909c55}
+.week151 [data-state=complete]:after{background:#31c996}
+.week151 [data-state=partial]:after{background:#edb267}
+#aba-nutricao:not([data-page="0"]) :is(.week151,.diary-choice){display:none}
+.diary-choice,.zoomButton151{color:var(--primary);margin:6px 0 12px}
+#nutritionMeals.line151{display:flex;flex-direction:column;gap:10px}
+.line151 details[data-meal]{margin:0;padding:12px;border-inline-start:3px solid color-mix(in srgb,var(--primary) 55%,transparent)}
+.line151 summary{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px}
+.diary-snippet{grid-column:2/-1;color:var(--text-muted);font-size:.79rem;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#nutritionMeals .nutrition-entry:has(.drag151){display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:6px}
+.drag151{padding:0;touch-action:none;user-select:none;font-size:1.2em}
+.move151{flex-wrap:wrap}
+.moving151{opacity:.6}
+.drop151{outline:2px solid var(--primary)}
+.day151{justify-content:center}
+.day151 button{min-width:44px}
+.hist-search:has(.day151){display:block}
+.tools151{background:var(--surface);border-radius:16px;padding:12px 16px;margin:10px 0}
+.tools151 summary,.tools151 label{padding:12px 0;font-weight:600;cursor:pointer}
+.tools151 label{display:flex;gap:12px;align-items:center}
+.tools151 input[type=checkbox]{width:22px;height:22px;accent-color:var(--primary)}
+.tools151 p{font-size:.86rem;line-height:1.45;color:var(--text-muted)}
+.v-quick{flex-wrap:wrap}
+.v-quick button{flex:1 1 22%;overflow-wrap:anywhere}
+.v-settings>input{width:100%;margin-bottom:8px}
+body[data-density=compact] :is(.card,.v-tile,.tools151,details[data-meal]){padding:10px!important;margin-bottom:8px}
+body[data-density=large] :is(.card,.v-tile,.tools151,details[data-meal]){font-size:1.09rem;overflow-wrap:anywhere}
+body[data-density=large] :is(.v-row,.v-quick button,.btn){font-size:1rem;min-height:50px;white-space:normal}
+body[data-density=large] .v-quick button{flex-basis:44%}
+.zoom151{background:var(--surface);color:var(--text);width:100%;height:100dvh;box-sizing:border-box;max-width:none;max-height:none;padding:max(16px,env(safe-area-inset-top),var(--safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom));border:none}
+.zoom151>div{height:58dvh;position:relative}
+.zoom151 canvas{touch-action:none}
+.zoom151 output{white-space:pre-line;display:block;margin-top:12px;font-variant-numeric:tabular-nums}
+body:has(.zoom151[open]){overflow:hidden}
+@keyframes enter151{from{opacity:.45;transform:translateY(3px)}}
+@keyframes shine151{50%{opacity:.55}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.quiet-motion) :is(.v-tile strong,.nutrition-meal-total strong,.ex-incoming,#oneHandWorkout[data-stage=ready] #oneHandStateLabel){animation:enter151 .2s ease-out}
+ body:not(.quiet-motion) .loading151{animation:shine151 1.1s infinite}
+ body:not(.quiet-motion) :is(.v-tile,.v-quick button,.week151 button){transition:background-color .16s,color .16s}
+}

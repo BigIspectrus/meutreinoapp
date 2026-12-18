@@ -12,17 +12,17 @@ function source(name){
 }
 const plain=value=>JSON.parse(JSON.stringify(value));
 function environment(){
-  const old={id:'old',date:'2026-10-01',time:'08:30',mealType:'breakfast',foodId:'past',name:'Histórico',grams:10,kcal:45,protein:2,carbs:4,fat:2,fiber:1,sodium:3,micros:{calciumMg:5},createdAt:1,updatedAt:2};
+  const old={serving:null,id:'old',date:'2026-10-01',time:'08:30',mealType:'breakfast',foodId:'past',name:'Histórico',grams:10,kcal:45,protein:2,carbs:4,fat:2,fiber:1,sodium:3,micros:{calciumMg:5},createdAt:1,updatedAt:2};
   const goals='{"kcal":2222,"protein":123,"carbs":200,"fat":60}';
   const storage=new Map([['entries',JSON.stringify([old])],['goals',goals]]),writes=[],events=[],elements=new Map();
   let consent=true,failKey=null,sequence=0;
   const element=id=>{
     if(!elements.has(id)){const classes=new Set();elements.set(id,{value:'',innerHTML:'',textContent:'',style:{},disabled:false,hidden:false,
-      focus(){events.push('focus:'+id);},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v)}});}
+      querySelector:selector=>element(id+selector),setAttribute(){},focus(){events.push('focus:'+id);},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),contains:v=>classes.has(v)}});}
     return elements.get(id);
   };
   const ctx=vm.createContext({window:{TreinoCommonFoods:catalog},console:{warn(){}},Date,hoje:()=> '2026-10-06',
-    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(k===failKey)throw new Error('QuotaExceededError');writes.push(k);storage.set(k,String(v));}},
+    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(k===failKey)throw new Error('QuotaExceededError');if(k!=='nutritionMealDraftV1290')writes.push(k);storage.set(k,String(v));},removeItem:k=>storage.delete(k)},
     document:{getElementById:element,querySelectorAll:()=>[]},
     parseJSONSeguro:(s,f)=>{try{return JSON.parse(s);}catch{return f;}},
     NUTRITION_FOODS_KEY:'foods',NUTRITION_ENTRIES_KEY:'entries',NUTRITION_RECIPES_KEY:'recipes',
@@ -33,7 +33,12 @@ function environment(){
     dadosNutricaoAlterados:message=>events.push('changed:'+message),toast:message=>events.push('toast:'+message),
     renderizarBuscaAlimentosNutricao:()=>{},esc:s=>String(s),jsArg:v=>JSON.stringify(String(v)),
   });
-  for(const name of ['numeroNutricao','arredondarNutricao','formatarNutricao','normalizarMicrosNutricao','somarMicrosNutricao','normalizarBuscaNutricao','getAlimentosNutricao','getRegistrosNutricao','getReceitasNutricao','totaisReceitaNutricao','receitaComoAlimentoNutricao','salvarAlimentosNutricaoLocal','salvarRegistrosNutricaoLocal','getAlimentosComunsNutricao','referenciaComumNutricao','getAlimentosDisponiveisNutricao','getItensCatalogoPessoalNutricao','fonteAlimentoNutricao','calcularPorGramasNutricao','totaisNutricao','quantidadeSelecionadaNutricao','selecionarFiltroAlimentoNutricao','abrirRegistroNutricao','selecionarAlimentoNutricao','atualizarPreviaRegistroNutricao','salvarRegistroNutricao','fecharModal'])vm.runInContext(source(name),ctx);
+  for(const [module,until] of [['nutrition-portions',''],['nutrition-diary','function renderNutritionProfileSelect'],['load-conventions','function cargaSerieValida']]){
+  const js=readFileSync(new URL('../web/'+module+'.js',import.meta.url),'utf8');
+  vm.runInContext(until?js.slice(0,js.indexOf(until)):js,ctx);
+}
+for(const name of ['numeroNutricao','arredondarNutricao','formatarNutricao','normalizarMicrosNutricao','somarMicrosNutricao','normalizarBuscaNutricao','resolverIdAlimentoNutricao','metadadosBibliotecaAlimentoNutricao','getAlimentosNutricao','getRegistrosNutricao','getReceitasNutricao','totaisReceitaNutricao','receitaComoAlimentoNutricao','salvarAlimentosNutricaoLocal','salvarRegistrosNutricaoLocal','getAlimentosComunsNutricao','referenciaComumNutricao','getAlimentosDisponiveisNutricao','getItensCatalogoPessoalNutricao','fonteAlimentoNutricao','calcularPorGramasNutricao','totaisNutricao','quantidadeSelecionadaNutricao','selecionarFiltroAlimentoNutricao','abrirRegistroNutricao','selecionarAlimentoNutricao','atualizarPreviaRegistroNutricao','salvarRegistroNutricao','fecharModal'])vm.runInContext(source(name),ctx);
+  for(const module of ['workflow-store','nutrition-workflow'])vm.runInContext(readFileSync(new URL('../web/'+module+'.js',import.meta.url),'utf8').split('const _renderNutritionBeforeWorkflow')[0],ctx);
   vm.runInContext(builderSource,ctx);
   vm.runInContext(readFileSync(new URL('../web/nutrition-days.js',import.meta.url),'utf8'),ctx);
   const builder=ctx.window.TreinoMealBuilder;
@@ -67,7 +72,7 @@ function environment(){
   e.ctx.removerItemMontagemNutricao(e.builder.findFood('tbca:BRC0116A').key);
   assert.equal(e.builder.items().length,2);e.choose('tbca:BRC0116A',100);
   const expected=e.builder.items().map(row=>({name:row.food.name,grams:row.grams,...plain(e.ctx.calcularPorGramasNutricao(row.food,row.grams))}));
-  assert.ok(e.element('nutritionMealDraft').innerHTML.includes('Sua refeição · 3 alimentos'));
+  assert.equal(e.element('nutritionAddSave').textContent,'Salvar refeição (3)');
   e.ctx._nutritionDate='2026-10-07';e.ctx.salvarRegistroNutricao();
   const entries=e.readEntries();assert.equal(entries.length,4);assert.deepEqual(entries[0],e.old,'Histórico intacto');
   expected.forEach((value,i)=>{const row=entries[i+1];for(const key of Object.keys(value))assert.deepEqual(row[key],value[key]);assert.equal(row.date,'2026-10-06');assert.equal(row.time,'12:00');assert.equal(row.mealType,'lunch');});
@@ -88,11 +93,11 @@ function environment(){
   assert.equal(e.builder.valid(),false);assert.equal(e.element('nutritionAddSave').disabled,true);
   e.ctx.salvarRegistroNutricao();assert.equal(e.writes.length,0);
   e.setConsent(false);e.ctx.fecharModal('modalNutritionAdd');assert.equal(e.builder.items().length,2);
-  assert.equal(e.element('modalNutritionAdd').classList.contains('open'),true);
+  assert.equal(e.element('modalNutritionAdd').classList.contains('open'),false);
   e.ctx.abrirRegistroNutricao('dinner');assert.equal(e.builder.items().length,2,'Reabrir não apaga sem consentimento');
-  e.setConsent(true);e.ctx.fecharModal('modalNutritionAdd');assert.equal(e.builder.active(),false);
+  e.setConsent(true);e.ctx.descartarRascunhoRefeicao();assert.equal(e.builder.active(),false);
   assert.equal(e.element('modalNutritionAdd').classList.contains('open'),false);assert.equal(e.writes.length,0);
-  e.ctx.abrirRegistroNutricao();e.ctx.fecharModal('modalNutritionAdd');assert.equal(e.builder.active(),false,'Fechar vazio também funciona');
+  e.ctx.abrirRegistroNutricao();e.ctx.fecharModal('modalNutritionAdd');assert.equal(e.ctx.rascunhoRefeicaoPendente(),null,'Fechar vazio não cria pendência');
 }
 
 // Falha no commit mantém o rascunho inteiro e permite uma tentativa segura.
@@ -137,7 +142,7 @@ function environment(){
   const e=environment();e.ctx.abrirRegistroNutricao();e.choose('taco:140',50);
   e.element('nutritionAddTime').value='25:61';e.ctx.salvarRegistroNutricao();assert.equal(e.writes.length,0);
   e.element('nutritionAddTime').value='13:20';e.builder.data().saving=true;e.ctx.salvarRegistroNutricao();assert.equal(e.writes.length,0);
-  e.builder.data().saving=false;e.builder.data().date='invalid';e.ctx.salvarRegistroNutricao();assert.equal(e.writes.length,0);
+  e.builder.data().saving=false;e.element('nutritionDraftDate').value='invalid';e.builder.data().date='invalid';e.ctx.salvarRegistroNutricao();assert.equal(e.writes.length,0);
 }
 assert.ok(readFileSync(new URL('../web/sw.js',import.meta.url),'utf8').includes("'./meal-builder.js'"),'Rascunho incluído no shell offline');
 console.log('OK: refeição em lote, edição/remoção, g/mL/medidas, receitas/micros, snapshots, data, confirmação, falhas de gravação, duplo toque e metas/histórico intactos.');

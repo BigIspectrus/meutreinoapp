@@ -47,11 +47,13 @@ function renderizarTreinoUmaMao(){
   const rest=document.getElementById('oneHandRestControls');rest.hidden=!resting;document.getElementById('oneHandRestTime').textContent=Math.floor(state.rest/60)+':'+String(state.rest%60).padStart(2,'0');rest.querySelectorAll('button').forEach(b=>b.disabled=!!window._treinoPaused);
   document.getElementById('oneHandFields').hidden=!row||resting||action==='resume';
   window.syncPanel15?.(state);
+  window.Experience?.session(state);
   bar.style.bottom=_oneHandKeyboardGap>0?_oneHandKeyboardGap+'px':'var(--app-safe-bottom)';
   bar.classList.toggle('editing',bar.contains(document.activeElement)&&document.activeElement.tagName==='INPUT');
 }
 function editarValorUmaMao(field){
   const state=_oneHandState;if(!state?.row?.isConnected||field.dataset.token!==state.token||field.dataset.sessionId!==String(window._treinoSessionId||'')||window._treinoPaused||state.row.querySelector('.serie-check.checked'))return;
+  if(field.dataset.suggested){delete field.dataset.suggested;field.classList.remove('proposed')}
   const raw=field.value,n=Number(raw);if(field.validity.badInput||(raw!==''&&(!Number.isFinite(n)||n<0||(field.id==='oneHandReps'&&!Number.isInteger(n)))))return;
   const target=state.row.querySelector(field.id==='oneHandWeight'?'.ativo-carga':'.ativo-reps');if(target){target.value=raw;target.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('oneHandSetError').textContent='';}
 }
@@ -59,6 +61,7 @@ function agirTreinoUmaMao(){
   const main=document.getElementById('oneHandMainAction'),state=estadoTreinoUmaMao();if(!state)return;
   if(main.dataset.sessionId!==String(state.sessionId||'')||main.dataset.token!==state.token||main.dataset.action!==state.action){renderizarTreinoUmaMao();return toast('O estado da série mudou. Confira o botão antes de continuar.','info');}
   if(state.action!=='complete'&&state.action!=='resume'&&Date.now()-(Number(_ultimaSerieConcluida?.dataset.completedAt)||0)<350)return;
+  if(state.action==='complete')window.Experience?.accept(state);
   if(state.action==='resume')togglePausaTreino();
   else if(state.action==='complete'){
     const inputs=[document.getElementById('oneHandWeight'),document.getElementById('oneHandReps')];

@@ -14,7 +14,7 @@ const elements=new Map(),element=id=>{
   if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',classList:{add(){}},querySelector:()=>null,appendChild:el=>{appended=el.innerHTML;}});
   return elements.get(id);
 };
-const ctx=vm.createContext({console,Date,Number,Set,Map,setTimeout:()=>{},
+const ctx=vm.createContext({NUTRITION_GOALS_KEY:"goals",console,Date,Number,Set,Map,setTimeout:()=>{},
   getHist:()=>history,getHealthLinks:()=>({}),normalizarAmostrasHealth:()=>[],amostraMaisProxima:()=>null,picoFcJanela:()=>null,
   getSessionKey:r=>r.sessionId,getSessionTimestamp:rows=>rows[0]?.startedAt||0,
   agruparSessoes:rows=>Object.groupBy(rows,r=>r.sessionId),
@@ -31,6 +31,10 @@ const ctx=vm.createContext({console,Date,Number,Set,Map,setTimeout:()=>{},
   totaisNutricao:()=>({kcal:0,protein:0,carbs:0,fat:0,micros:{}}),numeroNutricao:n=>Number(n)||0,
   correlacaoNutricao:()=>({n:0}),valorRecoveryNutricao:()=>NaN,dataOffsetNutricao:d=>d,
 });
+for(const [module,until] of [['nutrition-portions',''],['nutrition-diary','function renderNutritionProfileSelect'],['load-conventions','']]){
+  const js=readFileSync(new URL('../web/'+module+'.js',import.meta.url),'utf8');
+  vm.runInContext(until?js.slice(0,js.indexOf(until)):js,ctx);
+}
 for(const name of ['numeroOpcionalAnalise','mediaV1241','mediaNutricao','effortInt','effortFloat','calcE1rm',
   'calcularRecuperacaoSeries','fadigaIntraSessaoV1241','metricasSessaoV1241','calcularSugestaoProgressaoExercicio','abrirInsightsExercicio',
   'atualizarResumoPosTreinoHealth','dadosRelatorioMensalNutricao','sincronizarBancoNativo'])vm.runInContext(source(name),ctx);
@@ -56,7 +60,7 @@ let metrics=ctx.metricasSessaoV1241('s1',history);
 assert.equal(metrics.avgRir,1);assert.equal(metrics.avgRpe,8);assert.equal(metrics.effortCount,1);assert.equal(metrics.sessionRpe,null);
 for(const v of missing){
   const regs=[row(0,{rir:1}),row(1,{rir:v})],result=ctx.calcularSugestaoProgressaoExercicio('Supino',regs);
-  assert.equal(result.title,'Sugestão: +2.5 kg');assert.ok(result.text.includes('RIR médio 1.0'));
+  assert.equal(result.title,'Sugestão: +2.5 kg · Não definido · padrão anterior');assert.ok(result.text.includes('RIR médio 1.0'));
 }
 let result=ctx.calcularSugestaoProgressaoExercicio('Supino',[row(0,{rir:null}),row(1,{rir:null})]);
 assert.ok(!result.text.includes('RIR médio'),'Sem RIR não fabricar média 0');

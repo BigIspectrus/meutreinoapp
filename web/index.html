@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="15.0.0">
-  <meta name="treinoapp-build" content="2026.12.18.3">
+  <meta name="treinoapp-version" content="15.1.0">
+  <meta name="treinoapp-build" content="2026.12.18.4">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,10 +1086,9 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><strong>Treino</strong> · Execute a série em um único painel. Toque em Ações para ajustar séries, trocar o exercício ou revisar o aparelho.</p>
-      <p><strong>Alimentação</strong> · Alterne entre diário, planejamento, biblioteca e análises. Em Água, toque em Ajustar para configurar a garrafa.</p>
-      <p><strong>Evolução</strong> · Consulte o histórico de sessões, peso, movimento e recuperação. A simulação de peso também estima datas.</p>
-    </div>
+      <p><b>Treino</b> · Navegue pelos exercícios e confira a sugestão da série anterior antes de concluir.</p>
+<p><b>Alimentação</b> · Toque no dia da semana ou deslize. Use o puxador ao lado do alimento para mudar de refeição. A prévia por texto aparece enquanto você digita.</p>
+<p><b>Seu jeito de usar</b> · Em Mais, escolha os atalhos e o tamanho da interface. Nos gráficos, toque em Ampliar e compare os pontos.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2339,7 +2338,7 @@
   <div class="card" id="appInfoCard" data-settings-group="app">
     <div class="card-title">Aplicativo e dados</div>
     <div class="config-item"><div><div class="config-label">Versão instalada</div><div class="config-sub" id="appVersionInfo">v11.0.0</div></div><button class="btn btn-outline btn-sm" style="width:auto;" onclick="verificarAtualizacaoManual()">Verificar atualização</button></div>
-    <div class="config-item"><div><div class="config-label">Tela ligada durante o treino</div><div class="config-sub">Evita que a tela apague enquanto a sessão está ativa</div></div><select id="selWakeLock" style="width:auto;padding:6px 10px;font-size:.83em;" onchange="salvarWakeLockConfig(this.value)"><option value="1">Ativado</option><option value="0">Desativado</option></select></div>
+    <div class="config-item"><div><div class="config-label">Tela ligada durante o treino</div><div class="config-sub">Evita que a tela apague enquanto a sessão está ativa</div></div><select id="selWakeLock" style="width:auto;padding:6px 10px;font-size:.83em;" onchange="salvarWakeLockConfig(this.value)"><option value="0">Seguir celular</option><option value="1">Treino inteiro</option><option value="rest">No descanso</option><option value="edit">Ao preencher</option></select></div>
     <div class="config-item"><div><div class="config-label">Modo de treino focado</div><div class="config-sub">Mostra só o exercício e a série que pedem sua atenção</div></div><select id="selAcademiaMode" style="width:auto;padding:6px 10px;font-size:.83em;" onchange="salvarAcademiaModeConfig(this.value)"><option value="1">Ativado</option><option value="0">Desativado</option></select></div>
     <div class="config-item"><div style="flex:1;"><div class="config-label">Proteção do armazenamento</div><div class="config-sub" id="storagePersistStatus">Verificando...</div><div class="storage-meter"><div class="storage-meter-fill" id="storageMeterFill" style="width:0%"></div></div></div><button class="btn btn-outline btn-sm" id="btnPersistStorage" style="width:auto;margin-left:10px;" onclick="solicitarPersistenciaStorage()">Proteger</button></div>
     <div class="config-item"><div><div class="config-label">Diagnóstico</div><div class="config-sub" id="diagnosticRuntimeLabel">Versão, armazenamento e quantidade de dados</div></div><button class="btn btn-ghost btn-sm" style="width:auto;" onclick="copiarDiagnostico()">Copiar</button></div>
@@ -2409,14 +2408,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '15.0.0';
-const APP_BUILD = '2026.12.18.3';
+const APP_VERSION = '15.1.0';
+const APP_BUILD = '2026.12.18.4';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v15.0.0-202612183';
+const APP_CACHE_VERSION = 'treinoapp-v15.1.0-202612184';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -5982,10 +5981,27 @@ function compararVersoes(a,b){const A=versaoNumerica(a),B=versaoNumerica(b);for(
 async function consultarReleaseAndroid(){try{const r=await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=15&t=${Date.now()}`,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)return null;const all=await r.json(),candidate=all.find(x=>!x.draft&&(_nativeChannel==='beta'||!x.prerelease));if(!candidate)return null;return{version:String(candidate.tag_name||'').replace(/^v/i,''),url:candidate.html_url,prerelease:!!candidate.prerelease,name:candidate.name||candidate.tag_name};}catch(e){return null;}}
 function consultarVersaoServiceWorker(){return new Promise(resolve=>{const ctrl=navigator.serviceWorker?.controller;if(!ctrl)return resolve(null);const ch=new MessageChannel(),tm=setTimeout(()=>resolve(null),1000);ch.port1.onmessage=e=>{clearTimeout(tm);resolve(e.data||null)};try{ctrl.postMessage({type:'GET_VERSION'},[ch.port2])}catch(e){clearTimeout(tm);resolve(null)}});}
 async function verificarAtualizacaoManual(){try{if(isNativeAndroid()){const rel=await consultarReleaseAndroid(),info=await window.TreinoNativeBridge.getNativeInfo();if(rel&&compararVersoes(rel.version,APP_VERSION)>0){_latestAndroidReleaseUrl=rel.url;mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText'),b=document.querySelector('#updateBanner .btn-primary');if(t)t.textContent=`Nova versão Android disponível: v${rel.version}.`;if(b)b.textContent='Baixar APK';return;}toast(`APK atualizado: v${info?.versionName||APP_VERSION} · ${info?.channel||_nativeChannel}${info?.commit&&info.commit!=='local'?` · ${String(info.commit).slice(0,8)}`:''}`,'success');atualizarDiagnosticoUI();return;}const remote=await consultarVersaoRemota();if(swReg)await swReg.update();setTimeout(async()=>{const sw=await consultarVersaoServiceWorker();if(swReg?.waiting){mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText');if(t)t.textContent=`Nova versão disponível${remote?.version?' no GitHub: v'+remote.version:''}.`;return;}if(remote&&remote.version&&remote.version!==APP_VERSION){mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText');if(t)t.textContent=`GitHub Pages está em v${remote.version}; este app ainda está em v${APP_VERSION}.`;return;}toast(`Atualizado: app v${APP_VERSION} · build ${APP_BUILD}${sw?.version?' · SW v'+sw.version:''}`,'success');atualizarDiagnosticoUI();},700);}catch(e){toast('Não foi possível verificar atualização agora','warn');}}
-function salvarWakeLockConfig(v){localStorage.setItem('wakeLockEnabled',v==='0'?'0':'1');carregarWakeLockConfig();if(v==='0')liberarWakeLock();else if(treinoAtivoTemplate)solicitarWakeLock();}
-function carregarWakeLockConfig(){const s=document.getElementById('selWakeLock');if(s)s.value=localStorage.getItem('wakeLockEnabled')==='0'?'0':'1';}
-async function solicitarWakeLock(){if(localStorage.getItem('wakeLockEnabled')==='0'||!treinoAtivoTemplate||document.hidden||!('wakeLock'in navigator))return;try{if(!_wakeLock){_wakeLock=await navigator.wakeLock.request('screen');_wakeLock.addEventListener('release',()=>{_wakeLock=null;});}}catch(e){console.warn('Wake Lock indisponível',e)}}
-async function liberarWakeLock(){try{if(_wakeLock)await _wakeLock.release()}catch(e){} _wakeLock=null;}
+function salvarWakeLockConfig(v){localStorage.setItem('wakeLockEnabled',v);carregarWakeLockConfig();solicitarWakeLock();}
+function carregarWakeLockConfig(){const s=document.getElementById('selWakeLock');if(s)s.value=localStorage.getItem('wakeLockEnabled')||'1';}
+let requestingScreen=false;
+function precisaTelaAtiva(){
+ const mode=localStorage.getItem('wakeLockEnabled')||'1';
+ if(!treinoAtivoTemplate||document.hidden||window._treinoPaused)return false;
+ if(mode==='rest')return _timerEndTime>Date.now();
+ if(mode==='edit')return _currentTab==='treinar'&&!!(document.activeElement?.matches('input,select,textarea')||document.querySelector('#pulsePad.open,#quickInputBar.visible'));
+ return mode==='1';
+}
+async function solicitarWakeLock(){
+ if(!precisaTelaAtiva())return liberarWakeLock();
+ if(!navigator.wakeLock||_wakeLock||requestingScreen)return;
+ requestingScreen=true;
+ try{
+  const lock=await navigator.wakeLock.request('screen');
+  if(!precisaTelaAtiva()){await lock.release();return}
+  _wakeLock=lock;lock.addEventListener('release',()=>{if(_wakeLock===lock)_wakeLock=null});
+ }catch(e){console.warn('Tela ligada indisponível',e)}finally{requestingScreen=false}
+}
+async function liberarWakeLock(){const lock=_wakeLock;_wakeLock=null;try{await lock?.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&treinoAtivoTemplate)solicitarWakeLock();});
 function restaurarTimerPersistido(){const end=Number(localStorage.getItem('_restTimerEndAt'))||0;if(end>Date.now()){const seg=Math.ceil((end-Date.now())/1000);iniciarTimer(seg);_timerEndTime=end;}else if(end){localStorage.removeItem('_restTimerEndAt');}}
 function iniciarRelogioTreino(){pararRelogioTreino();_workoutClock=setInterval(atualizarTempoTreinoUI,1000);atualizarTempoTreinoUI();}
@@ -6703,6 +6719,7 @@ async function atualizarWidgetNativo(){
       weeklyTarget:challenge.tipo==='frequencia'?challenge.alvo:4,streak:calcularStreakAtual(hist),
       ...resumoAlimentacaoWidget(),movement:{...resumoMovimentoWidget(),...painelSaudeWidget(hist,hoje())}
     });
+    localStorage.setItem('widgetSent151',String(Date.now()));
   }catch(error){console.warn('Atualização dos widgets',error);}
 }
 async function gerenciarWidgetsNativos(){if(!isNativeAndroid())return;try{await atualizarWidgetNativo();await window.TreinoNativeBridge.openWidgetSettings();}catch(e){console.warn(e);toast('Não foi possível abrir os widgets. Adicione pela tela inicial → Widgets → TreinoApp.','warn');}}
@@ -6752,13 +6769,18 @@ function effortControlsHtml(i){return `<div class="set-effort-tools"><span class
 function fmtMin(min){if(min==null||!Number.isFinite(Number(min)))return '—';const m=Math.max(0,Math.round(Number(min)));return `${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}min`;}
 function fmtDelta(v,digits=0,suffix=''){if(v==null||!Number.isFinite(Number(v)))return '—';const n=Number(v);return `${n>0?'+':''}${n.toFixed(digits)}${suffix}`;}
 function fonteRecovery(r){return [r?.sleepSource,r?.restingHrSource,r?.hrvSource,r?.bodySource].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')||'Health Connect';}
-async function carregarRecoveryHealth(force=false){
+let pendingRecovery151;
+function carregarRecoveryHealth(force=false,silent=false){
+ if(!pendingRecovery151)pendingRecovery151=readRecovery151(force,silent).finally(()=>pendingRecovery151=null);
+ return pendingRecovery151;
+}
+async function readRecovery151(force,silent){
   const out=document.getElementById('recoveryHealthContent');if(!out)return;
   if(!isNativeAndroid()){out.innerHTML='<div class="recovery-context">A leitura de sono, HRV, FC de repouso e composição corporal está disponível no APK Android via Health Connect.</div>';return;}
   let cache=null;try{cache=JSON.parse(localStorage.getItem('healthRecoveryCacheV12')||'null')}catch(e){}
   if(!force&&cache?.generatedAt&&(Date.now()-Number(cache.generatedAt))<15*60*1000){renderRecoverySnapshot(cache);return;}
-  out.innerHTML='<div style="font-size:.78em;color:var(--text-muted)">Lendo Health Connect...</div>';
-  try{const r=await window.TreinoNativeBridge.getRecoverySnapshot({days:28});localStorage.setItem('healthRecoveryCacheV12',JSON.stringify(r));renderRecoverySnapshot(r);renderizarTelaPeso();atualizarWidgetNativo();}catch(e){out.innerHTML=`<div class="recovery-context"><strong>Não foi possível carregar recuperação.</strong><br>${esc(String(e?.message||e))}<br><br>Abra Mais → Health Connect → Conectar para revisar as permissões.</div>`;}
+  if(!silent)out.innerHTML='<div class="loading151">Lendo Health Connect…</div>';
+  try{const r=await window.TreinoNativeBridge.getRecoverySnapshot({days:28});localStorage.setItem('healthRecoveryCacheV12',JSON.stringify(r));renderRecoverySnapshot(r);if(!silent||_currentSubTab==="peso")renderizarTelaPeso();atualizarWidgetNativo();}catch(e){if(cache)renderRecoverySnapshot(cache);if(silent)return;out.innerHTML=`<div class="recovery-context"><strong>Não foi possível carregar recuperação.</strong><br>${esc(String(e?.message||e))}<br><br>Abra Mais → Health Connect → Conectar para revisar as permissões.</div>`;}
 }
 function renderRecoverySnapshot(r){
   const out=document.getElementById('recoveryHealthContent');if(!out)return;
@@ -7173,7 +7195,7 @@ function renderizarNutricao(){
   if(dayContext){const today=_nutritionDate===hoje(),day=new Date(_nutritionDate+'T12:00:00');dayContext.innerHTML='<span>'+esc(today?'Hoje · '+day.toLocaleDateString('pt-BR',{weekday:'long'}):day.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'+(!today?'<button type="button" onclick="selecionarDataNutricao(hoje())">Voltar para hoje</button>':'');}
   const entries=getRegistrosNutricao().filter(e=>e.date===_nutritionDate);
   window.refreshFoodTools?.();renderizarResumoNutricao(entries);renderizarEstadoDiaNutricao(entries);renderizarAtalhosNutricao();renderizarRefeicoesNutricao(entries);if(document.getElementById('aba-nutricao').dataset.page==='3')renderizarSemanaNutricao();renderizarNutricaoDashboard();
-  window.TreinoHydration?.render();
+  window.TreinoHydration?.render();window.drawDiary151?.(entries);
 }
 function renderizarNutricaoDashboard(){
   const el=document.getElementById('dashNutritionToday');if(!el)return;
@@ -7235,6 +7257,7 @@ function alimentosFiltradosNutricao(search='',scope='all'){
   else if(scope==='recipes')foods=foods.filter(f=>f.source==='recipe');
   else if(scope==='common')foods=foods.filter(f=>referenciaComumNutricao(f));
   else if(scope==='recent')foods=foods.filter(f=>f.lastUsedAt>0).sort((a,b)=>b.lastUsedAt-a.lastUsedAt).slice(0,12);
+  if(q&&window.rankFood151)return window.rankFood151(foods,q);
   return foods.sort((a,b)=>scope==='recent'&&!q?0:Number(b.favorite)-Number(a.favorite)||a.name.localeCompare(b.name,'pt-BR'));
 }
 function htmlLinhaAlimentoNutricao(f,manage=false){
@@ -7534,5 +7557,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./review.js"></script>
 <script src="./coach.js"></script>
 <script src="./navigation15.js"></script>
+<script src="./experience.js"></script>
 </body>
 </html>

@@ -1,0 +1,54 @@
+const {chromium}=require('playwright-core'),fs=require('fs');
+(async()=>{const b=await chromium.launch({channel:'chrome'});try{
+const p=await b.newPage({viewport:{width:360,height:720},isMobile:true,hasTouch:true,serviceWorkers:'block'});const assert=require('node:assert/strict'),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000);
+await p.route('**/*',r=>{let path=new URL(r.request().url()).pathname;let f='web'+(path=='/'?'/index.html':path);return fs.existsSync(f)?r.fulfill({path:f}):r.abort()});
+await p.goto('http://localhost/');
+await p.waitForTimeout(1150);
+await p.evaluate(()=>{fecharNovidades();document.documentElement.style.cssText+=';--safe-area-inset-top:36px;--safe-area-inset-bottom:20px;';irParaAba('progresso');ativarSubTab('peso')});
+
+await p.evaluate(()=>{const canvas=weightEvolutionChart;canvas.parentNode.hidden=false;new Chart(canvas,{type:'line',data:{labels:['Ontem','Hoje'],datasets:[{label:'Peso',data:[77,76]}]}});canvas.parentNode.nextElementSibling.click()});
+await p.waitForTimeout(280);
+assert(await p.locator('.zoom151').isVisible());
+await p.click('.zoom151 button');
+await p.evaluate(()=>irParaAba('config'));
+await p.fill('.v-settings input[type=search]','integridade');
+assert(await p.locator('.tools151').last().isVisible());
+p.setDefaultTimeout(1800);
+await p.evaluate(()=>{irParaAba('nutricao');let d=hoje();localStorage.setItem('nutritionGoalsV125',JSON.stringify({kcal:1800,protein:150,carbs:180,fat:40}));salvarRegistrosNutricaoLocal([{id:'t1',date:d,mealType:'lunch',name:'Pão',grams:50,kcal:140,protein:5,carbs:20,fat:3}]);renderizarNutricao();abrirEdicaoRegistroNutricao('t1');excluirRegistroNutricao()});
+await p.waitForTimeout(250);
+await p.click('#undo15');
+await p.evaluate(()=>abrirRefeicaoPorTexto());
+await p.fill('#mealTextInput','100g de banana prata');
+await p.waitForFunction(()=>nutritionAddSave.innerText.includes('Registrar refeição'));assert.equal(await p.evaluate(()=>getRegistrosNutricao().length),1);
+await p.click('#nutritionAddSave');
+await p.waitForTimeout(400);
+assert.equal(await p.evaluate(()=>getRegistrosNutricao().length),2);
+await p.evaluate(()=>{document.querySelector('.drag151').click();document.querySelector('.move151 button').click()});
+assert.notEqual(await p.evaluate(()=>getRegistrosNutricao().find(e=>e.id==='t1').mealType),'lunch');
+await p.click('#undo15');
+assert.equal(await p.evaluate(()=>getRegistrosNutricao().find(e=>e.id==='t1').mealType),'lunch');
+await p.evaluate(()=>{irParaAba('treinar');selecionarTreino({id:'test',nome:'Peito',exercicios:['Supino reto','Tríceps corda'],series:3},null)});
+await p.waitForTimeout(550);
+await p.evaluate(()=>{irParaAba('treinar');selecionarTreino({id:'test',nome:'Peito',exercicios:['Supino reto','Tríceps corda'],series:3},null)});
+await p.waitForTimeout(550);
+await p.click('#oneHandWeight');const key=async k=>p.locator('#pulsePad [data-key="'+k+'"]').click();
+await key('3');
+await key('2');
+await key('ok');
+await p.waitForTimeout(220);
+await p.click('#oneHandReps');
+await key('1');
+await key('0');
+await key('ok');
+await p.waitForTimeout(300);
+await p.click('#vEffort button:nth-child(4)');
+await p.click('#oneHandMainAction');
+await p.waitForTimeout(550);
+await p.click('#oneHandMainAction');
+await p.waitForTimeout(850);
+assert.match(await p.innerText('#oneHandWorkout'),/2 de 3/);
+assert.equal(await p.evaluate(()=>document.body.scrollWidth),360);
+assert.deepEqual(errors,[]);
+console.log('OK · fluxo mobile');
+
+}finally{await b.close()}})()

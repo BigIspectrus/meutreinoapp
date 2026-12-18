@@ -8,7 +8,7 @@ const catalog=buildCommonFoods();
 const sandbox={window:{},console,Map,Date};
 vm.runInNewContext(readFileSync(new URL('../web/data/common-foods.js',import.meta.url),'utf8'),sandbox);
 assert.deepEqual(JSON.parse(JSON.stringify(sandbox.window.TreinoCommonFoods)),catalog,'Asset gerado deve corresponder às fontes/configuração');
-assert.equal(catalog.foods.length,57);
+assert.equal(catalog.foods.length,190);
 const storage=new Map(),elements=new Map();
 const element=id=>{if(!elements.has(id))elements.set(id,{value:'',innerHTML:'',style:{},disabled:false});return elements.get(id);};
 const ctx=vm.createContext({window:{TreinoCommonFoods:catalog},console,Date,
@@ -28,7 +28,11 @@ function source(name){
   const after=html.slice(start+1).search(/\n(?:async )?function /);
   assert.ok(after>=0,name);return html.slice(start,start+1+after).replace(/^function carregarTaco/,'async function carregarTaco');
 }
-for(const name of ['numeroNutricao','arredondarNutricao','formatarNutricao','normalizarMicrosNutricao','normalizarBuscaNutricao','getAlimentosNutricao','getRegistrosNutricao','salvarAlimentosNutricaoLocal','salvarRegistrosNutricaoLocal','getAlimentosComunsNutricao','referenciaComumNutricao','getAlimentosDisponiveisNutricao','getItensCatalogoPessoalNutricao','buscarAlimentoTextoNutricao','alimentosFiltradosNutricao','calcularPorGramasNutricao','quantidadeSelecionadaNutricao','selecionarAlimentoNutricao','salvarRegistroNutricao','carregarTacoNutricao'])vm.runInContext(source(name),ctx);
+for(const [module,until] of [['nutrition-portions',''],['nutrition-diary','function renderNutritionProfileSelect'],['load-conventions','function cargaSerieValida']]){
+  const js=readFileSync(new URL('../web/'+module+'.js',import.meta.url),'utf8');
+  vm.runInContext(until?js.slice(0,js.indexOf(until)):js,ctx);
+}
+for(const name of ['numeroNutricao','arredondarNutricao','formatarNutricao','normalizarMicrosNutricao','normalizarBuscaNutricao','metadadosBibliotecaAlimentoNutricao','getAlimentosNutricao','getRegistrosNutricao','salvarAlimentosNutricaoLocal','salvarRegistrosNutricaoLocal','getAlimentosComunsNutricao','referenciaComumNutricao','getAlimentosDisponiveisNutricao','getItensCatalogoPessoalNutricao','buscarAlimentoTextoNutricao','alimentosFiltradosNutricao','calcularPorGramasNutricao','quantidadeSelecionadaNutricao','selecionarAlimentoNutricao','salvarRegistroNutricao','carregarTacoNutricao'])vm.runInContext(source(name),ctx);
 const result=q=>ctx.alimentosFiltradosNutricao(q);
 assert.equal(result('pao de queijo pequeno')[0].id,'taco:140');
 assert.equal(result('PÃO QUEIJO GRANDE')[0].id,'taco:140');
@@ -64,8 +68,12 @@ assert.equal(JSON.parse(storage.get('goals')).kcal,2222);
 assert.equal(ctx.getAlimentosDisponiveisNutricao().filter(f=>f.id===skim.id).length,1,'Não duplicar cópia usada');
 assert.equal(ctx.alimentosFiltradosNutricao('','recent')[0].id,skim.id);
 ctx.salvarRegistroNutricao();assert.equal(JSON.parse(storage.get('foods')).length,1,'Reuso não duplica alimento');
+ctx.document.createElement=()=>({children:[]});ctx.document.body={append(){}};ctx.window.addEventListener=()=>{};
+vm.runInContext(readFileSync(new URL('../web/food-library.js',import.meta.url),'utf8'),ctx);
 const custom={...skim,id:'my-milk',source:'tbca',sourceId:'BRC0070G',kcal100:42,measures:[{name:'Meu copo',grams:180}],favorite:true};
 ctx.salvarAlimentosNutricaoLocal([custom]);
+assert.equal(ctx.getAlimentosDisponiveisNutricao().filter(f=>f.sourceId==='BRC0070G').length,2,'Diferença acima da tolerância pede conciliação');
+ctx.salvarAlimentosNutricaoLocal([{...custom,library:{version:1,catalogIds:[skim.id]}}]);
 assert.equal(ctx.getAlimentosDisponiveisNutricao().filter(f=>f.sourceId==='BRC0070G').length,1);
 assert.equal(result('leite desnatado liquido')[0].kcal100,42,'Cadastro próprio tem prioridade, sem sobrescrita');
 assert.equal(result('leite desnatado liquido')[0].measures[0].grams,180);
@@ -77,4 +85,4 @@ assert.equal(full.find(f=>f.id==='tbca:BRC0070G').source,'tbca');
 assert.equal(full.find(f=>f.id==='tbca:BRC0044G').kcal100,65);
 assert.ok(html.includes('getAlimentosDisponiveisNutricao().sort')&&html.includes("getAlimentosDisponiveisNutricao().find(f=>f.id===document.getElementById('nutritionRecipeFood').value)"),'Receitas usam banco sem importação');
 assert.ok(readFileSync(new URL('../web/sw.js',import.meta.url),'utf8').includes("'./data/common-foods.js'"));
-console.log('OK: 57 alimentos offline, aliases, porções, mL, cru/cozido, cópias sem duplicação, metas e histórico preservados.');
+console.log('OK: alimentos offline, aliases, porções, mL, cru/cozido, cópias sem duplicação, metas e histórico preservados.');

@@ -23,6 +23,10 @@ function environment(shared){
     getHist:()=>[{id:'s1',data:'2026-10-01',carga:40,reps:10,rir:0,rpe:8},{id:'s2',data:'2026-10-02',carga:20,reps:10,rir:null,rpe:null}],
     agruparSessoes:rows=>Object.groupBy(rows,r=>r.id),getPeso:()=>({'2026-10-01':80,'2026-10-06':79}),
   });
+for(const [module,until] of [['nutrition-portions',''],['nutrition-diary','function renderNutritionProfileSelect'],['load-conventions','function cargaSerieValida']]){
+  const js=readFileSync(new URL('../web/'+module+'.js',import.meta.url),'utf8');
+  vm.runInContext(until?js.slice(0,js.indexOf(until)):js,ctx);
+}
 for(const name of ['numeroNutricao','arredondarNutricao','formatarNutricao','normalizarMicrosNutricao','somarMicrosNutricao','getMetasNutricao','getRegistrosNutricao','salvarRegistrosNutricaoLocal','totaisNutricao','dataOffsetNutricao','mediaNutricao','numeroOpcionalAnalise','valorRecoveryNutricao','correlacaoNutricao','textoCorrelacaoNutricao','barraNutricao','percentualNutricao','dadosRelatorioMensalNutricao','tituloMesNutricao','htmlRelatorioMensalNutricao','renderizarSemanaNutricao','htmlArquivoRelatorioMensalNutricao','salvarEdicaoRegistroNutricao'])vm.runInContext(source(name),ctx);
   vm.runInContext(daySource,ctx);
   return {ctx,storage,events,writes,element,setConsent:v=>consent=v,setFailure:v=>fail=v,confirmPending:()=>pending?.(),read:()=>ctx.getRegistrosNutricao()};
@@ -67,7 +71,7 @@ for(const name of ['numeroNutricao','arredondarNutricao','formatarNutricao','nor
   const a=e.ctx.assinaturaDiaNutricao([{...original,micros:{calciumMg:10,zincMg:1}},{...original,id:'x'}]);
   assert.equal(a,e.ctx.assinaturaDiaNutricao([{...original,id:'x',updatedAt:999},{...original,micros:{zincMg:1,calciumMg:10},createdAt:999}]));
   rows.find(r=>r.id==='b').kcal=400;e.ctx.salvarRegistrosNutricaoLocal(rows);assert.equal(e.ctx.estadoDiaNutricao('2026-10-01').state,'complete','Outro dia não reabre');
-  e.element('nutritionEntryId').value='a';e.element('nutritionEntryGrams').value='200';e.element('nutritionEntryMeal').value='lunch';e.element('nutritionEntryTime').value='12:00';
+  e.element('nutritionEntryUnit').value='grams';e.element('nutritionEntryId').value='a';e.element('nutritionEntryGrams').value='200';e.element('nutritionEntryMeal').value='lunch';e.element('nutritionEntryTime').value='12:00';
   e.ctx.salvarEdicaoRegistroNutricao();assert.equal(e.ctx.estadoDiaNutricao('2026-10-01').state,'partial','Edição real reabre');
   e.ctx.salvarRegistrosNutricaoLocal(rows);assert.equal(e.ctx.estadoDiaNutricao('2026-10-01').state,'partial','Voltar ao conteúdo anterior não reconclui');
   e.ctx.concluirDiaNutricao('2026-10-01');e.ctx.salvarRegistrosNutricaoLocal(e.read().concat(entry('extra','2026-10-01',100)));assert.equal(e.ctx.estadoDiaNutricao('2026-10-01').state,'partial','Adicionar reabre');

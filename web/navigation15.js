@@ -212,7 +212,7 @@ function renderToday(){
  const water=TreinoHydration.summary(date);
  const total=totaisNutricao(getRegistrosNutricao().filter(r=>r.date===date));
  const quick=el('div','v-quick');
- for(const [label,fn] of [['Refeição',()=>abrirRefeicaoTextoWidget()],['Água',()=>abrirAguaWidget()],['Peso',()=>abrirRegistroPeso()],['Cardio',()=>abrirCardioPassos()]])quick.append(button(label,fn,''));
+ window.shortcuts151(quick,true);
  const completed=health.workoutCount>0&&!treinoAtivoTemplate;
  const next=q('#homeSlotWorkout .home-workout');
  const plan=getWeeklyPlan();
