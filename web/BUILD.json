@@ -1,7 +1,7 @@
 {
-  "version": "15.1.0",
-  "versionCode": 150100,
-  "build": "2026.12.18.4",
+  "version": "15.2.0",
+  "versionCode": 150200,
+  "build": "2026.12.18.5",
   "commit": "local-build",
   "deployedAt": null,
   "channel": "source"

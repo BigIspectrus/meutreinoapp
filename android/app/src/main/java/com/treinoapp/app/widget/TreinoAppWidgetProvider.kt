@@ -224,7 +224,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             val movement = settings.mode == WidgetMode.MOVEMENT
             val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
             val contentHeight = (height - 109) / scale
-            val narrow = width / scale < 218
+            val narrow = width / scale < 224
             val medium = !settings.compact && (height - 117) / scale >= 111
             val large = !settings.compact && (height - 166) / scale >= 134
             fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
@@ -533,7 +533,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 visible(R.id.widgetMovementGoals, movement && large && minutesGoal != null)
             }
 
-            val tightFoodActions = food && medium && width / scale < 248
+            val tightFoodActions = food && medium && width / scale < 260
             val mealText = when {
                 tightFoodActions && narrow -> "Texto"
                 tightFoodActions || narrow -> "Por texto"
@@ -550,7 +550,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 Intent(context, WaterTapReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             text(R.id.widgetWaterButton, "+" + waterVolume(bottle))
-            size(R.id.widgetWaterButton, if (narrow || width < 275) 11f else 12f)
+            size(R.id.widgetWaterButton, if (narrow) 11f else if (width / scale < 275) 12f else 13f)
             views.setContentDescription(R.id.widgetWaterButton, "Adicionar ${waterVolume(bottle)} de água")
             views.setOnClickPendingIntent(R.id.widgetWaterButton, addWater)
             views.setOnClickPendingIntent(R.id.widgetReadyMealButton, pending("ready-meal", "nutricao", "openReadyMeals"))

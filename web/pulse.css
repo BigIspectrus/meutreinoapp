@@ -366,3 +366,30 @@ body:has(.zoom151[open]){overflow:hidden}
  body:not(.quiet-motion) .loading151{animation:shine151 1.1s infinite}
  body:not(.quiet-motion) :is(.v-tile,.v-quick button,.week151 button){transition:background-color .16s,color .16s}
 }
+
+.hide152,#mini152[hidden],#aba-nutricao:not([data-page="0"]) .extra152,.focus152 .ex-route,.focus152 .compare152,.focus152 .ex-suggestion,.focus152 .ex-incoming{display:none!important}
+.panel152{width:min(94vw,480px);max-height:82dvh;box-sizing:border-box;background:var(--surface);color:var(--text);padding:0 16px 20px;border:1px solid #91aacc44;border-radius:22px;overscroll-behavior:contain}
+.panel152::backdrop{background:#020715b5}
+.panel152 header,.controls152,.sort152,.batch152{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.panel152 header{position:sticky;top:0;z-index:1;background:var(--surface);padding:12px 0}
+.panel152>div,.extra152[open]{display:grid;gap:10px}
+.panel152 input,.panel152 select{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.panel152 input[type=checkbox]{width:21px;height:21px;flex-shrink:0;margin-right:5px}
+.panel152 .btn,.controls152 .btn,.pages152{min-height:44px;padding:8px 12px;white-space:normal}
+.sort152,.batch152{padding:8px 0;border-bottom:1px solid #829aba30}
+.sort152>:first-child{touch-action:none}
+.sort152>:nth-child(2){flex:1;overflow-wrap:anywhere}
+.batch152 input:last-child{max-width:85px;margin-left:auto}
+.days152{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.days152 button.btn{padding:3px;font-size:.8rem}
+.extra152 progress{display:block;width:100%;height:10px;accent-color:var(--primary);margin:4px 0 10px}
+#mini152{position:fixed;bottom:calc(87px + env(safe-area-inset-bottom));right:12px;color:var(--bg);background:var(--primary);z-index:80;border-radius:20px}
+.controls152{margin-top:8px}
+.controls152>*{flex:1}
+.compare152:not(:empty){display:block;margin:8px;color:var(--text)}
+.pages152{font-size:17px}
+#aba-dashboard .card,#nutritionMeals details{content-visibility:auto;contain-intrinsic-size:auto 130px}
+.modal-overlay .modal{box-sizing:border-box;max-width:min(100%,540px);overflow-wrap:anywhere}
+.modal-overlay .modal input,.modal-overlay .modal select{min-width:0}
+.bnav-btn:focus-visible,.btn:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){body:not(.quiet-motion) :is(.panel152[open],.modal-overlay.open .modal){animation:enter151 .16s ease-out}}

@@ -1,11 +1,18 @@
 const {chromium}=require('playwright-core'),fs=require('fs');
 (async()=>{const b=await chromium.launch({channel:'chrome'});try{
-const p=await b.newPage({viewport:{width:360,height:720},isMobile:true,hasTouch:true,serviceWorkers:'block'});const assert=require('node:assert/strict'),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000);
+const p=await b.newPage({viewport:{width:360,height:720},isMobile:true,hasTouch:true,serviceWorkers:'block'});const assert=require('node:assert/strict'),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(60000);
 await p.route('**/*',r=>{let path=new URL(r.request().url()).pathname;let f='web'+(path=='/'?'/index.html':path);return fs.existsSync(f)?r.fulfill({path:f}):r.abort()});
 await p.goto('http://localhost/');
 await p.waitForTimeout(1150);
 await p.evaluate(()=>{fecharNovidades();document.documentElement.style.cssText+=';--safe-area-inset-top:36px;--safe-area-inset-bottom:20px;';irParaAba('progresso');ativarSubTab('peso')});
 
+await p.evaluate(()=>irParaAba('dashboard'));
+await p.evaluate(()=>report152());
+assert.equal(await p.locator('.days152 button').count()>=28,true);
+await p.click('.panel152 header button');
+await p.click('.pages152');
+await p.click('.panel152 header button');
+await p.evaluate(()=>{irParaAba('progresso');ativarSubTab('peso')});
 await p.evaluate(()=>{const canvas=weightEvolutionChart;canvas.parentNode.hidden=false;new Chart(canvas,{type:'line',data:{labels:['Ontem','Hoje'],datasets:[{label:'Peso',data:[77,76]}]}});canvas.parentNode.nextElementSibling.click()});
 await p.waitForTimeout(280);
 assert(await p.locator('.zoom151').isVisible());

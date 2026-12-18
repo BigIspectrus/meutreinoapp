@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="15.1.0">
-  <meta name="treinoapp-build" content="2026.12.18.4">
+  <meta name="treinoapp-version" content="15.2.0">
+  <meta name="treinoapp-build" content="2026.12.18.5">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,9 +1086,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><b>Treino</b> · Navegue pelos exercícios e confira a sugestão da série anterior antes de concluir.</p>
-<p><b>Alimentação</b> · Toque no dia da semana ou deslize. Use o puxador ao lado do alimento para mudar de refeição. A prévia por texto aparece enquanto você digita.</p>
-<p><b>Seu jeito de usar</b> · Em Mais, escolha os atalhos e o tamanho da interface. Nos gráficos, toque em Ampliar e compare os pontos.</p></div>
+      <p>Use Foco e Ordem durante o treino. Segure Concluir para repetir a carga e as repetições da série anterior.</p><p>No diário, abra Repetir, editar e simular. No Início, confira o resumo semanal e personalize os cartões.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2408,14 +2406,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '15.1.0';
-const APP_BUILD = '2026.12.18.4';
+const APP_VERSION = '15.2.0';
+const APP_BUILD = '2026.12.18.5';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v15.1.0-202612184';
+const APP_CACHE_VERSION = 'treinoapp-v15.2.0-202612185';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -7558,5 +7556,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./coach.js"></script>
 <script src="./navigation15.js"></script>
 <script src="./experience.js"></script>
+<script src="./premium.js"></script>
 </body>
 </html>
