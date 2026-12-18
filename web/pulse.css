@@ -165,3 +165,42 @@ body.workout-mode.pulse-focus .ex-card-header{padding-block:6px}
 #coachSummary{display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory}
 #coachSummary article{scroll-snap-align:start;flex:0 0 82%;padding:16px;border-radius:18px;background:var(--surface2);font-size:13px;margin-bottom:14px}
 #coachSummary strong{display:block;font-size:21px;color:var(--primary);margin:5px 0}
+
+/* 14.0.1 — manter a área do sistema opaca mesmo durante a rolagem. */
+body:not(.desktop-companion)::before,
+body:not(.desktop-companion)::after {
+  content:""; position:fixed; inset-inline:0; z-index:10000;
+  background:var(--bg); pointer-events:none;
+}
+body:not(.desktop-companion)::before { top:0; height:var(--app-safe-top) }
+body:not(.desktop-companion)::after { bottom:0; height:var(--app-safe-bottom) }
+body:not(.desktop-companion) .app-header,
+body:not(.desktop-companion) .update-banner,
+body.workout-mode:not(.desktop-companion) #treinoAtivoCard>.card-title,
+body.workout-mode:not(.desktop-companion) .workout-focus-nav {
+  position:static; top:auto; z-index:auto;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+html { scroll-padding-top:calc(var(--app-safe-top) + 12px);
+  scroll-padding-bottom:calc(var(--app-safe-bottom) + 92px); scroll-behavior:auto }
+.cardio-detail h2, #activityStepsTitle, #weightPageProjection { scroll-margin-top:0 }
+.app-header { gap:10px }
+.header-identity { flex:1; gap:10px }
+.header-context-title,.header-context-subtitle {
+  white-space:normal; overflow-wrap:anywhere; max-width:100%; line-height:1.25
+}
+.header-right { flex-shrink:0 }
+@media(max-width:380px) {
+  .app-header { padding:10px 12px; gap:8px }
+  .header-context-title { font-size:20px }
+  .header-context-subtitle { font-size:12px }
+}
+.bottom-nav { background:var(--surface); backdrop-filter:none; -webkit-backdrop-filter:none }
+.modal-overlay { backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(0,0,0,.58) }
+@keyframes pageReveal { from { opacity:.84 } to { opacity:1 } }
+.tab-content.active { animation:pageReveal 135ms ease-out }
+
+#subTabsProgresso { overscroll-behavior-x:contain; scroll-snap-type:x proximity; scroll-padding-inline:4px }
+#subTabsProgresso .sub-tab { scroll-snap-align:center; min-height:44px }
+input:is([type=date],[type=time],[type=datetime-local]) { color-scheme:dark; min-width:0; max-width:100% }
+[data-theme=light] input:is([type=date],[type=time],[type=datetime-local]) { color-scheme:light }

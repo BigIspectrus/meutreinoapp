@@ -84,8 +84,6 @@ irParaAba=function(id){
  if(from!==id)positions.set(from,window.scrollY);
  const result=time(HEADER_CONTEXTS[id]?.[0]||id,()=>nav.apply(this,arguments));
  if(from!==id&&_currentTab===id){
-  const el=$('aba-'+id);
-  if(!enabled('pulseMotion')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.55},{opacity:1}],{duration:150});
   if(!treinoAtivoTemplate&&['historico','config','nutricao'].includes(id)&&positions.has(id)&&!_uxNavigatingBack&&navClick)window.scrollTo({top:positions.get(id),behavior:'instant'});
  }
  return result;

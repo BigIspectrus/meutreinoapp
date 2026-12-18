@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="14.0.0">
-  <meta name="treinoapp-build" content="2026.12.17.6">
+  <meta name="treinoapp-version" content="14.0.1">
+  <meta name="treinoapp-build" content="2026.12.18.1">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1086,9 +1086,8 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><strong>Treino</strong> · Tempo da série, comparação e resumo deslizante. Em Evolução, abra Ficha, sono e recuperação.</p>
-      <p><strong>Alimentação</strong> · Consulte a semana, compras e substituições. Toque nos macros do widget de alimentação para alternar a visualização.</p>
-      <p>Adicione os widgets de água e peso na tela inicial. No relógio, escolha o bloco ou a complicação do TreinoApp.</p>
+      <p><strong>Mais espaço para o conteúdo.</strong> Os cabeçalhos acompanham a rolagem e a área dos ícones do Android fica protegida.</p>
+      <p>Transições mais leves, títulos adaptáveis e melhor alinhamento ao navegar entre seções.</p>
     </div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
@@ -2407,14 +2406,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '14.0.0';
-const APP_BUILD = '2026.12.17.6';
+const APP_VERSION = '14.0.1';
+const APP_BUILD = '2026.12.18.1';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v14.0.0-202612176';
+const APP_CACHE_VERSION = 'treinoapp-v14.0.1-202612181';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2642,7 +2641,17 @@ function ativarSubTab(subId) {
   document.querySelectorAll('#aba-progresso .sub-content').forEach(s=>{s.classList.remove('active');s.style.display='none';});
   const btn = document.querySelector(`#subTabsProgresso .sub-tab[data-sub="${subId}"]`);
   const content = document.getElementById('sub-'+subId);
-  if(btn) btn.classList.add('active');
+  if(btn) {
+    btn.classList.add('active');
+    requestAnimationFrame(()=>{
+      if(!btn.classList.contains('active') || !btn.offsetWidth)return;
+      const strip=btn.parentElement, edge=strip.getBoundingClientRect(), item=btn.getBoundingClientRect();
+      if(item.left<edge.left+6 || item.right>edge.right-6){
+        const reduced=document.body.classList.contains('quiet-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        strip.scrollBy({left:item.left-edge.left+(item.width-edge.width)/2,behavior:reduced?'instant':'smooth'});
+      }
+    });
+  }
   if(content) { content.style.display='block'; content.classList.add('active'); }
   if(subId==='evolucao') {atualizarGrafico();renderizarEvolucaoRotina();sincronizarAtividadesHealth(false);}
   if(subId==='review')window.showReview?.();
