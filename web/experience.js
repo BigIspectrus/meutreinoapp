@@ -96,7 +96,11 @@ window.Experience=Experience;
  const element=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
  const button=(text,action)=>{const b=element('button','',text);b.type='button';b.onclick=action;return b};
  const days=element('div','week151'),toggle=button('',()=>{host.classList.toggle('line151');localStorage.setItem('diary151',host.classList.contains('line151')?'line':'cards');drawDiary151(getRegistrosNutricao().filter(r=>r.date===_nutritionDate))});
- dateBar.after(days);host.before(toggle);toggle.className='diary-choice';
+ const weekButton=button('Semana',()=>{
+  const open=days.classList.toggle('expanded16');weekButton.setAttribute('aria-expanded',String(open));
+ });
+ weekButton.className='weekToggle16';weekButton.setAttribute('aria-expanded','false');
+ dateBar.after(weekButton,days);host.before(toggle);toggle.className='diary-choice';
  host.classList.toggle('line151',localStorage.getItem('diary151')!=='cards');
  function canLeave(){
   if(!_uxInlineEntry)return true;
@@ -275,8 +279,18 @@ window.Experience=Experience;
  const report=make('details'),info=make('div');
  report.id='diagnostic155';report.className='tools151';report.append(make('summary','Diagnóstico e integridade dos dados'),info,button('Verificar novamente',inspect));nav.append(report);
  report.ontoggle=()=>{if(report.open)inspect()};
+ const labels=[];
+ function heading(name,before){
+  if(!before)return;
+  const h=make('h3',name);h.className='label155';labels.push(h);before.before(h);
+ }
+ const [profile,training,health,backup,app,...devices]=menus;
+ const preferences=devices.filter(n=>n.matches('.alerts16,.goals16'));
+ nav.append(profile,appearance,training,...preferences,health,...devices.filter(n=>!preferences.includes(n)),app,backup,report);
+ heading('Pessoal',profile);heading('Preferências',training);heading('Integrações',health);heading('Sistema',app);
  search.oninput=()=>{
   const term=normalizarBuscaNutricao(search.value.trim());results.replaceChildren();
+  labels.forEach(h=>h.hidden=!!term);
   const sections=[...appearance.querySelectorAll('details')];
   for(const n of [...menus,appearance,report])n.hidden=!!term;
   for(const n of menus)if(term&&normalizarBuscaNutricao(n.textContent).includes(term))n.hidden=false;

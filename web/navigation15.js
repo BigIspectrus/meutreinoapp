@@ -56,17 +56,25 @@ function displayStats(){
  const cardio=(health.sessions||[]).filter(s=>range(s.date));
  hub.replaceChildren();
  const toolbar=el('div','v-tabs');
- for(const n of [7,30,90]){const b=button(n+' dias',()=>{period=n;displayStats()},'');b.setAttribute('aria-pressed',String(n===period));toolbar.append(b)}
+ for(const n of [7,30,90]){const b=button(n+' dias',()=>{period=n;window.statsDays16=n;displayStats()},'');b.setAttribute('aria-pressed',String(n===period));toolbar.append(b)}
  const top=el('div','section-actions155');
  top.append(button('Histórico de treinos',()=>irParaAba('historico')),button('Desempenho e relatório',()=>window.openPerformance154()));
- hub.append(top,toolbar,grid([
+ const tiles=grid([
   ['Peso',kg?fmt(kg)+' kg':'Ver pesagens',()=>overview('peso'),'#ba99ff'],
   ['Musculação',sessions+(sessions===1?' sessão':' sessões'),()=>overview('evolucao')],
   ['Cardio',cardio.length?cardio.length+' sessões':'Modalidades',()=>overview('atividade'),'#ffad76'],
   ['Passos',daily.length?fmt(Math.round(average(daily,'steps')))+' / dia':'Ver passos',()=>openSteps(),'#52c9c5'],
   ['Sono e recuperação',nights.length?fmt(average(nights,'sleepMinutes')/60)+' h / noite':'Ver recuperação',()=>overview('recovery'),'#c39fff'],
   ['Alimentação',days?fmt(Math.round(totaisNutricao(food).kcal/days))+' kcal / dia':'Ver análises',()=>{irParaAba('nutricao');foodPage(3)},'#53cea1']
- ]),el('p','nutrition-note','Médias dos dias registrados e último peso.'));
+ ]);
+ const categories=el('div','categories16');
+ const items=[...tiles.children];
+ for(const [name,...nodes] of [['Corpo',items[0]],['Desempenho',items[1]],['Saúde',...items.slice(2,5)],['Nutrição',items[5]]]){
+  const section=el('section');section.append(el('h3','label155',name),...nodes);categories.append(section);
+ }
+ const exportBtn=button('Exportar',()=>window.openPerformance154('export'),'export16');
+ const header=el('div','head16');header.append(el('strong','','Resumo do período'),exportBtn);
+ hub.append(header,toolbar,categories,top);
  const more=el('details','section155');
  more.append(el('summary','','Ferramentas de treino'));
  for(const [id,name] of Object.entries({metas:'Metas de carga e previsões',streak:'Frequência e recordes',rm:'Aquecimento e calculadora de 1RM'}))more.append(button(name,()=>overview(id)));
@@ -111,10 +119,10 @@ const timer=$('timerCardMobile'),toggle=$('maisOpcoesBtn'),extra=$('maisOpcoesCo
 toggle.firstChild.textContent='Registro manual e utilitários ';
 toggle.setAttribute('role','button');toggle.tabIndex=0;
 toggle.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle.click()}};
-utility.append(timer,toggle,extra,$('notifBanner'));
+extra.append(timer,$('notifBanner'));utility.append(toggle,extra);
 train.insertBefore(utility,models);
 const controls=[...train.children].filter(n=>n!==$('treinoAtivoCard')&&n!==models&&n!==equipment);
-const trainPage=switcher(train,['Iniciar','Editar fichas','Exercícios'],i=>{
+const trainPage=switcher(train,['Fichas','Editar fichas','Exercícios'],i=>{
  controls.forEach(n=>n.classList.toggle('v-off',i!==0));
  models.classList.toggle('v-off',i!==1);equipment.classList.toggle('v-off',i!==2);
  if(i===1)renderizarListaTreinosSalvos();
@@ -127,13 +135,38 @@ const trainPage=switcher(train,['Iniciar','Editar fichas','Exercícios'],i=>{
   }
  }
 });
-const groups={perfil:'Perfil e preferências',treinos:'Controles de treino',health:'Health Connect e relógio',dados:'Relatórios e backup',app:'Aplicativo e widgets'};
+q('.v-tabs',train).children[1].hidden=true;
+window.routineMenu16=t=>{
+ const menu=el('dialog','panel152 routineMenu16');
+ const choose=(title,fn)=>button(title,()=>{menu.close();fn()});
+ menu.append(el('strong','',t.nome),choose('Editar ficha',()=>abrirModalTreino(t.id)),
+ choose('Duplicar ficha',()=>duplicarTreino(t.id)),
+ choose('Excluir ficha',()=>confirmarAcao('Excluir ficha?',t.nome+' · O histórico será mantido.',()=>apagarTreino(t.id))),
+ choose('Fechar',()=>{}));
+ menu.onclose=()=>menu.remove();document.body.append(menu);menu.showModal();
+};
+const preferences=settingsCards.find(n=>n.querySelector('#selRestNotificationSound'));
+if(preferences){
+ const theme=preferences.querySelector('.config-item');
+ if(theme?.textContent.includes('Tema'))settingsCards.find(n=>n.dataset.settingsGroup==='perfil')?.append(theme);
+ preferences.dataset.settingsGroup='alerts';
+ q('.card-title',preferences).textContent='Descanso, som e notificações';
+}
+const erase=q('button[onclick*="Apagar todos os dados"]',more);
+if(erase){
+ const danger=el('details','section155');erase.before(danger);
+ danger.append(el('summary','','Excluir dados do aparelho'),erase);
+}
+const groups={perfil:'Meu perfil e tema',treinos:'Controles de treino',health:'Health Connect e relógio',dados:'Relatórios e backup',app:'Aplicativo e versão'};
 const settingsNav=el('section','v-settings');
 q(':scope>.section-heading',more)?.classList.add('v-off');
 q('.settings-hub',more).after(settingsNav);
 const oldCategory=abrirCategoriaConfig;
 abrirCategoriaConfig=function(group){
- oldCategory(group);settingsNav.hidden=true;settingsBack.hidden=false;
+ if(group==='alerts'){
+  all('[data-settings-group]',more).forEach(n=>n.classList.toggle('settings-active',n===preferences));
+ }else oldCategory(group);
+ settingsNav.hidden=true;settingsBack.hidden=false;
  $('runtimeStorageNote').classList.toggle('v-off',group!=='dados');scrollTo(0,0);
 };
 function showSettings(){
@@ -145,6 +178,16 @@ for(const [key,name] of Object.entries(groups))settingsNav.append(button(name,()
 for(const [name,node] of [['Widgets da tela inicial',$('nativeWidgetsCard')],['Computador na rede local',settingsCards.find(n=>n.textContent.includes('Computador na rede'))]]){
  if(node&&(!name.startsWith('Widgets')||isNativeAndroid()))settingsNav.append(button(name,()=>{abrirCategoriaConfig(node.dataset.settingsGroup);node.scrollIntoView()}));
 }
+if(preferences)settingsNav.append(button('Som, vibração e descanso',()=>abrirCategoriaConfig('alerts'),'v-row alerts16'));
+settingsNav.append(button('Metas de alimentação e água',()=>{
+ irParaAba('nutricao');
+ const choice=el('dialog','panel152 routineMenu16');
+ choice.append(button('Calorias e nutrientes',()=>{choice.close();abrirMetasNutricao()}),button('Garrafa e meta diária',()=>{
+  choice.close();abrirAguaWidget();
+  const toggle=$('hydrationGoalToggle');if(toggle?.getAttribute('aria-expanded')!=='true')toggle?.click();
+ }),button('Fechar',()=>choice.close()));
+ document.body.append(choice);choice.onclose=()=>choice.remove();choice.showModal();
+},'v-row goals16'));
 showSettings();
 
 // Diário e ferramentas
@@ -152,7 +195,7 @@ const actions=q('.nutrition-primary-actions',nutrition);
 const textMeal=q(':scope>button[onclick*="abrirRefeicaoPorTexto"]',nutrition);
 const planner=q(':scope>button[onclick*="abrirPlanejamento"]',nutrition);
 const tools=q('.nutrition-more-tools',nutrition);
-$('nutritionDayContext').after(actions);
+$('nutritionDayContext').after($('nutritionDayStatus'),actions);
 const parts=[...nutrition.children];
 const library=el('section','v-library'),analytics=el('section'),plan=el('section');
 nutrition.append(plan,library,analytics);
@@ -175,7 +218,7 @@ plan.append($('coachFood'));
 q('summary',$('coachFood')).textContent='Compras e substituições';
 analytics.append($('pulseFoodTools'));
 const daily=parts.filter(n=>n.parentElement===nutrition&&!n.matches('.nutrition-datebar,#nutritionDayContext'));
-const foodPage=switcher(nutrition,['Diário','Planejar','Biblioteca','Análises'],i=>{
+const foodPage=switcher(nutrition,['Diário','Planejamento','Biblioteca','Análises'],i=>{
  nutrition.dataset.page=i;
  daily.forEach(n=>n.classList.toggle('v-off',i!==0||n===tools));
  [plan,library,analytics].forEach((n,k)=>n.hidden=k+1!==i);
@@ -183,10 +226,16 @@ const foodPage=switcher(nutrition,['Diário','Planejar','Biblioteca','Análises'
  for(const n of [q('.nutrition-datebar',nutrition),$('nutritionDayContext')])n?.classList.toggle('v-off',i>1);
  if(i===3){renderizarSemanaNutricao();window.weekBalance15?.()}
 });
+const dietTabs=q('.v-tabs',nutrition);
+dietTabs.children[1].style.order='1';
+dietTabs.children[3].hidden=true;
+analytics.prepend(button('‹ Voltar ao diário',()=>foodPage(0)));
+library.append(button('Análises de alimentação',()=>foodPage(3)));
 const picker=el('div','modal-overlay');picker.id='mealPicker15';
 const sheet=el('div','modal');sheet.append(button('Fechar',()=>fecharModal(picker.id),'btn btn-ghost btn-sm'),el('h2','modal-title','Registrar refeição'));
 for(const [name,fn] of [
  ['Digitar refeição',()=>abrirRefeicaoPorTexto()],
+ ...(isNativeAndroid()?[['Ditar refeição',()=>{abrirRefeicaoPorTexto();$('dictateMeal')?.click()}]]:[]),
  ['Buscar alimento',()=>abrirRegistroNutricao(refeicaoSugeridaNutricao())],
  ['Ler código de barras',()=>lerCodigoBarrasNutricao()],
  ['Refeições prontas',()=>abrirBibliotecaNutricao(true)],
@@ -235,8 +284,24 @@ function renderToday(){
  const last=Object.entries(getPesosParaTendencia()).filter(([d])=>d<=date).sort(([a],[b])=>a.localeCompare(b)).at(-1);
  const water=TreinoHydration.summary(date);
  const total=totaisNutricao(getRegistrosNutricao().filter(r=>r.date===date));
- const quick=el('div','quick155');
- quick.append(button('Refeição por texto',()=>abrirRefeicaoTextoWidget(),''),button('Meu dia',()=>window.timeline153(),''));
+ const quick=el('div','quick155 quick16');
+ const goals=getMetasNutricao(date)||{};
+ const summary=el('section','summary16');
+ const metric=(label,value,target,unit,color,open)=>{
+  const b=button('',open,'metric16');
+  const progress=el('progress');progress.max=target||1;progress.value=value||0;progress.style.setProperty('--bar',color);
+  progress.setAttribute('aria-label',label);
+  b.append(el('span','',label),el('strong','',Math.round(value||0).toLocaleString('pt-BR')+(target?' / '+target.toLocaleString('pt-BR'):'')+' '+unit));
+  if(target>0)b.append(progress);return b;
+ };
+ const diet=()=>abrirDiaAlimentacaoWidget();
+ summary.append(metric('Alimentação',total.kcal,goals.kcal,'kcal','#89baff',diet));
+ const macros=el('div','metrics16');
+ for(const [key,title,color] of [['protein','Proteína','#92bbff'],['carbs','Carboidratos','#5ed9a4'],['fat','Gorduras','#ffbd75']])
+  macros.append(metric(title,total[key],goals[key],'g',color,diet));
+ summary.append(macros,metric('Água',water.totalMl,water.goalMl,'mL','#52c9da',()=>abrirAguaWidget()));
+ quick.append(button('+ Refeição',()=>{diet();add.click()},''),button('+ '+water.bottleMl+' mL',()=>TreinoHydration.addToday(),''));
+ summary.append(quick);
  const completed=health.workoutCount>0&&!treinoAtivoTemplate;
  const next=q('#homeSlotWorkout .home-workout');
  const plan=getWeeklyPlan();
@@ -254,15 +319,14 @@ function renderToday(){
   q('.pulse-finished',next)?.remove();
   const btn=q('button',next);btn.textContent='Ver sessões';btn.onclick=()=>irParaAba('historico');
  }
- todayPanel.replaceChildren(quick,grid([
-  ['Alimentação',Math.round(total.kcal)+' kcal',()=>abrirDiaAlimentacaoWidget(),'#5ed9a4'],
-  ['Água',water.totalMl.toLocaleString('pt-BR')+' mL',()=>abrirAguaWidget(),'#52c9da'],
+ const indicators=grid([
   ['Passos',walk.steps?.toLocaleString('pt-BR')??'—',openSteps,'#52c9c5'],
   ['Sono',health.sleepMin?Math.floor(health.sleepMin/60)+'h '+String(health.sleepMin%60).padStart(2,'0'):'—',()=>overview('recovery'),'#c39fff'],
   ['Último peso',last?last[1].kg.toLocaleString('pt-BR')+' kg':'—',()=>abrirTelaPeso(),'#bf95ff'],
-  ['Treino',health.workoutKcal?health.workoutKcal+' kcal'+(health.workoutKnown<health.workoutCount?'*':''):health.workoutCount?health.workoutCount+(health.workoutCount===1?' sessão':' sessões'):'—',()=>irParaAba('historico')]
- ]));
- if(health.workoutKcal&&health.workoutKnown<health.workoutCount)todayPanel.append(el('small','nutrition-note','* Gasto parcial dos treinos sincronizados.'));
+ ]);
+ indicators.className='indicators16';
+ todayPanel.replaceChildren(summary,indicators,button('Registros do dia',()=>window.timeline153()));
+
 }
 const home=renderizarDashboard;
 renderizarDashboard=function(){home.apply(this,arguments);if(_currentTab==='dashboard')renderToday()};
@@ -309,8 +373,13 @@ window.undo15=(message,undo)=>{
  const prev=make('‹',()=>navegarExercicioFoco(-1)),next=make('›',()=>navegarExercicioFoco(1));
  prev.setAttribute('aria-label','Exercício anterior');next.setAttribute('aria-label','Próximo exercício');
  controls.append(prev,label,next,tools);bar.prepend(controls);
- const action=make('Ações',()=>_oneHandState?.card?.querySelector('.flow-ex-menu')?.click());
- heading.append(action);
+ const sessionMenu=tools.cloneNode(true);
+ sessionMenu.removeAttribute('onclick');sessionMenu.textContent='⋯';
+ tools.replaceWith(sessionMenu);
+ sessionMenu.onclick=()=>{
+  const trigger=_oneHandState?.card?.querySelector('.flow-ex-menu');
+  if(trigger)trigger.click();else tools.click();
+ };
  const dots=document.createElement('div');dots.id='vSetDots';heading.after(dots);
  const effort=document.createElement('div');effort.id='vEffort';$('oneHandFields').after(effort);
  const list=document.querySelector('#modalWorkoutToolsUI .ui-tools-list');
@@ -359,10 +428,15 @@ window.undo15=(message,undo)=>{
   const close=()=>fecharModal('modalExerciseActionsFlow');
   const options=document.createElement('div');options.className='v-menu';
   options.append(make('Adicionar exercício',()=>{close();abrirAddExSessao()}),
-   make('Ordem dos exercícios',()=>{close();if(!body.classList.contains('workout-overview'))toggleVisaoGeralTreino()}),
-   make('Carga e aparelho',()=>{close();card.querySelector('.flow-load-choice')?.click()}),
+   make('Ordem dos exercícios',()=>{close();window.order16()}),
+   make('Aparelho',()=>{close();window.machine16(card)}),
+   make('Anilhas ou placas',()=>{close();card.querySelector('.flow-load-choice')?.click()}),
    make('Regulagens e notas',()=>{close();abrirPerfilExercicio(card.dataset.ex)}),
    make('Tipo de série e correções',()=>{close();body.classList.add('v-detail');focarExercicioCard(card,true)}));
+  options.append(make('Finalizar treino',()=>{close();abrirEncerramentoTreino()}),
+   make('Pausa e outras opções',()=>{close();tools.click()}),
+   make('Cancelar treino',()=>{close();abrirCancelamentoTreinoUX()}));
+  if(window.focus16){window.focus16.textContent=bar.classList.contains('focus152')?'Mostrar comparações':'Ocultar comparações';options.append(window.focus16)}
   menu.append(options);
  };
  document.addEventListener('click',e=>{

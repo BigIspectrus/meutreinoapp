@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="15.5.0">
-  <meta name="treinoapp-build" content="2026.12.18.8">
+  <meta name="treinoapp-version" content="16.0.0">
+  <meta name="treinoapp-build" content="2026.12.18.9">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1041,9 +1041,9 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><b>Início</b> · Toque em + para registrar algo. Use Meu dia para consultar ou corrigir lançamentos.</p>
-<p><b>Evolução</b> · Histórico e relatórios ficam juntos. Em Ferramentas você encontra metas de carga, aquecimento e 1RM.</p>
-<p><b>Mais</b> · Personalização e diagnóstico têm seções próprias. A busca também encontra estes ajustes.</p></div>
+      <p><b>Início</b> · Registre água e refeições no resumo diário.</p>
+<p><b>Treino</b> · Toque na ficha para começar ou em ⋯ para editar. Durante o treino, use ⋯ para ajustar a sessão.</p>
+<p><b>Evolução</b> · Escolha o período e toque em Exportar para compartilhar o relatório.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2309,14 +2309,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '15.5.0';
-const APP_BUILD = '2026.12.18.8';
+const APP_VERSION = '16.0.0';
+const APP_BUILD = '2026.12.18.9';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v15.5.0-202612188';
+const APP_CACHE_VERSION = 'treinoapp-v16.0.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2829,7 +2829,11 @@ function renderizarTreinoSelector() {
     btn.dataset.search=normalizarBuscaUI([t.nome,...groups,...exs].join(' '));
     btn.innerHTML = `<span class="tc-icon" aria-hidden="true">${esc(t.icone||'💪')}</span><span class="tc-copy"><span class="tc-name">${esc(t.nome)}</span><span class="tc-meta">${exs.length} exercícios · ${total} séries · ${esc(groups.join(' / '))}</span><span class="tc-last">${draft?'Sessão em andamento · continuar':last?'Última sessão: '+last.data.split('-').reverse().join('/'):'Pronto para sua primeira sessão'}</span></span><span class="tc-chevron" aria-hidden="true">›</span>`;
     btn.onclick = () => selecionarTreino(t, btn);
-    sel.appendChild(btn);
+    const row=document.createElement('div');row.className='routine16';
+    const options=document.createElement('button');options.className='btn btn-ghost';options.textContent='⋯';
+    options.setAttribute('aria-label','Opções de '+t.nome);
+    options.onclick=()=>window.routineMenu16(t);
+    row.append(btn,options);sel.appendChild(row);
   });
   document.getElementById('treinoBusca').hidden=treinos.length<3;
   filtrarTreinosUI();
@@ -4785,9 +4789,9 @@ function renderizarDashboard() {
     suggested?exCount+' exercícios · '+esc([...new Set((suggested.exercicios||[]).map(grupoDoExercicio))].join(' / ')):'Escolha um modelo ou comece um treino em branco.';
   const heading=continuing?'Seu treino está te esperando':planned?'Planejado para hoje':'Vamos treinar?';
   const action=continuing?'Continuar treino':'Começar treino';
-  hero.innerHTML=`<div class="home-greeting"><div><h1>${saudacao}${p.nome?', '+esc(p.nome.split(' ')[0]):''}.</h1><p>${esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</p></div><div class="home-avatar" aria-hidden="true">${esc(p.avatar||'💪')}</div></div>
+  hero.innerHTML=`<div class="home-greeting"><div><p>${esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</p></div></div>
     <section class="home-workout"><div class="eyebrow">${heading}</div><h2>${esc(suggested?.nome||'Seu próximo treino')}</h2><p>${workoutSubtitle}</p><button class="btn btn-primary" onclick="iniciarSugestaoDashboardUI()">${suggested?action:'Escolher treino'}${iconeUI('arrow')}</button>${suggested&&!continuing?'<button class="home-choice" onclick="irParaAba(\'treinar\')">Escolher outro treino</button>':''}</section>
-    <div class="home-week" aria-label="Resumo da semana"><div><strong>${semDias}</strong><span>treinos na semana</span></div><div><strong>${(semVol/1000).toFixed(1)} t</strong><span>volume na semana</span></div><div><strong>${streak}</strong><span>dias seguidos</span></div></div>
+    <div class="home-week" aria-label="Resumo da semana"><div><strong>${semDias}</strong><span>treinos na semana</span></div><div><strong>${(semVol/1000).toFixed(1)} t</strong><span>volume na semana</span></div></div>
     <div class="home-section-label">Atalhos do dia</div><div class="home-shortcuts"><button class="home-shortcut" onclick="irParaAba('nutricao');abrirRegistroNutricao(refeicaoSugeridaNutricao())">${iconeUI('plus')}<span><strong>Registrar alimento</strong><small>Direto para sua refeição</small></span></button><button class="home-shortcut" onclick="abrirTelaPeso()">${iconeUI('trend')}<span><strong>Peso corporal</strong><small>Registrar e acompanhar</small></span></button><button class="home-shortcut" onclick="abrirCardioPassos()">${iconeUI('activity')}<span><strong>Cardio e passos</strong><small>Ver por modalidade</small></span></button><button class="home-shortcut" onclick="irParaAba('progresso');ativarSubTab('recovery')">${iconeUI('heart')}<span><strong>Recuperação</strong><small>Dados após sincronizar</small></span></button></div>`;
   // Uma única ação principal evita duplicar o treino planejado e o sugerido.
   document.getElementById('dashPlannedWorkout').hidden=true;
@@ -6721,7 +6725,7 @@ function inicializarInterfaceMovelUI(){
   // O descanso participa do fluxo da tela; não cobre o botão de concluir série.
   document.getElementById('workoutFocusNav').after(document.getElementById('restInline'));
   // A rotina é a primeira informação da tela. O timer avulso fica em segundo plano.
-  const picker=document.querySelector('.workout-picker'),timer=document.getElementById('timerCardMobile');picker.after(timer);
+  const picker=document.querySelector('.workout-picker'),timer=document.getElementById('timerCardMobile');if(!timer.closest("#maisOpcoesContent"))picker.after(timer);
   document.getElementById('nutritionMeals').after(document.querySelector('.nutrition-more-tools'));
   document.querySelectorAll('label').forEach((label,i)=>{const field=label.nextElementSibling;if(!label.htmlFor&&field?.matches('input,select,textarea')){if(!field.id)field.id='ui-field-'+i;label.htmlFor=field.id;}});
   const returns=new Map();

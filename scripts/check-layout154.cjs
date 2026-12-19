@@ -26,7 +26,7 @@ await p.evaluate(()=>timeline153());await inspect('day');
 await p.evaluate(()=>{irParaAba('treinar');selecionarTreino({id:'test',nome:'Costas',exercicios:['Remada Curvada','Barra Fixa','T-Bar / Remada Pronada','Meio Terra','Remada Baixa','Puxada Alta'],series:3},null)});
 await p.waitForTimeout(650);
 for(const [title,key] of [['Aparelho','machine'],['Ordem','order']]){
- await p.locator('#oneHandWorkout .controls152').getByText(title).click();await inspect(key)
+ await p.click('#vSetNav button:last-child');await p.locator('#flowExerciseMain').getByText(title==='Ordem'?'Ordem dos exercícios':title,{exact:true}).click();await inspect(key)
 }
 await p.evaluate(()=>{document.body.classList.add('v-detail','workout-overview');document.querySelector('.ex-card-header').scrollIntoView({block:'center'})});
 await inspect('workout');

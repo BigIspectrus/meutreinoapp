@@ -59,7 +59,7 @@ await p.click('#oneHandMainAction');
 await p.waitForTimeout(850);
 assert.match(await p.innerText('#oneHandWorkout'),/2 de 3/);
 assert.equal(await p.evaluate(()=>document.body.scrollWidth),360);
-await p.locator('#oneHandWorkout .controls152').getByText('Aparelho').click();
+await p.click('#vSetNav button:last-child');await p.locator('#flowExerciseMain').getByText('Aparelho',{exact:true}).click();
 await p.fill('.panel152 textarea','Banco 3');
 await p.locator('.panel152').getByText('Salvar ajustes').click();
 await p.locator('#oneHandWorkout .controls152').getByText('Última série').click();

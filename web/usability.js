@@ -20,13 +20,16 @@ function tratarVoltarApp(source='button'){
   if(window._uxCancelling)return true;
   const focused=document.activeElement,keyboard=window.visualViewport&&window.innerHeight-window.visualViewport.height>140;
   if(keyboard&&focused?.matches('input,textarea,select')){focused.blur();fecharQuickInput();return true;}
+  const routine=document.querySelector('dialog.routineMenu16[open]');
+  if(routine){routine.close();return true;}
   const modal=uxTopModal();if(modal){solicitarFecharJanelaUX(modal.id);return true;}
   if(document.getElementById('quickInputBar')?.classList.contains('visible')){fecharQuickInput();focused?.blur();return true;}
   if(document.body.classList.contains('workout-overview')){document.body.classList.remove('workout-overview');document.getElementById('workoutFocusLabel')?.setAttribute('aria-expanded','false');return true;}
   if(document.body.classList.contains('ux-date-open')){document.body.classList.remove('ux-date-open');focused?.blur();return true;}
   if(_uxInlineEntry){if(!uxQuantidadeAlterada()||confirm('Descartar a edição de quantidade ainda não salva e voltar?'))fecharQuantidadeInlineUX();return true;}
-  if(_currentTab==='treinar'&&treinoAtivoTemplate){voltarDoTreinoUX();return true;}
   if(window.back15?.())return true;
+  if(_currentTab==='treinar'&&treinoAtivoTemplate){voltarDoTreinoUX();return true;}
+
   const previous=_uxTabStack.pop();
   if(previous){_uxNavigatingBack=true;try{if(previous.tab===_currentTab&&previous.sub)ativarSubTab(previous.sub);else{if(previous.sub)_currentSubTab=previous.sub;irParaAba(previous.tab);}requestAnimationFrame(()=>window.scrollTo({top:previous.scroll,behavior:'instant'}));}finally{_uxNavigatingBack=false;}return true;}
   if(_currentTab!=='dashboard'){_uxNavigatingBack=true;try{irParaAba('dashboard');}finally{_uxNavigatingBack=false;}return true;}
@@ -79,7 +82,7 @@ function feedbackLocalUX(text,host=document.getElementById('workoutFeedbackUX'))
 function agendarContextoUX(){if(_uxUpdateFrame)return;_uxUpdateFrame=requestAnimationFrame(()=>{_uxUpdateFrame=0;atualizarContextoUX();});}
 function atualizarContextoUX(){
   const bar=document.getElementById('oneHandWorkout');document.body.classList.toggle('ux-dock-visible',!!bar&&!bar.hidden&&bar.getClientRects().length>0);
-  const back=document.getElementById('appBackUX');if(back)back.hidden=_currentTab==='dashboard'||document.body.classList.contains('workout-mode');
+  const back=document.getElementById('appBackUX');if(back)back.hidden=['dashboard','treinar','nutricao','config'].includes(_currentTab)||(_currentTab==='progresso'&&document.getElementById('sub-central')?.offsetWidth>0)||document.body.classList.contains('workout-mode');
   const status=document.getElementById('workoutContextUX');if(status){status.hidden=!treinoAtivoTemplate;if(treinoAtivoTemplate){
     const date=document.getElementById('dataTreinoAtivo').value,label=(!date?'Data não definida':date===hoje()?'Hoje':date.split('-').reverse().join('/'))+' · '+(window._treinoPaused?'Pausado':'Em andamento')+' · rascunho automático';
     let titleState=document.getElementById('workoutTitleStateUX');if(!titleState){titleState=document.createElement('small');titleState.id='workoutTitleStateUX';document.getElementById('treinoAtivoNome').appendChild(titleState);}const titleLabel=label.replace(' · rascunho automático','');if(titleState.textContent!==titleLabel)titleState.textContent=titleLabel;
@@ -109,9 +112,10 @@ function abrirQuantidadeInlineUX(id,button){
   if(_uxInlineEntry?.id!==id&&uxQuantidadeAlterada()&&!confirm('Descartar a edição de quantidade ainda não salva para editar outro alimento?'))return;
   if(_uxInlineEntry?.id===id){fecharQuantidadeInlineUX();return;}fecharQuantidadeInlineUX();const entry=getRegistrosNutricao().find(e=>e.id===id);if(!entry)return;
   const serving=normalizarPorcaoRegistradaNutricao(entry.serving,entry.grams),reference=serving&&serving.unit!=='grams'?serving:null;
-  _uxInlineEntry={id,snapshot:uxAssinaturaRegistro(entry),entry,reference};const panel=document.createElement('div');panel.className='ux-inline-food-editor';
+  _uxInlineEntry={id,snapshot:uxAssinaturaRegistro(entry),entry,reference};const panel=document.createElement('dialog');panel.className='ux-inline-food-editor';
   panel.innerHTML='<strong>'+esc(entry.name)+'</strong><div class="ux-inline-food-fields"><label>Quantidade<input type="number" inputmode="decimal" min="0.0001" step="any" id="uxInlineAmount" value="'+(reference?reference.amount:entry.grams)+'"></label><label>Unidade<select id="uxInlineUnit" onchange="trocarUnidadeInlineUX(this)"><option value="grams">Gramas (g)</option>'+(reference?'<option value="saved" selected>'+esc(reference.name)+'</option>':'')+'</select></label></div><p class="nutrition-note" id="uxInlineFoodPreview" role="status"></p><div class="ux-inline-actions"><button type="button" class="btn btn-ghost" onclick="fecharQuantidadeInlineUX()">Cancelar edição</button><button type="button" class="btn btn-primary" onclick="salvarQuantidadeInlineUX()">Salvar quantidade</button></div>';
-  const row=button.closest('.nutrition-entry');row.after(panel);panel.querySelector('input').addEventListener('input',atualizarQuantidadeInlineUX);panel.querySelector('input').dataset.unit=reference?'saved':'grams';atualizarQuantidadeInlineUX();panel.querySelector('input').focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
+  panel.oncancel=e=>{e.preventDefault();if(!uxQuantidadeAlterada()||confirm('Descartar alteração?'))fecharQuantidadeInlineUX()};
+  document.body.append(panel);panel.showModal();panel.querySelector('input').addEventListener('input',atualizarQuantidadeInlineUX);panel.querySelector('input').dataset.unit=reference?'saved':'grams';atualizarQuantidadeInlineUX();panel.querySelector('input').focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
 }
 function trocarUnidadeInlineUX(select){const state=_uxInlineEntry,input=document.getElementById('uxInlineAmount');if(!state||!input)return;const factor=state.reference?.gramsPerUnit||1,grams=Number(input.value)*(input.dataset.unit==='saved'?factor:1);input.value=arredondarNutricao(select.value==='saved'?grams/factor:grams);input.dataset.unit=select.value;atualizarQuantidadeInlineUX();}
 function dadosQuantidadeInlineUX(){const state=_uxInlineEntry,amount=Number(document.getElementById('uxInlineAmount')?.value),saved=document.getElementById('uxInlineUnit')?.value==='saved',grams=amount*(saved?state?.reference?.gramsPerUnit||0:1);return state&&Number.isFinite(amount)&&amount>0&&Number.isFinite(grams)&&arredondarNutricao(grams)>0?{amount,grams,saved}:null;}

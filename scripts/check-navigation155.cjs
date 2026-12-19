@@ -28,9 +28,9 @@ for(const id of ['dashboard','treinar','nutricao','progresso','config']){
   assert((await p.innerText('#mealPicker15')).includes('código de barras'));
   await p.evaluate(()=>fecharModal('mealPicker15'));
   for(const k of [1,2,3,0]){
-   await p.locator('#aba-nutricao>.v-tabs button').nth(k).click();
+   if(k===3)await p.getByText('Análises de alimentação',{exact:true}).click();else await p.locator('#aba-nutricao>.v-tabs button').nth(k).click();
    assert.equal(await p.locator('.nutrition-primary-actions').isVisible(),k===0);
-   assert.equal(await p.locator('.week151').isVisible(),k===0);
+   assert(!await p.locator('.week151').isVisible());if(!k){await p.click('.weekToggle16');assert(await p.locator('.week151').isVisible())}
   }
  }
  if(id==='config'){

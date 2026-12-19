@@ -72,8 +72,7 @@
       if(write(current)){render();atualizarWidgetNativo()}
     });
   }
-  function record(undo){
-    const date=_nutritionDate;
+  function record(undo,date=_nutritionDate){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>hoje())return;
     const state=read(),entries=entriesFor(state,date);
     const last=entries.at(-1);
@@ -84,9 +83,10 @@
     if(write(state)){
       render();
       if(date===hoje())atualizarWidgetNativo();
+      if(_currentTab==="dashboard")renderizarDashboard();
       if(undo)offerWaterUndo(date,entries.length,last,entries);
       else window.undo15?.('Água registrada',()=>{
-        if(date===_nutritionDate&&String(entriesFor(read(),date))===String(entries))record(true);
+        if(String(entriesFor(read(),date))===String(entries))record(true,date);
         else toast('Confira os registros da data original.','info');
       });
     }
@@ -159,7 +159,7 @@
   window.addEventListener('focus',syncWater);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncWater();});
   document.addEventListener('DOMContentLoaded',syncWater);
-  window.TreinoHydration={summary,render,syncWater};
+  window.TreinoHydration={summary,render,syncWater,addToday:()=>record(false,hoje())};
   window.abrirAguaWidget=function(){
     abrirDiaAlimentacaoWidget();
     const card=byId('hydrationCard');

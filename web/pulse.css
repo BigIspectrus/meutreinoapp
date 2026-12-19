@@ -533,3 +533,49 @@ body #exerciciosAtivos .ex-header-actions>.session-origin-badge{order:0}
 #aba-nutricao .week151{margin-bottom:4px}
 #aba-nutricao #nutritionDayContext{margin-block:4px 10px}
 #aba-nutricao .nutrition-primary-actions .meal-text-shortcut{grid-column:auto!important}
+
+/* v16 — rotinas e resumo diário */
+.summary16,.indicators16,.categories16 section{background:var(--surface);border-radius:20px;padding:14px;margin-bottom:12px}
+.metrics16,.indicators16{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metric16,.export16,.weekToggle16{border:0;background:transparent;color:var(--text);font:inherit;font-size:.84rem;min-height:44px}
+.metric16{display:grid;width:100%;text-align:left;padding:8px 0;gap:5px;grid-template-columns:1fr auto}
+.metric16 span{opacity:.8}
+.metrics16 .metric16{grid-template-columns:100%;font-size:clamp(.73rem,3.35vw,.86rem)}
+.metric16 progress{grid-column:1/-1;width:100%;height:7px;border:0;border-radius:8px;overflow:hidden}
+.metric16 progress::-webkit-progress-bar{background:#829abe30}
+.metric16 progress::-webkit-progress-value{background:var(--bar,var(--primary));border-radius:8px}
+.quick16{margin:10px 0 0}
+.indicators16{padding:10px 6px;gap:0}
+.indicators16 .v-tile,.categories16 .v-tile{min-height:52px;width:100%;background:transparent;border:none;box-shadow:none;padding:5px;min-width:0}
+.indicators16 .v-tile :is(span,strong){justify-content:center;text-align:center;font-size:.81rem}
+.indicators16 .v-tile svg{display:none}
+.categories16 .v-tile,.head16{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.categories16 .v-tile strong{font-size:.94rem;text-align:right}
+.categories16 section{padding:8px 14px}
+.categories16 h3{margin:4px 0;color:var(--primary)}
+.export16,.weekToggle16{color:var(--primary);font-weight:650}
+.routine16{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:6px}
+.routine16:has(.treino-card-btn[hidden]),.routine16 .tc-icon,.v-tabs button[hidden],#aba-nutricao .nutrition-primary-actions .meal-text-shortcut,#aba-nutricao .week151:not(.expanded16),#aba-nutricao:not([data-page="0"]) .weekToggle16,body #oneHandWorkout .controls152:has(button:last-child[hidden]),body #oneHandWorkout .segments153,body #oneHandWorkout .ex-route{display:none!important}
+.routine16>.btn{min-height:46px;padding:0;font-size:1.3rem}
+body #aba-nutricao>.v-tabs,body #aba-treinar>.v-tabs{display:flex;flex-wrap:wrap}
+body #aba-nutricao>.v-tabs button,body #aba-treinar>.v-tabs button{flex:1 0 auto;font-size:.84rem;padding-inline:6px}
+body #aba-nutricao .nutrition-primary-actions:not(.v-off){grid-template-columns:1fr!important}
+dialog.ux-inline-food-editor,dialog.routineMenu16{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;max-height:90dvh;overflow:auto;box-sizing:border-box;border:none;border-radius:24px 24px 0 0;background:var(--surface);color:var(--text);padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+dialog.routineMenu16[open]{display:grid;gap:10px}
+dialog.routineMenu16 button:nth-of-type(3){color:#ea716f}
+dialog.ux-inline-food-editor::backdrop,dialog.routineMenu16::backdrop{background:#030817a6}
+
+body #sub-central .categories16 .v-tile{flex-direction:row;justify-content:space-between;align-items:center}
+body #sub-central .categories16 .v-tile span{flex:1;text-align:left}
+body #sub-central .categories16 .v-tile strong{max-width:49%;font-size:.88rem}
+.indicators16 .v-tile{align-items:center}
+.indicators16{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}
+
+body #oneHandWorkout .controls152:has(button:last-child:not([hidden])){grid-template-columns:1fr}
+
+#nutritionDayStatus .nutrition-day-status{padding:5px 0;border:none;background:transparent;margin:0 0 8px}
+#nutritionDayStatus .nutrition-day-status:has(button:disabled){display:none}
+#nutritionDayStatus .nutrition-day-status>div>span{display:none}
+#aba-nutricao[data-page="0"] #nutritionDayContext:not(:has(button)){display:none}
+#aba-nutricao .weekToggle16{display:block;margin-inline:auto}
+body.workout-mode #aba-treinar>.v-tabs{display:none!important}

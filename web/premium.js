@@ -28,9 +28,9 @@ function reorder(items,label,commit){
 const bar=$('oneHandWorkout'),action=$('oneHandMainAction'),info=make('small','','compare152'),mini=btn('',()=>irParaAba('treinar'));
 mini.id='mini152';mini.hidden=true;document.body.append(mini);
 const focus=()=>{const on=get('focus',false);bar.classList.toggle('focus152',on);toggle.textContent=on?'Ver tudo':'Foco'};
-const toggle=btn('',()=>{put('focus',!get('focus',false));focus()});focus();
+const toggle=btn('',()=>{put('focus',!get('focus',false));focus()});focus();window.focus16=toggle;
 const controls=make('div','','controls152');
-controls.append(toggle,btn('Ordem',()=>{
+window.order16=()=>{
  const cards=getExerciseCards(),parent=cards[0]?.parentElement;
  if(!parent||cards.some(c=>c.parentElement!==parent))return;
  open('Ordem do treino',reorder([...cards],c=>make('span',c.dataset.ex),ordered=>{
@@ -39,7 +39,7 @@ controls.append(toggle,btn('Ordem',()=>{
  ordered.forEach((c,i)=>slots[i].replaceWith(c));cards.splice(0,cards.length,...ordered);
  salvarRascunho();agendarTreinoUmaMao()
  }))
-}));
+};
 bar.append(controls);$('oneHandFields').after(info);
 let lastToken,prior,started,session,completed;
 setInterval(()=>{
@@ -281,10 +281,10 @@ function organize(grid){
  const row=make('div','','organize155');
  edit.textContent='Organizar cartões';
  row.append(edit);
- grid.after(row)
+ document.querySelector('#appearance155 .organize155')?.remove();$('appearance155').append(row)
 }
 if(today){
- const watch=new MutationObserver(()=>{const grid=today.querySelector('.v-grid');if(grid&&!grid.dataset.ready){grid.dataset.ready='1';organize(grid)}});
+ const watch=new MutationObserver(()=>{const grid=today.querySelector('.indicators16');if(grid&&!grid.dataset.ready){grid.dataset.ready='1';organize(grid)}});
  watch.observe(today,{childList:true});
 }
 
@@ -296,9 +296,9 @@ if(today){
   return override==null?fallback:override
  };
  const textField=(value,type='text')=>{const el=make('input');el.type=type;el.value=value??'';return el};
- function setup(){
-  const s=_oneHandState;if(!s?.card)return;
-  const name=s.card.dataset.ex,field=make('textarea');
+ function setup(card=_oneHandState?.card){
+  if(!card?.isConnected)return;
+  const name=card.dataset.ex,field=make('textarea');
   field.value=get('machine:'+name,'');field.maxLength=400;field.placeholder='Banco, polia, pegada…';
   const times=readRest(),group=make('details');group.append(make('summary','Intervalos por tipo de série'));
   const inputs=Object.keys(SET_TYPES).map(k=>{
@@ -314,7 +314,7 @@ if(today){
    put('rests',values);put('machine:'+name,field.value.trim());dialog.close();haptic(18)
   }))
  }
- const machine=btn('Aparelho',setup);controls.append(machine);
+ window.machine16=setup;
  const progress=make('div','','segments153'),clock=make('small','','clock153'),note=make('small','','note153');
  $('oneHandSetNumber').after(clock,progress);$('oneHandExercise').after(note);
  let signature='';

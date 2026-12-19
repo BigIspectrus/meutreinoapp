@@ -385,7 +385,7 @@ function launch(mode='view'){
  dialog.onclose=()=>{document.body.style.overflow=overflow;dialog.remove();active=null};
  dialog.showModal();
  const now=hoje(),options=Object.fromEntries(Object.keys(fields).map(k=>[k,!['name','notes'].includes(k)]));
- let start=dataOffsetNutricao(now,-29),end=now,read;
+ let start=dataOffsetNutricao(now,1-(window.statsDays16||30)),end=now,read;
  const el=(tag,t)=>{const n=document.createElement(tag);n.textContent=t||'';return n};
  function show(){
   root.replaceChildren();dialog.scrollTop=0;
