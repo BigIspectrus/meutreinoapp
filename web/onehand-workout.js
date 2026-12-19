@@ -14,6 +14,10 @@ function estadoTreinoUmaMao(){
   if(row&&!row.dataset.oneHandToken)row.dataset.oneHandToken=gerarId('hand');return {sessionId:window._treinoSessionId,card,row,other,action,rest,token:row?.dataset.oneHandToken||'end'};
 }
 function agendarTreinoUmaMao(){if(_oneHandFrame||(!treinoAtivoTemplate&&!_oneHandState&&!document.body.classList.contains('one-hand-workout')))return;_oneHandFrame=requestAnimationFrame(()=>{_oneHandFrame=0;renderizarTreinoUmaMao();});}
+function setSessionLabel(id,text){
+ const node=document.getElementById(id);
+ if(node.textContent!==text)node.textContent=text;
+}
 function renderizarTreinoUmaMao(){
   const bar=document.getElementById('oneHandWorkout');if(!bar)return;
   const waitingForExercise=treinoAtivoTemplate?.isBlank&&!getExerciseCards().length;
@@ -28,9 +32,9 @@ function renderizarTreinoUmaMao(){
   const labels={resume:'Retomar treino',complete:'Concluir série '+serie,start:'Iniciar série '+serie,next:'Ir para '+(state.other?.dataset.ex||'o próximo exercício'),finish:'Finalizar treino'};
   const phase={resume:'Treino pausado',complete:'Em andamento',start:resting?'Próxima série · em descanso':'Pronta para iniciar',next:'Escolha ou avance para outro exercício',finish:'Revise a sessão antes de finalizar'};
   const heading=row?tituloSerieSessao(row):action==='resume'?'Treino pausado':action==='next'?'Exercício concluído':'Fim das séries';
-  document.getElementById('oneHandSetNumber').textContent=heading;
-  document.getElementById('oneHandExercise').textContent=ex;
-  document.getElementById('oneHandStateLabel').textContent=phase[action];
+  setSessionLabel('oneHandSetNumber',heading);
+  setSessionLabel('oneHandExercise',ex);
+  setSessionLabel('oneHandStateLabel',phase[action]);
   bar.dataset.phase=action==='start'&&resting?'rest':action;
   const receipt=document.getElementById('oneHandReceipt'),receiptText=document.getElementById('oneHandReceiptText');
   const previous=_ultimaSerieConcluida?.isConnected&&_ultimaSerieConcluida.querySelector('.serie-check.checked')?_ultimaSerieConcluida:null;
@@ -40,11 +44,11 @@ function renderizarTreinoUmaMao(){
   if(receiptText.textContent!==confirmation)receiptText.textContent=confirmation;
   const main=document.getElementById('oneHandMainAction');
   if(main.dataset.action!==action||main.dataset.token!==state.token||main.dataset.sessionId!==String(state.sessionId||''))document.getElementById('oneHandSetError').textContent='';
-  main.textContent=labels[action];main.dataset.action=action;main.dataset.token=state.token;main.dataset.sessionId=state.sessionId||'';
-  for(const [id,selector] of [['oneHandWeight','.ativo-carga'],['oneHandReps','.ativo-reps']]){const field=document.getElementById(id),original=state.row?.querySelector(selector);if(document.activeElement===field&&(field.dataset.token!==state.token||field.dataset.sessionId!==String(state.sessionId||'')||window._treinoPaused))field.blur();field.disabled=!original||!!window._treinoPaused;field.dataset.token=state.token;field.dataset.sessionId=state.sessionId||'';if(document.activeElement!==field)field.value=original?.value||'';field.setAttribute('aria-label',(id==='oneHandWeight'?EXERCISE_LOAD_MODES[capturarTipoCargaSerie(state.row).mode].field:'Repetições')+' · '+ex+' · série '+(serie||'—'));}
-  document.getElementById('oneHandWeightLabel').textContent=EXERCISE_LOAD_MODES[capturarTipoCargaSerie(state.row).mode].field;
+  setSessionLabel('oneHandMainAction',resting&&action==='start'?'Iniciar agora':labels[action]);main.dataset.action=action;main.dataset.token=state.token;main.dataset.sessionId=state.sessionId||'';
+  for(const [id,selector] of [['oneHandWeight','.ativo-carga'],['oneHandReps','.ativo-reps']]){const field=document.getElementById(id),original=state.row?.querySelector(selector);if(document.activeElement===field&&(field.dataset.token!==state.token||field.dataset.sessionId!==String(state.sessionId||'')||window._treinoPaused))field.blur();field.disabled=!original||!!window._treinoPaused;field.dataset.token=state.token;field.dataset.sessionId=state.sessionId||'';if(document.activeElement!==field&&field.value!==(original?.value||''))field.value=original?.value||'';field.setAttribute('aria-label',(id==='oneHandWeight'?EXERCISE_LOAD_MODES[capturarTipoCargaSerie(state.row).mode].field:'Repetições')+' · '+ex+' · série '+(serie||'—'));}
+  setSessionLabel('oneHandWeightLabel',EXERCISE_LOAD_MODES[capturarTipoCargaSerie(state.row).mode].field);
   const loadField=document.getElementById('oneHandWeight'),plateMode=capturarTipoCargaSerie(state.row).mode==='plates';loadField.step=plateMode?'1':'any';loadField.inputMode=plateMode?'numeric':'decimal';loadField.placeholder=plateMode?'placas':'kg';
-  const rest=document.getElementById('oneHandRestControls');rest.hidden=!resting;document.getElementById('oneHandRestTime').textContent=Math.floor(state.rest/60)+':'+String(state.rest%60).padStart(2,'0');rest.querySelectorAll('button').forEach(b=>b.disabled=!!window._treinoPaused);
+  const rest=document.getElementById('oneHandRestControls');rest.hidden=!resting;setSessionLabel('oneHandRestTime',Math.floor(state.rest/60)+':'+String(state.rest%60).padStart(2,'0'));rest.querySelectorAll('button').forEach(b=>b.disabled=!!window._treinoPaused);
   document.getElementById('oneHandFields').hidden=!row||resting||action==='resume';
   window.syncPanel15?.(state);
   window.Experience?.session(state);

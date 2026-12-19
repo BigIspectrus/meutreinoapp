@@ -161,8 +161,10 @@ const groups={perfil:'Meu perfil e tema',treinos:'Controles de treino',health:'H
 const settingsNav=el('section','v-settings');
 q(':scope>.section-heading',more)?.classList.add('v-off');
 q('.settings-hub',more).after(settingsNav);
+let settingsPosition=0;
 const oldCategory=abrirCategoriaConfig;
 abrirCategoriaConfig=function(group){
+ if(!settingsNav.hidden)settingsPosition=scrollY;
  if(group==='alerts'){
   all('[data-settings-group]',more).forEach(n=>n.classList.toggle('settings-active',n===preferences));
  }else oldCategory(group);
@@ -173,7 +175,10 @@ function showSettings(){
  settingsNav.hidden=false;settingsBack.hidden=true;
  $('runtimeStorageNote').classList.add('v-off');all('[data-settings-group]',more).forEach(n=>n.classList.remove('settings-active'));
 }
-const settingsBack=button('‹  Todos os ajustes',()=>{showSettings();scrollTo(0,0)},'v-return');more.prepend(settingsBack);
+function returnToSettings(){
+ showSettings();requestAnimationFrame(()=>{if(_currentTab==='config'&&!settingsNav.hidden)scrollTo({top:settingsPosition,behavior:'instant'})});
+}
+const settingsBack=button('‹  Todos os ajustes',returnToSettings,'v-return');more.prepend(settingsBack);
 for(const [key,name] of Object.entries(groups))settingsNav.append(button(name,()=>abrirCategoriaConfig(key)));
 for(const [name,node] of [['Widgets da tela inicial',$('nativeWidgetsCard')],['Computador na rede local',settingsCards.find(n=>n.textContent.includes('Computador na rede'))]]){
  if(node&&(!name.startsWith('Widgets')||isNativeAndroid()))settingsNav.append(button(name,()=>{abrirCategoriaConfig(node.dataset.settingsGroup);node.scrollIntoView()}));
@@ -333,10 +338,14 @@ renderizarDashboard=function(){home.apply(this,arguments);if(_currentTab==='dash
 function bodyReset15(){document.body.classList.remove('v-detail')}
 const navigate=irParaAba;
 irParaAba=function(id){
- if(id==='nutricao')foodPage(0);
+ if(id==='nutricao')foodPage(_uxNavigatingBack?Number(nutrition.dataset.page)||0:0);
  if(id!==_currentTab)$('undo15')?.remove();
- if(id==='treinar'&&!treinoAtivoTemplate)trainPage(0);
+ if(id==='treinar'&&!treinoAtivoTemplate&&!_uxNavigatingBack)trainPage(0);
+ const changed=id!==_currentTab;
  const result=navigate.apply(this,arguments);
+ if(changed&&id===_currentTab&&!document.body.classList.contains('quiet-motion')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  $('aba-'+id)?.animate([{opacity:.82},{opacity:1}],{duration:130,easing:'ease-out'});
+ }
  if(id==='treinar'&&!treinoAtivoTemplate)bodyReset15();
  if(id==='config')showSettings();
  if(id==='treinar'&&treinoAtivoTemplate)agendarTreinoUmaMao();
@@ -345,7 +354,7 @@ irParaAba=function(id){
 q('[data-tab="historico"]').addEventListener('click',e=>{e.stopImmediatePropagation();overview('central')},true);
 window.back15=()=>{
  if(_currentTab==='treinar'&&document.body.classList.contains('v-detail')){$('vReturnSet').click();return true}
- if(_currentTab==='config'&&settingsNav.hidden){showSettings();return true}
+ if(_currentTab==='config'&&settingsNav.hidden){returnToSettings();return true}
  if(_currentTab==='nutricao'&&nutrition.dataset.page!=='0'){foodPage(0);return true}
  if(_currentTab==='treinar'&&!treinoAtivoTemplate&&q('.v-tabs button',train)?.getAttribute('aria-pressed')==='false'){trainPage(0);return true}
  return false;
@@ -407,7 +416,7 @@ window.undo15=(message,undo)=>{
   if(label.textContent!==pos)label.textContent=pos;
   prev.disabled=idx<=0;next.disabled=idx>=cards.length-1;
   const resting=rest>0&&action==='start';
-  if(resting)$('oneHandMainAction').textContent='Iniciar agora';
+
   bar.classList.toggle('v-rest',resting);
   const rows=[...card?.querySelectorAll('.serie-row')||[]];
   const stages=rows.map(r=>r.dataset.skipped==='1'?'skip':r.querySelector('.serie-check.checked')?'done':r===row?'now':'wait');
@@ -418,8 +427,17 @@ window.undo15=(message,undo)=>{
   dots.replaceChildren();
   stages.forEach((status,i)=>{
    const dot=document.createElement('span');dot.dataset.status=status;
-   dot.textContent=status==='done'?'✓':status==='skip'?'–':String(i+1);dots.append(dot);
+   const n=String(i+1);
+   const description={done:'concluída',skip:'pulada',now:'atual',wait:'pendente'}[status];
+   dot.setAttribute('aria-label','Série '+n+', '+description);
+   if(status==='now')dot.setAttribute('aria-current','step');
+   dot.textContent=status==='done'?'✓ '+n:status==='skip'?'↷ '+n:n;dots.append(dot);
   });
+  const current=dots.querySelector('[aria-current]');
+  if(current&&stages.length>4&&dots.scrollWidth>dots.clientWidth){
+   const offset=current.getBoundingClientRect().left-dots.getBoundingClientRect().left;
+   if(offset<0||offset+current.offsetWidth>dots.clientWidth)dots.scrollLeft+=offset-(dots.clientWidth-current.offsetWidth)/2;
+  }
   effort.replaceChildren();effort.hidden=!row||resting||action==='resume'||mode==='none';
   if(!effort.hidden)for(const kind of ['rir','rpe'])if(mode==='both'||mode===kind)syncEffort(row,kind);
  };

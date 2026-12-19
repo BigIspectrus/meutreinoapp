@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="16.0.0">
-  <meta name="treinoapp-build" content="2026.12.18.9">
+  <meta name="treinoapp-version" content="16.1.0">
+  <meta name="treinoapp-build" content="2026.12.18.10">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1041,9 +1041,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><b>Início</b> · Registre água e refeições no resumo diário.</p>
-<p><b>Treino</b> · Toque na ficha para começar ou em ⋯ para editar. Durante o treino, use ⋯ para ajustar a sessão.</p>
-<p><b>Evolução</b> · Escolha o período e toque em Exportar para compartilhar o relatório.</p></div>
+      <p>Controles de treino mais legíveis, registros de alimentação compactos e navegação com retorno à posição anterior.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -1240,7 +1238,7 @@
     <button type="button" id="nutritionPickNext" class="btn btn-outline btn-sm" onclick="escolherOutroAlimentoMontagemNutricao()" hidden>+ Escolher outro alimento</button>
     <div id="nutritionMealSearch">
     <section class="meal-context-shortcuts" id="mealContextShortcuts" hidden></section>
-    <input type="search" id="nutritionFoodSearch" placeholder="Ex: arroz, feijão, frango..." aria-label="Buscar alimento" oninput="renderizarBuscaAlimentosNutricao()">
+    <input type="search" id="nutritionFoodSearch" autocomplete="off" enterkeyhint="search" placeholder="Ex: arroz, feijão, frango..." aria-label="Buscar alimento" oninput="renderizarBuscaAlimentosNutricao()">
     <div class="nutrition-filter-chips" id="nutritionFoodFilters"><button type="button" class="active" data-scope="recent" onclick="selecionarFiltroAlimentoNutricao('recent')">Recentes</button><button type="button" data-scope="favorites" onclick="selecionarFiltroAlimentoNutricao('favorites')">Favoritos</button><button type="button" data-scope="recipes" onclick="selecionarFiltroAlimentoNutricao('recipes')">Receitas</button><button type="button" data-scope="all" onclick="selecionarFiltroAlimentoNutricao('all')">Todos</button></div>
     <button type="button" class="btn btn-ghost btn-sm" style="width:auto" data-scope="common" onclick="selecionarFiltroAlimentoNutricao('common')">Alimentos comuns · offline</button>
     <p class="nutrition-note" id="nutritionFoodResultsNote" aria-live="polite"></p>
@@ -2107,7 +2105,7 @@
   </div>
 
   <div class="card" data-settings-group="perfil">
-    <div class="card-title">⚙️ Preferências</div>
+    <div class="card-title">Preferências</div>
     <div class="config-item">
       <div><div class="config-label">Tema</div><div class="config-sub">Sistema, escuro, claro ou AMOLED</div></div>
       <select id="selTemaConfig" style="width:auto;padding:6px 10px;font-size:.83em;" onchange="mudarTema(this.value)">
@@ -2309,14 +2307,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '16.0.0';
-const APP_BUILD = '2026.12.18.9';
+const APP_VERSION = '16.1.0';
+const APP_BUILD = '2026.12.18.10';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v16.0.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v16.1.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2827,7 +2825,7 @@ function renderizarTreinoSelector() {
     const total=exs.reduce((sum,ex)=>sum+(Number(t.seriesMap?.[ex])||Number(t.series)||0),0);
     const last=ultimoTreinoDoTemplate(t),draft=getRascunhoValido(t.id);
     btn.dataset.search=normalizarBuscaUI([t.nome,...groups,...exs].join(' '));
-    btn.innerHTML = `<span class="tc-icon" aria-hidden="true">${esc(t.icone||'💪')}</span><span class="tc-copy"><span class="tc-name">${esc(t.nome)}</span><span class="tc-meta">${exs.length} exercícios · ${total} séries · ${esc(groups.join(' / '))}</span><span class="tc-last">${draft?'Sessão em andamento · continuar':last?'Última sessão: '+last.data.split('-').reverse().join('/'):'Pronto para sua primeira sessão'}</span></span><span class="tc-chevron" aria-hidden="true">›</span>`;
+    btn.innerHTML = `<span class="tc-copy"><span class="tc-name">${esc(t.nome)}</span><span class="tc-meta">${exs.length} exercícios · ${total} séries · ${esc(groups.join(' / '))}</span><span class="tc-last">${draft?'Sessão em andamento · continuar':last?'Última sessão: '+last.data.split('-').reverse().join('/'):'Pronto para sua primeira sessão'}</span></span><span class="tc-chevron" aria-hidden="true">›</span>`;
     btn.onclick = () => selecionarTreino(t, btn);
     const row=document.createElement('div');row.className='routine16';
     const options=document.createElement('button');options.className='btn btn-ghost';options.textContent='⋯';

@@ -57,7 +57,10 @@ setInterval(()=>{
  prior=prev[all('.serie-row',s.card).indexOf(s.row)];
  }
  const weight=Number($('oneHandWeight').value),delta=prior?.carga>0&&weight>0?(weight/prior.carga-1)*100:null;
- const line=prior?'Anterior · '+prior.carga+' × '+(prior.reps??prior.repeticoes??'—')+(prior.rir!=null?' · RIR '+prior.rir:'')+(delta!=null?' · '+(delta>0?'+':'')+fmt(delta)+'%':''):'';
+ const reps=Number($('oneHandReps').value),previousReps=Number(prior?.reps??prior?.repeticoes);
+ const change=reps>0&&previousReps>0?reps-previousReps:0;
+ const line=prior?'Anterior · '+prior.carga+' × '+(prior.reps??prior.repeticoes??'—')+(prior.rir!=null?' · RIR '+prior.rir:'')+(delta?' · '+(delta>0?'+':'')+fmt(delta)+'%':'')+(change?' · '+(change>0?'+':'')+change+' reps':''):'';
+ info.classList.toggle('changed161',!!(change||delta));
  const count=done-completed,elapsed=(Date.now()-started)/60000;
  const mins=count>0?(elapsed+1.5)/(count+1)*(rows.length-done):null;
  const text=[line,mins>=1?'Faltam cerca de '+Math.round(mins)+' min':''].filter(Boolean).join(' · ');
@@ -501,8 +504,13 @@ if(today){
  let frame;
  if(titleNode)window.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(()=>{titleNode.classList.toggle('reduced153',scrollY>55);frame=null})},{passive:true});
  window.visualViewport?.addEventListener('resize',()=>{
+  const gap=Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop);
+  document.documentElement.style.setProperty('--ime161',(visualViewport.scale===1?gap:0)+'px');
   const field=document.activeElement;
-  if(field?.matches('textarea,input,select')&&field.closest('.modal,dialog')&&!field.readOnly)requestAnimationFrame(()=>{if(field===document.activeElement&&field.getBoundingClientRect().bottom>visualViewport.height-70)field.scrollIntoView({block:'center'})})
+  if(field?.matches('textarea,input,select')&&field.closest('.modal,dialog')&&!field.readOnly)requestAnimationFrame(()=>{if(field!==document.activeElement)return;
+   const rect=field.getBoundingClientRect(),sheet=field.closest('.meal-sheet-body')?.getBoundingClientRect();
+   const bottom=sheet?.bottom??(visualViewport.offsetTop+visualViewport.height-70);
+   if(rect.bottom>bottom-8||rect.top<(sheet?.top??visualViewport.offsetTop)+8)field.scrollIntoView({block:'center',behavior:'instant'})})
  });
  const protectedButtons=new WeakMap();
  document.addEventListener('click',e=>{

@@ -20,6 +20,11 @@ function tratarVoltarApp(source='button'){
   if(window._uxCancelling)return true;
   const focused=document.activeElement,keyboard=window.visualViewport&&window.innerHeight-window.visualViewport.height>140;
   if(keyboard&&focused?.matches('input,textarea,select')){focused.blur();fecharQuickInput();return true;}
+  const activeDialog=document.querySelector('dialog.ux-inline-food-editor[open]');
+  if(activeDialog?.matches('.ux-inline-food-editor')){
+    if(!uxQuantidadeAlterada()||confirm('Descartar a alteração de quantidade?'))fecharQuantidadeInlineUX();
+    return true;
+  }
   const routine=document.querySelector('dialog.routineMenu16[open]');
   if(routine){routine.close();return true;}
   const modal=uxTopModal();if(modal){solicitarFecharJanelaUX(modal.id);return true;}
@@ -31,7 +36,7 @@ function tratarVoltarApp(source='button'){
   if(_currentTab==='treinar'&&treinoAtivoTemplate){voltarDoTreinoUX();return true;}
 
   const previous=_uxTabStack.pop();
-  if(previous){_uxNavigatingBack=true;try{if(previous.tab===_currentTab&&previous.sub)ativarSubTab(previous.sub);else{if(previous.sub)_currentSubTab=previous.sub;irParaAba(previous.tab);}requestAnimationFrame(()=>window.scrollTo({top:previous.scroll,behavior:'instant'}));}finally{_uxNavigatingBack=false;}return true;}
+  if(previous){_uxNavigatingBack=true;try{if(previous.tab===_currentTab&&previous.sub)ativarSubTab(previous.sub);else{if(previous.sub)_currentSubTab=previous.sub;irParaAba(previous.tab);}requestAnimationFrame(()=>{if(_currentTab===previous.tab&&!uxTopModal())window.scrollTo({top:previous.scroll,behavior:'instant'})});}finally{_uxNavigatingBack=false;}return true;}
   if(_currentTab!=='dashboard'){_uxNavigatingBack=true;try{irParaAba('dashboard');}finally{_uxNavigatingBack=false;}return true;}
   return false;
 }

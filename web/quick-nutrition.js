@@ -16,9 +16,14 @@
     const host=document.getElementById('nutritionFoodResults');if(!host)return;
     const query=document.getElementById('nutritionFoodSearch')?.value||'',all=alimentosFiltradosNutricao(query,query?'all':_nutritionFoodScope),foods=all;resultFoods=new Map(foods.map(f=>[f.id,f]));
     const note=document.getElementById('nutritionFoodResultsNote');if(note)note.textContent=(all.length>40?all.length+' resultados · ':'')+'Digite as quantidades; o consumo só será registrado ao confirmar a refeição.';
+    const portions=new Map();
+    for(const item of builder().items()){
+      if(!portions.has(item.food.id))portions.set(item.food.id,[]);
+      portions.get(item.food.id).push(item);
+    }
     if(foods.length)window.renderWindowed(host,foods,food=>{
-      const existing=builder().items().filter(row=>row.food.id===food.id),row=existing[0],snapshot=row?.food||food;
-      return '<div class="flow-food-result" data-food-id="'+esc(food.id)+'"><button type="button" class="flow-food-name" data-flow-details="'+esc(food.id)+'"><strong>'+esc(food.name)+'</strong><small>'+esc(food.brand||fonteAlimentoNutricao(food.source))+' · '+formatarNutricao(food.kcal100)+' kcal/100 g</small></button>'+(existing.length>1?'<small class="flow-food-multiple">'+existing.length+' porções na montagem · ajuste na lista acima</small>':amountMarkup(snapshot,row,'result',food.id))+'<span class="flow-food-added" aria-live="polite">'+(existing.length?'Na montagem':'')+'</span></div>';
+      const existing=portions.get(food.id)||[],row=existing[0],snapshot=row?.food||food;
+      return '<div class="flow-food-result" data-food-id="'+esc(food.id)+'"><button type="button" class="flow-food-name" data-flow-details="'+esc(food.id)+'"><strong>'+esc(food.name)+'</strong><small>'+esc([...new Set([food.brand,fonteAlimentoNutricao(food.source)].filter(Boolean))].join(' · '))+' · '+formatarNutricao(food.kcal100)+' kcal/100 g</small></button>'+(existing.length>1?'<small class="flow-food-multiple">'+existing.length+' porções na montagem · ajuste na lista acima</small>':amountMarkup(snapshot,row,'result',food.id))+'<span class="flow-food-added" aria-live="polite">'+(existing.length?'Na montagem':'')+'</span></div>';
     });else host.innerHTML='<p class="nutrition-note">Nenhum alimento encontrado. Ajuste a busca ou consulte o catálogo.</p>';
     renderizarAtalhosRefeicao();
   };
