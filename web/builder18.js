@@ -480,6 +480,36 @@ function recap(host,records){
   panel.append(line)
  }
 }
+// Keep the original prescription separate from the values actually recorded.
+function replaySettings(row){
+ const card=row.closest('.exercicio-card');
+ const block=card.dataset.block18?JSON.parse(card.dataset.block18):null;
+ return {inc:Number(card.dataset.increment),rest:Number(row.dataset.rest),block}
+}
+function normalizeGroups(items){
+ const groups=new Map();
+ for(const x of items){
+  const b=x.block;
+  if(!b)continue;
+  if(typeof b.id!=='string'||!b.id||!['Bi-set','Tri-set','Superset','Circuito'].includes(b.kind)||
+    ![b.between,b.round].every(n=>Number.isFinite(n)&&n>=0&&n<=3600)){delete x.block;continue}
+  if(!groups.has(b.id))groups.set(b.id,[]);
+  groups.get(b.id).push(x)
+ }
+ for(const peers of groups.values()){
+  const b=peers[0].block;
+  const valid=peers.length>=2&&(b.kind==='Circuito'||peers.length===(b.kind==='Tri-set'?3:2));
+  for(const x of peers){
+   if(valid)x.block=b;
+   else delete x.block
+  }
+ }
+}
+function increment(mode,value){
+ const n=Number(value);
+ if(mode==='plates')return Number.isInteger(n)&&n>0?n:1;
+ return n>0&&n<=1000?n:2.5
+}
 // A filtered history card may contain just one movement. Always replay the full session.
 function repeatSession(id){
  if(treinoAtivoTemplate||getRascunhoValido())return toast('Conclua ou retome o treino aberto antes de repetir outro.','info');
@@ -495,14 +525,17 @@ function repeatSession(id){
   rows.sort((a,b)=>a.numSerie-b.numSerie);
   const mode=tipoCargaRegistro(rows.at(-1)),x=item(name,draft.defaults);
   x.mode=mode==='legacy'?'':mode;
-  if(mode==='plates')x.inc=1;
+  const settings=rows.find(r=>r.replay183)?.replay183;
+  x.inc=increment(mode,settings?.inc);
+  if(settings?.block)x.block=copy(settings.block);
   x.sets=rows.map(r=>{
    const p=r.planned18;
    return {type:normalizarSetType(r.setType),reps:validRange(p?.reps)?String(p.reps):(Number.isInteger(+r.reps)&&+r.reps>0?String(+r.reps):'livre'),
-    rir:p?.rir??'',rest:Number.isFinite(p?.rest)?p.rest:getDescansoPadrao()}
+    rir:p?.rir??'',rest:Number.isFinite(p?.rest)?p.rest:(Number.isFinite(r.replay183?.rest)?r.replay183.rest:getDescansoPadrao())}
   });
   draft.items.push(x)
  }
+ normalizeGroups(draft.items);
  const date=String(records[0].data||'').split('-').reverse().join('/');
  if(!confirm('Repetir o treino completo de '+date+'?\n'+groups.size+' exercícios · '+records.length+' séries. As cargas e o esforço ficam para preencher.'))return;
  const t=pack({id:gerarId('treino'),isAdHoc:true,isBlank:true,replay182:true},draft);
@@ -584,5 +617,5 @@ function suggestions(){
  }
  return scores
 }
-window.builder18={repeatSession,overview,suggestions,editPending,setup,attach,sorted,interval,goal,recap};
+window.builder18={replaySettings,normalizeGroups,increment,repeatSession,overview,suggestions,editPending,setup,attach,sorted,interval,goal,recap};
 })();

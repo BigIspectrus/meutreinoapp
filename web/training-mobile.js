@@ -63,12 +63,13 @@ function capturarNovoModeloSessao() {
         reps:target?.reps||card.dataset.repRange||'livre',
         rest:Number(row.dataset.rest??card.dataset.rest),rir:target?.rir??''}
     });
-    const increment=mode==='plates'?1:Number(card.dataset.increment)||2.5;
+    const increment=window.builder18.increment(mode,card.dataset.increment);
     cards.push(card);
     configs[name]={series:sets.length,rest:sets[0].rest,increment,repRange:card.dataset.repRange||'livre',
-      plan:{name,mode:mode==='legacy'?'':mode,inc:increment,sets,note:'',alternatives:[]}}
+      plan:{name,mode:mode==='legacy'?'':mode,inc:increment,sets,note:card.dataset.note18||'',alternatives:[],block:card.dataset.block18?JSON.parse(card.dataset.block18):null}}
   }
   if(!cards.length)return null;
+  window.builder18.normalizeGroups(Object.values(configs).map(c=>c.plan));
   return {id:treinoAtivoTemplate.id,exercicios:cards.map(card=>card.dataset.ex),configs};
 }
 

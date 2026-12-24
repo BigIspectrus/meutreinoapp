@@ -133,7 +133,7 @@
       next.querySelector('.ativo-carga').value=capturarTipoCargaSerie(next).mode==='body'?'0':'';
       next.querySelector('.ativo-reps').value='';
     }
-    window.builder18.attach(next,{},{type:'workset',rir:work?plan?.rir??'':'',reps:plan?.reps||card.dataset.repRange||'livre',rest:Number(card.dataset.rest)});
+    window.builder18.attach(next,{},{type:'workset',rir:work?plan?.rir??'':'',reps:plan?.reps||card.dataset.repRange||'livre',rest:work&&plan?plan.rest:Number(card.dataset.rest)});
     changed();focarExercicioCard(card,false)
   }
   window.TreinoQuickFlow={moreFree,restoreRow:row=>setSkipped(row,false,{restore:true}),tableMode,restoreCounts,restoreSkipped};

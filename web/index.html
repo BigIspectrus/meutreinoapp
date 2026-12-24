@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="18.2.0">
-  <meta name="treinoapp-build" content="2026.12.24.5">
+  <meta name="treinoapp-version" content="18.2.1">
+  <meta name="treinoapp-build" content="2026.12.24.6">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1042,7 +1042,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Use Repetir no histórico para iniciar uma sessão semelhante. Durante o treino, toque em Séries e músculos para conferir o volume e ajustar as séries pendentes. No treino livre, prepare o próximo exercício durante o descanso com sugestões do histórico.</p></div>
+      <p>Repetir treino agora preserva os grupos completos, intervalos e incrementos das novas sessões. A retomada prioriza a série em andamento. No treino livre, o RIR de aquecimento ou aproximação fica só na série inicial.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2309,14 +2309,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '18.2.0';
-const APP_BUILD = '2026.12.24.5';
+const APP_VERSION = '18.2.1';
+const APP_BUILD = '2026.12.24.6';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v18.2.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v18.2.1-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2894,7 +2894,7 @@ function selecionarTreino(template, btnEl) {
     card.className = 'exercicio-card';
     card.dataset.ex = ex;
     const exSeries = template.seriesMap?.[ex] || template.series;
-    card.dataset.sessionOrigin='planned';card.dataset.group=grupoDoExercicio(ex);card.dataset.rest=String(Number(template.restMap?.[ex])||getDescansoPadrao());card.dataset.increment=String(Number(template.incrementMap?.[ex])||2.5);card.dataset.repRange=template.repRangeMap?.[ex]||'livre';
+    card.dataset.sessionOrigin='planned';card.dataset.group=grupoDoExercicio(ex);card.dataset.rest=String(template.plan18?.[ex]?.sets?.[0]?.rest??(Number(template.restMap?.[ex])||getDescansoPadrao()));card.dataset.increment=String(Number(template.incrementMap?.[ex])||Number(template.plan18?.[ex]?.inc)||2.5);card.dataset.repRange=template.repRangeMap?.[ex]||'livre';
     let seriesHTML = '';
     for(let i=1; i<=exSeries; i++) {
       const plan=template.plan18?.[ex],goal=plan?.sets?.[i-1]||plan?.sets?.at(-1);
@@ -2903,7 +2903,7 @@ function selecionarTreino(template, btnEl) {
       const prevTxt = prev
         ? `<span>${esc(textoCargaRegistro(prev))}</span>${prev.reps ? `<span style="font-size:.7em">${prev.reps}r</span>` : ''}`
         : '<span style="color:var(--border)">—</span>';
-      const incremento=Number(template.incrementMap?.[ex])||2.5;
+      const incremento=Number(template.incrementMap?.[ex])||Number(template.plan18?.[ex]?.inc)||2.5;
       const descanso=Number(template.restMap?.[ex])||getDescansoPadrao();
       const repRange=goal?.reps||template.repRangeMap?.[ex]||'livre';
       let sugHtml='';
@@ -2946,7 +2946,13 @@ function selecionarTreino(template, btnEl) {
   iniciarRelogioTreino();
   solicitarWakeLock();
   aplicarModoAcademia();
-  setTimeout(()=>focarPrimeiroExercicioPendente(false),120);
+  const focusSession=window._treinoSessionId;
+  setTimeout(()=>{
+    if(!treinoAtivoTemplate||focusSession!==window._treinoSessionId)return;
+    const current=linhasValidasTreino().find(serieEmAndamento)||proximaSerieDoDescanso();
+    if(current)focarExercicioCard(current.closest('.exercicio-card'),false);
+    else focarPrimeiroExercicioPendente(false);
+  },120);
   const openingSessionId=window._treinoSessionId;
   setTimeout(()=>{
     if(treinoAtivoTemplate&&window._treinoSessionId===openingSessionId&&!window._uxCancelling)
@@ -3093,7 +3099,7 @@ function salvarTreinoAtivo(sessionContext={sessionRpe:null,contextTags:[],sessio
   usar.forEach((row,idx)=>{
     const inp=row.querySelector('.ativo-carga'); const repsEl=row.querySelector('.ativo-reps');
     const ex=inp.dataset.ex, serie=parseInt(inp.dataset.serie), carga=parseFloat(inp.value), reps=parseInt(repsEl?.value)||0;
-    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,cyclePhase:treinoAtivoTemplate?.cycle174?.phase||'',exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,planned18:row.dataset.plan18?JSON.parse(row.dataset.plan18):undefined,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
+    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,cyclePhase:treinoAtivoTemplate?.cycle174?.phase||'',exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,replay183:window.builder18.replaySettings(row),planned18:row.dataset.plan18?JSON.parse(row.dataset.plan18):undefined,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
   });
   window._uxSavingSession=true;
   try { localStorage.setItem('historicoTreinoV3',JSON.stringify(historico)); } catch(e){window._uxSavingSession=false;return toast('Não foi possível salvar. Faça um backup e libere espaço de armazenamento.','error'); }
@@ -5313,7 +5319,7 @@ function confirmarAddExSessao(){
         r.querySelector('.ativo-carga').value='';r.querySelector('.ativo-reps').value='';
       }
       if(mode==='body')r.querySelector('.ativo-carga').value='0';
-      window.builder18.attach(r,{},{type,rir,reps:config.repRange,rest:config.rest});
+      window.builder18.attach(r,{},{type,rir:i&&type!==type0?'':rir,reps:config.repRange,rest:config.rest});
     });
     if(_ultimaSerieConcluida?.isConnected)prepararAcoesDescanso(_ultimaSerieConcluida);
   }
@@ -6033,7 +6039,7 @@ function fmtRecovery(v){return v==null?'—':`${Math.round(v)} bpm`;}
 function fmtElapsed(ms,start){const s=Math.max(0,Math.round((ms-start)/1000));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
 function calcE1rm(r){const w=Number(r?.carga)||0,reps=Number(r?.reps)||0;return cargaEmQuilos(r)&&w>0&&reps>0&&reps<=30?w*(1+reps/30):0;}
 function calcularPrsAvancadosDaSessao(sessionKey,regs){const all=getHist(),ts=getSessionTimestamp(regs),prior=all.filter(r=>getSessionTimestamp([r])<ts&&getSessionKey(r)!==sessionKey&&setContaParaPR(r)),out=[];for(const r of regs.filter(setContaParaPR)){const prev=prior.filter(x=>x.exercicio===r.exercicio&&tiposCargaCompativeis(x,r));if(!prev.length){out.push({ex:r.exercicio,type:'Primeiro registro neste padrão',value:`${textoCargaRegistro(r)} × ${r.reps||0}`});continue;}const maxLoad=Math.max(...prev.map(x=>Number(x.carga)||0));if(Number(r.carga)>maxLoad)out.push({ex:r.exercicio,type:'PR de carga',value:textoCargaRegistro(r)});const same=prev.filter(x=>Number(x.carga)===Number(r.carga)),maxReps=same.length?Math.max(...same.map(x=>Number(x.reps)||0)):0;if(Number(r.reps)>maxReps&&same.length)out.push({ex:r.exercicio,type:'PR de repetições',value:`${textoCargaRegistro(r)} × ${r.reps}`});const setVol=Number(r.carga)*Number(r.reps||0),maxSetVol=Math.max(...prev.map(x=>Number(x.carga)*Number(x.reps||0)));if(setVol>maxSetVol)out.push({ex:r.exercicio,type:'PR de volume da série',value:`${Math.round(setVol)} kg`});const e=calcE1rm(r),maxE=Math.max(...prev.map(calcE1rm));if(e>maxE&&e>0)out.push({ex:r.exercicio,type:'PR de e1RM',value:`${e.toFixed(1)} kg`});}const seen=new Set();return out.filter(x=>{const k=x.ex+'|'+x.type;if(seen.has(k))return false;seen.add(k);return true;});}
-function calcularSugestaoProgressaoExercicio(ex,regs){if(regs.some(r=>tipoCargaRegistro(r)==='plates'))return{title:'Placas · progressão manual',text:'Compare placas, repetições e RIR na mesma máquina. Sem conversão para kg ou sugestão automática de incremento.'};if(regs.some(r=>!cargaEmQuilos(r)))return{title:'Assistência · progressão manual',text:'A carga informada é ajuda da máquina. O app não sugere aumentar assistência e não estima e1RM. Compare as repetições/RIR mantendo o mesmo padrão.'};if(new Set(regs.map(tipoCargaRegistro)).size>1)return{title:'Padrões diferentes',text:'Compare séries do mesmo tipo de carga antes de avaliar progressão.'};const tId=regs.find(r=>r.templateId)?.templateId,template=getTreinosSalvos().find(t=>String(t.id)===String(tId));if(!template)return{title:'Progressão manual',text:'Sem template associado para calcular uma sugestão.'};const range=template.repRangeMap?.[ex]||'livre',inc=Number(template.incrementMap?.[ex])||2.5;if(range==='livre')return{title:'Progressão manual',text:'Defina uma faixa de repetições no treino para ativar sugestões por progressão dupla.'};const [lo,hi]=String(range).split('-').map(Number);if(!Number.isFinite(lo)||!Number.isFinite(hi))return{title:'Progressão manual',text:'Faixa de repetições não reconhecida.'};const work=regs.filter(r=>r.exercicio===ex&&setContaParaPR(r));if(!work.length)return{title:'Sem séries de trabalho',text:'Não há séries elegíveis para sugestão.'};const allTop=work.every(r=>Number(r.reps)>=hi),below=work.filter(r=>Number(r.reps)<lo).length,rirVals=work.map(r=>numeroOpcionalAnalise(r.rir)).filter(Number.isFinite),avgRir=rirVals.length?rirVals.reduce((a,b)=>a+b,0)/rirVals.length:null,maxLoad=Math.max(...work.map(r=>Number(r.carga)||0));if(allTop&&(avgRir==null||avgRir>=1))return{title:`Sugestão: +${inc} kg · ${EXERCISE_LOAD_MODES[tipoCargaRegistro(regs[0])].label}`,text:`Todas as séries atingiram ${hi}+ reps${avgRir!=null?` com RIR médio ${avgRir.toFixed(1)}`:''}. Próxima sessão pode testar aproximadamente ${Math.round((maxLoad+inc)*100)/100} kg, se a técnica permanecer adequada.`};if(below>=Math.ceil(work.length/2))return{title:'Sugestão: manter carga',text:`${below}/${work.length} séries ficaram abaixo de ${lo} reps. Priorize consolidar a faixa antes de aumentar a carga.`};return{title:'Sugestão: consolidar repetições',text:`Mantenha a carga e tente aproximar todas as séries de ${hi} reps antes do próximo incremento de ${inc} kg.`};}
+function calcularSugestaoProgressaoExercicio(ex,regs){if(regs.some(r=>tipoCargaRegistro(r)==='plates'))return{title:'Placas · progressão manual',text:'Compare placas, repetições e RIR na mesma máquina. Sem conversão para kg ou sugestão automática de incremento.'};if(regs.some(r=>!cargaEmQuilos(r)))return{title:'Assistência · progressão manual',text:'A carga informada é ajuda da máquina. O app não sugere aumentar assistência e não estima e1RM. Compare as repetições/RIR mantendo o mesmo padrão.'};if(new Set(regs.map(tipoCargaRegistro)).size>1)return{title:'Padrões diferentes',text:'Compare séries do mesmo tipo de carga antes de avaliar progressão.'};const tId=regs.find(r=>r.templateId)?.templateId,template=getTreinosSalvos().find(t=>String(t.id)===String(tId));if(!template)return{title:'Progressão manual',text:'Sem template associado para calcular uma sugestão.'};const range=template.repRangeMap?.[ex]||'livre',inc=Number(template.incrementMap?.[ex])||Number(template.plan18?.[ex]?.inc)||2.5;if(range==='livre')return{title:'Progressão manual',text:'Defina uma faixa de repetições no treino para ativar sugestões por progressão dupla.'};const [lo,hi]=String(range).split('-').map(Number);if(!Number.isFinite(lo)||!Number.isFinite(hi))return{title:'Progressão manual',text:'Faixa de repetições não reconhecida.'};const work=regs.filter(r=>r.exercicio===ex&&setContaParaPR(r));if(!work.length)return{title:'Sem séries de trabalho',text:'Não há séries elegíveis para sugestão.'};const allTop=work.every(r=>Number(r.reps)>=hi),below=work.filter(r=>Number(r.reps)<lo).length,rirVals=work.map(r=>numeroOpcionalAnalise(r.rir)).filter(Number.isFinite),avgRir=rirVals.length?rirVals.reduce((a,b)=>a+b,0)/rirVals.length:null,maxLoad=Math.max(...work.map(r=>Number(r.carga)||0));if(allTop&&(avgRir==null||avgRir>=1))return{title:`Sugestão: +${inc} kg · ${EXERCISE_LOAD_MODES[tipoCargaRegistro(regs[0])].label}`,text:`Todas as séries atingiram ${hi}+ reps${avgRir!=null?` com RIR médio ${avgRir.toFixed(1)}`:''}. Próxima sessão pode testar aproximadamente ${Math.round((maxLoad+inc)*100)/100} kg, se a técnica permanecer adequada.`};if(below>=Math.ceil(work.length/2))return{title:'Sugestão: manter carga',text:`${below}/${work.length} séries ficaram abaixo de ${lo} reps. Priorize consolidar a faixa antes de aumentar a carga.`};return{title:'Sugestão: consolidar repetições',text:`Mantenha a carga e tente aproximar todas as séries de ${hi} reps antes do próximo incremento de ${inc} kg.`};}
 
 function desenharGraficoFcSessaoV122(samples,startMs,regs){const canvas=document.getElementById('sessionHrChartV122');if(!canvas)return;if(_sessionHrChart){_sessionHrChart.destroy();_sessionHrChart=null;}if(!samples.length||typeof Chart==='undefined'){canvas.style.display='none';return;}canvas.style.display='block';const labels=samples.map(p=>fmtElapsed(p.timeMs,startMs)),markers=(regs||[]).filter(r=>r.completedAt).map(r=>{let idx=0,best=Infinity;samples.forEach((p,i)=>{const g=Math.abs(p.timeMs-Number(r.completedAt));if(g<best){best=g;idx=i;}});return{idx,label:`S${r.numSerie}`,ex:r.exercicio};});const markerPlugin={id:'setMarkersV122',afterDatasetsDraw(chart){const {ctx,chartArea:{top,bottom},scales:{x}}=chart;ctx.save();ctx.font='bold 9px sans-serif';markers.forEach((m,j)=>{const px=x.getPixelForValue(m.idx);ctx.strokeStyle='rgba(79,142,247,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bottom);ctx.stroke();ctx.fillStyle='#4f8ef7';ctx.fillText(m.label,px+2,top+10+(j%2)*10);});ctx.restore();}};_sessionHrChart=new Chart(canvas.getContext('2d'),{type:'line',data:{labels,datasets:[{label:'FC',data:samples.map(p=>p.bpm),borderColor:'#ef5b8b',backgroundColor:'rgba(239,91,139,.12)',fill:true,tension:.28,pointRadius:samples.length>80?0:2,borderWidth:2}]},plugins:[markerPlugin],options:{responsive:true,animation:false,interaction:{intersect:false,mode:'index'},plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>`Tempo ${items?.[0]?.label||''}`,label:item=>`${item.raw} bpm`}}},scales:{y:{ticks:{callback:v=>v+' bpm'},grid:{color:'rgba(120,130,170,.12)'}},x:{ticks:{maxTicksLimit:7},grid:{display:false}}}}});}
 
