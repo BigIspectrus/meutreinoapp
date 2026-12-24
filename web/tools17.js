@@ -1583,7 +1583,7 @@ function pairs197(){
    rank.set(r,{index,before:order[index-1]||'Primeiro'});
    if(a&&getSessionKey(a)!==getSessionKey(r)){
     const rest=+r.restBeforeSec,old=+a.restBeforeSec;
-    const comparable=(rest>0&&old>0&&close19(rest,old))||(!index&&!rank.get(a).index&&+r.numSerie===1);
+    const comparable=rest>0&&old>0?close19(rest,old):!index&&!rank.get(a).index&&+r.numSerie===1;
     const effort=+r.rir-Number(a.rir),reps=+r.reps-Number(a.reps),load=+r.carga-Number(a.carga);
     const trade=load>0&&(reps<0||effort<0);
     const sign=load>=0&&reps>=0&&effort>=0&&(load||reps||effort)?1:load<=0&&reps<=0&&effort<=0&&(load||reps||effort)?-1:0;
@@ -1637,25 +1637,60 @@ function sunday197(node,date){
 }
 function week197(){
  page('Resumo semanal');
- const end=offset(now(),-new Date(now()+'T12:00:00').getDay());
- const pick=select('Semana encerrada no domingo',Array.from({length:12},(_,i)=>{const d=offset(end,-7*i);return[d,day(offset(d,-6))+' a '+day(d)]}));
+ const today=now(),elapsed=new Date(today+'T12:00:00').getDay()||7;
+ const pick=select('Semana',Array.from({length:13},(_,i)=>{
+  const d=i?offset(today,-elapsed-7*(i-1)):today;
+  return [d,(i?'':'Atual · ')+day(offset(d,1-(i?7:elapsed)))+' a '+day(d)]
+ }));
  const data=periodData(),pairs=pairs197(),out=el('div');body.append(out);
  function draw(){
-  out.replaceChildren();const d=pick.value;
-  const weeks=[d,offset(d,-7)].map(e=>dates(e,7).map(x=>data.get(x)||{date:x}));
+  out.replaceChildren();const d=pick.value,n=d===today?elapsed:7;
+  const weeks=[d,offset(d,-7)].map(e=>dates(e,n).map(x=>data.get(x)||{date:x}));
   const rows=weeks[0],w=values(rows,'kg'),sessions=getHist().filter(r=>r.data>=rows[0].date&&r.data<=d);
   section(contarSessoes(sessions)+' treinos · '+sum(values(rows,'sets'))+' séries de trabalho',out);
   note(w.length>=2?'Peso · '+fmt(w[0])+' → '+fmt(w.at(-1))+' kg':'Peso · menos de duas pesagens',out);
   const target=rows.filter(r=>r.protein!=null&&getMetasNutricao(r.date)?.protein>0);
-  for(const k of ['kcal','protein','steps','sleep','cardio']){
-   const [a,b]=weeks.map(g=>values(g,k)),stat=k==='cardio'?sum:avg;
-   note((metrics[k]||'Proteína (g)')+' · '+(a.length?fmt(stat(a))+(k==='cardio'?' no total':' em média')+' · '+a.length+'/7 dias'+(b.length?' · antes '+fmt(stat(b))+' ('+b.length+'/7)':''):'sem registros'),out)
+  const tabs=el('div','','trendTabs198'),chart=el('div','','chart198'),caption=el('p'),detail=el('div');
+  out.append(tabs,chart,caption,detail);
+  const keys={kcal:'Kcal',protein:'Proteína',steps:'Passos',sleep:'Sono',cardio:'Cardio',kg:'Peso',sets:'Séries'};
+  function show(k){
+   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.key===k));
+   chart.replaceChildren();detail.replaceChildren();
+   const [a,b]=weeks.map(g=>values(g,k)),total=k==='cardio'||k==='sets',stat=total?sum:avg;
+   const max=Math.max(1,...a,...b);
+   const unit={steps:' passos',sleep:' h',protein:' g',kg:' kg',kcal:' kcal',cardio:' min',sets:' séries'}[k];
+   const val=x=>Number.isFinite(x)?fmt(x,k==='kg'?2:1)+unit:'sem registro';
+   caption.textContent=(a.length?(total?'Total ':'Média ')+val(stat(a))+' · '+a.length+'/'+n+' dias':'Sem registros')+'\nSemana anterior até o mesmo dia · '+(b.length?val(stat(b))+' ('+b.length+'/'+n+')':'sem registros');
+   for(const [i,r] of rows.entries()){
+    const prior=weeks[1][i],item=el('button'),bars=el('span');
+    item.type='button';item.setAttribute('aria-label',day(r.date)+' · '+val(r[k])+', semana anterior '+val(prior[k]));
+    for(const row of [prior,r]){
+     const bar=el('i');
+     if(Number.isFinite(row[k]))bar.style.height=Math.max(2,100*row[k]/max)+'%';
+     else bar.className='missing198';
+     bars.append(bar)
+    }
+    item.append(bars,el('small',['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]));
+    item.onclick=()=>{
+     for(const other of chart.children)other.setAttribute('aria-pressed',String(other===item));
+     detail.replaceChildren();
+     note(day(r.date)+' · '+val(r[k])+'\n'+day(prior.date)+' · '+val(prior[k]),detail);
+     detail.append(btn('Ver registros de '+day(r.date),go(()=>window.timeline153(r.date))))
+    };
+    chart.append(item)
+   }
+   chart.lastElementChild.click()
   }
+  for(const [k,label] of Object.entries(keys)){
+   const b=btn(label,()=>show(k));b.dataset.key=k;tabs.append(b)
+  }
+  show(Object.keys(keys).find(k=>values(rows,k).length)||'kcal');
+  note('Barras claras indicam a semana selecionada. As cinzas mostram os mesmos dias da anterior. Toque em um dia para ver os valores.',out);
   if(target.length)note('Proteína · '+fmt(100*avg(target.map(r=>r.protein/getMetasNutricao(r.date).protein)),0)+'% da meta nos dias completos.',out);
   const list=pairs.filter(x=>x.r.data>=rows[0].date&&x.r.data<=d);
   section('Desempenho',out);note(trend197(list),out);
   for(const [name,g] of [...group(list.filter(x=>x.comparable&&x.sign),p=>p.r.exercicio)].slice(0,5))note(name+' · '+trend197(g),out);
-  note('Consumo apenas em dias completos. Domingo inclui dados até a consulta. Ausências não contam como zero.',out);
+  note('Consumo apenas em dias completos. A semana atual inclui dados até a consulta. Ausências não contam como zero.',out);
   link('Analisar exercícios',coach19,out);link('Peso e desempenho',weight197,out)
  }
  pick.onchange=draw;draw()

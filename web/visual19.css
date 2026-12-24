@@ -218,3 +218,13 @@ body[data-theme=light] .indicators16 .v-tile svg{color:var(--blue19)}
 .lab17 button.v-row:focus-visible{outline:2px solid var(--tone19);outline-offset:-2px}
 .lab17 p{white-space:pre-line}
 #sub-central .extras18{margin:0 0 12px}
+
+.lab17 .trendTabs198{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0}
+.lab17 .trendTabs198 .v-row{width:auto;min-height:40px;padding:8px 10px;font-size:.8rem;margin:0}
+.trendTabs198 [aria-pressed=true],.chart198 [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--tone19);color:var(--tone19)}
+.chart198{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
+.chart198 button{border:0;background:var(--surface2);padding:9px 1px;color:var(--text);border-radius:10px;font-size:.83rem}
+.chart198 span{display:flex;height:88px;gap:3px;align-items:end;justify-content:center;margin-bottom:6px}
+.chart198 i{width:23%;max-width:14px;border-radius:6px;background:#8793a866}
+.chart198 i+i{background:var(--tone19)}
+.chart198 .missing198{height:0}

@@ -96,16 +96,22 @@ function alterarTextoRefeicao(){
 function separarRefeicoesDigitadas(input,defaultMeal){
   const header=/^\s*(caf[eé][ \t]+da[ \t]+manh[aã]|almo[cç]o|jantar|lanches?|caf[eé][ \t]+da[ \t]+tarde|pr[eé][- ]treino|p[oó]s[- ]treino|ceia)(?:[ \t]*[-–—:][ \t]*(.*)|[ \t]*)$/iu;
   const meals={'cafe da manha':'breakfast',almoco:'lunch',jantar:'dinner'};
-  let mealType=defaultMeal,explicit=false;
+  let mealType=defaultMeal,explicit=false,clock='';
   const parts=[];
   for(let line of input.replace(/^["'“”]+|["'“”]+$/g,'').split(/\r?\n/)){
-    line=line.replace(/^\s*(?:[-•*–]+\s*|\d{1,2}[:h]\d{2}\s*[-–:]?\s*)+/iu,'').replace(/\*\*/g,'').trim();
+    line=line.replace(/\*\*/g,'').replace(/^\s*[-•*–]+\s*/u,'').trim();
+    const stamp=line.match(/^(\d{1,2})[:h](\d{2})(?=\s|[-–:])/iu);
+    if(stamp){
+      if(+stamp[1]>23||+stamp[2]>59){parts.push({raw:line,mealType,explicit,badTime:true});continue}
+      clock=stamp[1].padStart(2,'0')+':'+stamp[2];
+      line=line.slice(stamp[0].length).replace(/^\s*[-–:]?\s*/u,'')
+    }
     const match=line.match(header);
-    if(match){mealType=meals[normalizarBuscaNutricao(match[1])]||'snack';explicit=true;}
+    if(match){mealType=meals[normalizarBuscaNutricao(match[1])]||'snack';explicit=true;if(!stamp)clock=''}
     const content=match?(match[2]||''):line;
     // Vírgulas entre números mantêm quantidades como 12,5 g.
     for(const part of content.replace(/(\d),(?=\d)/g,'$1.').split(/[,;]+|\s+e\s+(?=\d)/iu)){
-      if(part.trim())parts.push({raw:part.trim(),mealType,explicit});
+      if(part.trim())parts.push({raw:part.trim(),mealType,explicit,...(clock?{clock}:{})});
     }
   }
   return parts;
@@ -118,8 +124,9 @@ function prepararTextoRefeicaoAgora(){
   if(!window.TreinoMealBuilder.items().length&&parts.every(part=>part.mealType===parts[0].mealType))field.value=parts[0].mealType;
   if(!atualizarContextoMontagemPersistente())return false;
   const foods=catalogoTextoRefeicao();
+  if(parts.some(p=>p.badTime)){toast('Horário inválido. Use 00:00 a 23:59 no início da linha.','warn');return false}
   _mealTextRows=parts.map(part=>{
-    const row={...analisarItemTextoRefeicao(part.raw),mealType:part.explicit?part.mealType:''};
+    const row={...analisarItemTextoRefeicao(part.raw),clock:part.clock||'',mealType:part.explicit?part.mealType:''};
     const candidates=candidatosTextoRefeicao(row.name,foods,part.mealType);
     const best=candidates[0],next=candidates[1];
     const usual=best&&next&&best.frequency>=3&&best.frequency>=next.frequency+2&&best.score===next.score;
@@ -154,7 +161,8 @@ function renderizarRevisaoTextoRefeicaoAgora(){
   }).join('');if(window.reconciliarRevisaoTextoUX)reconciliarRevisaoTextoUX(host,markup);else host.innerHTML=markup;
   [...host.children].forEach((item,index)=>{
     const title=item.querySelector('summary strong');
-    if(title&&mealGroups.size>1)title.textContent=nomeRefeicaoNutricao(_mealTextRows[index].mealType||fallback)+' · '+_mealTextRows[index].raw;
+    const row=_mealTextRows[index];
+    if(title&&row)title.textContent=[mealGroups.size>1?nomeRefeicaoNutricao(row.mealType||fallback):'',row.clock,row.raw].filter(Boolean).join(' · ');
   });
   atualizarAcoesEntradaRefeicao();renderDraftNutritionImpact();
 }
@@ -204,13 +212,17 @@ function registrarTextoConferido(){
   if(oldCount)meals.add(draft.mealType);
   if(draft.mode==='planned'&&meals.size>1)return toast('Para planejar, mantenha uma refeição por montagem. O texto continua guardado.','info');
   if(draft.mode==='planned'&&meals.size===1){
+    const times=new Set(rows.map(r=>r.clock||draft.time));
+    if(oldCount)times.add(draft.time);
+    if(times.size>1)return toast('Planeje um horário por vez. O texto está guardado.','info');
+    if(rows[0]?.clock)document.getElementById('nutritionAddTime').value=rows[0].clock;
     document.getElementById('nutritionAddMeal').value=[...meals][0];
     atualizarContextoMontagemPersistente();
   }
   if(oldCount&&!confirm('Registrar os '+rows.length+' alimentos do texto JUNTO com os '+oldCount+' já na montagem? Confira para não repetir alimentos.'))return;
   _mealTextBusy=true;atualizarAcoesEntradaRefeicao();
   try{
-    const batch=rows.map(row=>{const value=valorItemTextoRefeicao(row);return value?{...value,mealType:row.mealType||draft.mealType}:null;});
+    const batch=rows.map(row=>{const value=valorItemTextoRefeicao(row);return value?{...value,clock:row.clock,mealType:row.mealType||draft.mealType}:null;});
     if(batch.some(v=>!v))throw new Error('O catálogo mudou; revise os alimentos.');
     builder.appendBatch(batch);for(const row of rows)if(row.explicit17&&row.foodId)window.learn17?.(mealTextNorm(row.name),row.foodId);_mealTextRows=null;_mealTextSource='';document.getElementById('mealTextInput').value='';limparSelecaoMontagemNutricao();renderizarMontagemRefeicaoNutricao();salvarMontagemRefeicaoNutricao();
   }

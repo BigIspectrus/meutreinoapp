@@ -94,7 +94,7 @@ function salvarMontagemRefeicaoNutricao(){
   if(draft.mode==='planned')return salvarPlanoDaMontagemNutricao();
   if(!NUTRITION_MEALS.some(m=>m.id===mealType)||!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return toast('Confira a data, refeição e horário.','warn');
   draft.saving=true;renderizarMontagemRefeicaoNutricao();
-  const now=Date.now(),rows=draft.items.slice(),entries=rows.map(row=>({id:'draft:'+draft.id+':'+row.key,date:draft.date,time,mealType:NUTRITION_MEALS.some(m=>m.id===row.mealType)?row.mealType:mealType,foodId:row.food.id,name:row.food.name,
+  const now=Date.now(),rows=draft.items.slice(),entries=rows.map(row=>({id:'draft:'+draft.id+':'+row.key,date:draft.date,time:/^([01]\d|2[0-3]):[0-5]\d$/.test(row.clock)?row.clock:time,mealType:NUTRITION_MEALS.some(m=>m.id===row.mealType)?row.mealType:mealType,foodId:row.food.id,name:row.food.name,
     grams:arredondarNutricao(row.grams),serving:capturarPorcaoNutricao(row.food,row.amount,row.unit,row.grams),...calcularPorGramasNutricao(row.food,row.grams),createdAt:now,updatedAt:now}));
   try{
     if(window.reviewMeals19&&!window.reviewMeals19(entries)){draft.saving=false;renderizarMontagemRefeicaoNutricao();return}
