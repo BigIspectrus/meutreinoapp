@@ -4,7 +4,15 @@ const p=await b.newPage({viewport:{width:360,height:720},isMobile:true,hasTouch:
 await p.route('**/*',r=>{let path=new URL(r.request().url()).pathname;let f='web'+(path=='/'?'/index.html':path);return fs.existsSync(f)?r.fulfill({path:f}):r.abort()});
 await p.goto('http://localhost/');
 await p.waitForTimeout(1150);
-await p.evaluate(()=>fecharNovidades());
+await p.evaluate(()=>{
+ fecharNovidades();
+ for(const section of ['training','nutrition','body','recovery']){
+  features18[section]();
+  const labels=[...document.querySelectorAll('.lab17 button')].map(x=>x.textContent);
+  if(new Set(labels).size!==labels.length)throw Error('Ação repetida em '+section);
+  document.querySelector('.lab17').close()
+ }
+});
 for(const width of [320,360,412]){
  await p.setViewportSize({width,height:740});
  await p.evaluate(()=>{
@@ -74,11 +82,12 @@ await p.evaluate(async code=>{
  if(!await storage18.init()||localStorage.getItem('nutritionEntriesV125')!==original||localStorage.getItem('pesoCorporal')!==weight)throw Error('Recuperação seletiva');
  await storage18.verify();
 },fs.readFileSync('web/storage18.js','utf8'));
-const database=[];
+let blockNative204=false;const database=[];
 p.setDefaultTimeout(6000);await p.exposeFunction('nativeDb203',async ({action,json,revision})=>{
  if(action==='list')return {items:database.map((_,id)=>({id:id+1})).reverse()};
  if(action==='read')return {data:database[revision-1]};
  if(action==='save'){
+  if(blockNative204)return new Promise(()=>{});
   const next={...database.at(-1),...JSON.parse(json)};
   database.push(next);return {revision:database.length}
  }
@@ -106,5 +115,59 @@ await p.evaluate(async()=>{
 assert.equal(database.at(-1).pesoCorporal,null);
 await p.reload();await p.waitForFunction(()=>window.storage18?.status().mounted);
 assert.equal(await p.evaluate(()=>localStorage.getItem('pesoCorporal')),null);
-assert.deepEqual(errors,[]);console.log("OK 20.3");
+p.setDefaultTimeout(45000);
+const today=await p.evaluate(()=>hoje());
+const entries=[],sets=[];
+for(let i=0;i<1825;i++){
+ const date=new Date(Date.parse(today+'T12:00:00Z')-i*86400000).toISOString().slice(0,10);
+ for(let j=0;j<10;j++)entries.push({id:'n'+i+'-'+j,date,time:'12:00',mealType:'lunch',name:'Arroz '+j,foodId:'f'+j,kcal:100,protein:5,carbs:15,fat:2,grams:100,createdAt:Date.parse(date),updatedAt:Date.parse(date),micros:{}});
+ if(i%2===0)for(let j=0;j<16;j++)sets.push({data:date,id:'h'+i+'-'+j,sessionId:'s'+i,templateId:'ficha',templateNome:'Treino A',grupo:'Costas',exercicio:'Remada '+(j%4),numSerie:Math.floor(j/4)+1,carga:45,reps:10,rir:2,setType:'workset',completedAt:Date.parse(date)+j*120000+30000,setStartedAt:Date.parse(date)+j*120000,restBeforeSec:90,loadSnapshot:{mode:'total'}});
+}
+await p.evaluate(async()=>{await storage18.save()});
+database.push({...database.at(-1),nutritionEntriesV125:JSON.stringify(entries),historicoTreinoV3:JSON.stringify(sets)});
+await p.reload();await p.waitForFunction(()=>window.storage18?.status().mounted&&window.start20!=null);
+const stats=await p.evaluate(async()=>{
+ fecharNovidades();const n=performance.now();irParaAba('nutricao');selecionarDataNutricao(hoje());
+ const time=performance.now();for(let i=1;i<=7;i++)selecionarDataNutricao(dataOffsetNutricao(hoje(),-i));
+ const switched=performance.now();
+ features18.report202();const report=performance.now();document.querySelector('.lab17').close();
+ const rows=getRegistrosNutricao();rows[502].kcal=222;salvarRegistrosNutricaoLocal(rows);await storage18.save();
+ return [getHist().length,rows.length,totaisNutricao(getRegistrosNutricao(hoje())).kcal,Math.round(time-n),Math.round((switched-time)/7),Math.round(report-switched),window.start20,Object.keys(localStorage).includes('nutritionEntriesV125')]
+});
+console.log(stats);assert.deepEqual(stats.slice(0,3),[sets.length,entries.length,1000]);assert.equal(stats[7],false);
+assert.equal(JSON.parse(database.at(-1).nutritionEntriesV125)[502].kcal,222);
+await p.evaluate(()=>{
+ abrirReceitaNutricao();let input=document.getElementById('nutritionRecipeName');input.value='Teste de retomada';input.dispatchEvent(new Event('input',{bubbles:true}))
+});
+await p.reload();await p.waitForFunction(()=>window.start20!=null);await p.evaluate(()=>fecharNovidades());
+await p.waitForTimeout(950);await p.evaluate(()=>{if(!document.querySelector('#draft204'))abrirReceitaNutricao();else document.querySelector('#draft204 button').click()});
+assert.equal(await p.inputValue('#nutritionRecipeName'),'Teste de retomada');
+await p.evaluate(()=>fecharModal('modalNutritionRecipe'));
+for(const width of [320,360,412]){
+await p.setViewportSize({width,height:800});
+for(const tab of ['dashboard','treinar','nutricao','historico','config']){
+ await p.evaluate(tab=>irParaAba(tab),tab);
+ await p.waitForTimeout(220);
+ const audit=await p.evaluate(()=>{
+ const all=[...document.querySelectorAll('body *')].filter(x=>x.offsetWidth&&x.getClientRects().length&&x.checkVisibility({contentVisibilityAuto:true,visibilityProperty:true}));
+ const orphan=all.filter(b=>b.matches('button,input,textarea,select')&&!b.textContent.trim()&&!b.title&&!b.getAttribute('aria-label')&&!b.getAttribute('aria-labelledby')&&!b.labels?.length&&!b.placeholder);
+ const overflow=all.filter(x=>x.getBoundingClientRect().right>innerWidth+1&&x.getBoundingClientRect().left>=0&&!x.parentElement.closest('dialog,[hidden]')).filter(x=>{for(let par=x.parentElement;par&&par!==document.body;par=par.parentElement)if(getComputedStyle(par).overflowX!=='visible')return false;return true});
+ return [innerWidth,document.documentElement.scrollWidth,overflow.slice(0,4).map(x=>x.id||x.className),orphan.slice(0,3).map(x=>x.id||x.className)]
+ });
+ assert.equal(audit[1],width,tab+' com rolagem horizontal');assert.deepEqual(audit[3],[],tab+' controles sem nome');
+}}
+await p.evaluate(async()=>{await storage18.save()});
+const count=database.length;
+await p.waitForTimeout(1100);
+assert.equal(database.length,count,'Gravação em ciclo');
+blockNative204=true;await p.evaluate(()=>{
+ const rows=getRegistrosNutricao();rows[530].kcal=555;
+ // Simula a interrupção antes da próxima transação SQLite.
+ window.TreinoNativeBridge.historyStore=()=>new Promise(()=>{});
+ localStorage.setItem('nutritionEntriesV125',JSON.stringify(rows))
+});
+await p.reload({waitUntil:'commit'});blockNative204=false;await p.waitForFunction(()=>window.start20!=null);
+assert.equal(await p.evaluate(()=>getRegistrosNutricao()[530].kcal),555);
+assert.equal(JSON.parse(database.at(-1).nutritionEntriesV125)[530].kcal,555);
+assert.deepEqual(errors,[]);console.log("OK 20.4");
 }finally{await b.close()}})()

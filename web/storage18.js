@@ -5,15 +5,39 @@ if(!isNativeAndroid())return;
 const plugin=window.TreinoNativeBridge?.historyStore?{history:window.TreinoNativeBridge.historyStore}:window.Capacitor?.Plugins?.Device18;
 if(!plugin)return;
 const keys=[...new Set([...window.restoreKeys17,'personal17','nutritionDayStatusV1285'])];
-// SQLite owns the committed snapshot. The synchronous WebView mirror also
-// serves as a write-ahead journal for interrupted or offline bridge calls.
+// Bulk values live in SQLite. WebView stores only uncommitted edits and small settings.
+const bulk=new Set(['historicoTreinoV3','nutritionEntriesV125','nutritionFoodsV125','healthLinksV12','healthActivityCacheV128','healthRecoveryCacheV12']);
+const committed=new Map(),staged=new Map(),format='sqliteBulk204',deltaPrefix='@diff204:';
+let compact=false;
+function pack(k,value){
+ const base=committed.get(k);
+ if(!compact||!revision||!base||!value||value.length<65536)return value;
+ let i=0,j=0,n=Math.min(base.length,value.length);
+ while(i<n&&base.charCodeAt(i)===value.charCodeAt(i))i++;
+ while(i+j<n&&base.charCodeAt(base.length-j-1)===value.charCodeAt(value.length-j-1))j++;
+ if(i+j<8192)return value;
+ const encoded=deltaPrefix+JSON.stringify([revision,i,j,value.slice(i,value.length-j)]);
+ return encoded.length<value.length?encoded:value
+}
+async function unpack(k,copy){
+ const entry=raw(k);
+ if(!entry?.startsWith(deltaPrefix))return entry;
+ const [id,i,j,part]=JSON.parse(entry.slice(deltaPrefix.length));
+ const base=(id===revision?copy:(await commands('read',{revision:id})).data)[k];
+ if(typeof base!=='string'||i+j>base.length||i<0||j<0||typeof part!=='string')throw Error('Alteração pendente incompatível.');
+ return base.slice(0,i)+part+base.slice(base.length-j)
+}
+function release(names){
+ if(!compact)return;
+ for(const k of names)if(bulk.has(k)&&!pending.has(k)&&!dirty.has(k)&&cache.get(k)===committed.get(k)&&raw(k)!=null)(window.removeCommitted204||remove).call(localStorage,k)
+}
 const dirty=new Set(),tracked=new Set(keys),cache=new Map();
 const marker='sqlite203',journal='sqlitePending203';
 const proto=Storage.prototype,read=proto.getItem,set=proto.setItem,remove=proto.removeItem;
 const raw=k=>read.call(localStorage,k);
 let mounted=false,recovery=false,revision=0;
 const pending=new Set();
-try{for(const k of JSON.parse(raw(journal)||'[]'))if(tracked.has(k))pending.add(k)}catch{keys.forEach(k=>pending.add(k))}
+try{for(const k of JSON.parse(raw(journal)||'[]'))if(tracked.has(k))pending.add(k)}catch{for(const k of keys)if(raw(k)!=null)pending.add(k)}
 function mark(k){
  if(pending.has(k))return;
  set.call(localStorage,journal,JSON.stringify([...pending,k]));pending.add(k)
@@ -29,16 +53,31 @@ proto.getItem=function(k){
 };
 for(const [method,original] of [['setItem',set],['removeItem',remove]])proto[method]=function(k,...args){
  if(stopped||this!==localStorage||!tracked.has(k))return original.call(this,k,...args);
- const previous=raw(k),next=method==='removeItem'?null:String(args[0]);
- if(previous===next&&(!mounted||cache.get(k)===next))return;
+ const previous=mounted?cache.get(k):raw(k),next=method==='removeItem'?null:String(args[0]);
+ if(previous===next)return;
+ const had=pending.has(k);
  mark(k);
- const result=original.call(this,k,...args);
- if(mounted)cache.set(k,next);
+ let result;
+ try{
+  if(mounted&&compact&&bulk.has(k)){
+   // A tombstone distinguishes a deletion from an interrupted marker write.
+   set.call(this,k,next===null?'@deleted204':pack(k,next));
+   cache.set(k,next);
+   if((k==='historicoTreinoV3'||k==='nutritionFoodsV125')&&next!==null&&previous!=null)window.history17?.(k,previous,next);
+  }else{
+   result=original.call(this,k,...args);
+   if(mounted)cache.set(k,next)
+  }
+ }catch(e){if(!had)acknowledge([k]);throw e}
  schedule(k);
  return result
 };
 function mount(data){
- for(const k of keys)cache.set(k,pending.has(k)?raw(k):data[k]??null);
+ for(const k of keys){
+  const value=data[k]??null;committed.set(k,value);
+  cache.set(k,pending.has(k)?(staged.has(k)?staged.get(k):raw(k)):value)
+ }
+ staged.clear();
  mounted=true;invalidarCache()
 }
 
@@ -56,7 +95,9 @@ function save(force=false){
   const json=JSON.stringify(values);
   try{
    const result=await commands('save',{json});revision=result?.revision||revision;
-   acknowledge(batch);failed=false
+   for(const k of batch)committed.set(k,values[k]);
+   acknowledge(batch);release(batch);failed=false;
+   if(compact&&batch.some(k=>bulk.has(k))&&typeof agendarEspelhoBackupExterno==='function')agendarEspelhoBackupExterno()
   }
   catch(e){batch.forEach(k=>dirty.add(k));failed=true;throw e}
  };
@@ -125,7 +166,8 @@ async function guardarOriginais202(values){
  })
 }
 async function initialize(){
- const current=raw(marker);
+ const current=raw(marker);compact=raw(format)==='1';
+ if(compact&&!current){recovery=true;throw Error("Marcador indisponível")}
  if(current){
   recovery=true;
   const {items}=await commands('list');
@@ -136,13 +178,21 @@ async function initialize(){
    catch{
     // The last verified browser mirror is retained independently of SQLite.
     const mirror=Object.fromEntries(keys.map(k=>[k,raw(k)]));
-    if(invalid(mirror).length||!Object.values(mirror).some(x=>x!=null))throw Error('Cópia incompleta');
+    if(compact||invalid(mirror).length||!Object.values(mirror).some(x=>x!=null))throw Error('Cópia incompleta');
     await commands('repair',{json:JSON.stringify(mirror)});
     copy=(await commands('read',{revision:(await commands('list')).items[0].id})).data
    }
    if(invalid(copy).length)throw Error('Dados inválidos no banco');
+   revision=latest.id;
    const changed=[];
    for(const k of keys){
+    if(compact&&bulk.has(k)){
+     if(pending.has(k)){
+      if(raw(k)==null)pending.delete(k);
+      else{staged.set(k,raw(k)==='@deleted204'?null:await unpack(k,copy));dirty.add(k)}
+     }
+     continue
+    }
     if(pending.has(k)){dirty.add(k);continue}
     const value=copy[k]??null;
     if(value===raw(k))continue;
@@ -151,9 +201,8 @@ async function initialize(){
    }
    // A prior APK or local import may have written directly to the mirror.
    for(const k of changed){mark(k);dirty.add(k)}
-   revision=latest.id;
    mount(copy);
-  }else keys.forEach(k=>dirty.add(k));
+  }else if(compact)throw Error('Banco local indisponível');else keys.forEach(k=>dirty.add(k));
   recovery=false
  }else keys.forEach(k=>dirty.add(k));
 
@@ -175,20 +224,20 @@ async function initialize(){
   setTimeout(()=>toast('Dados inválidos recuperados da última cópia íntegra disponível. Confira os registros recentes.','info'),1300)
  }
  initialized=true;
- if(!mounted||localStorage.getItem('verified202')!==APP_VERSION){
+ if(!mounted||!compact||localStorage.getItem('verified202')!==APP_VERSION){
   await verify();
-  set.call(localStorage,marker,'1')
+  set.call(localStorage,marker,'1');set.call(localStorage,format,'1');compact=true;release(bulk)
  }else await save();
  return true
 }
 let starting;
 function init(){return starting??=initialize().catch(e=>{failed=true;throw e})}
 window.storage18={schedule,save,restore,verify,init,requiresRecovery:()=>recovery,
- status:()=>({mounted,revision,pending:pending.size,failed}),list:async()=>{
+ status:()=>({mounted,compact,revision,pending:pending.size,failed}),list:async()=>{
  await save().catch(()=>{});
  const result=await commands('list');return {...result,failed}
 },clear:async()=>{
- stopped=true;clearTimeout(timer);indexedDB.deleteDatabase('TreinoAppRecovery202');await queue.catch(()=>{});try{await commands('clear');mounted=false;cache.clear();remove.call(localStorage,marker);remove.call(localStorage,journal)}catch(e){stopped=false;throw e}
+ stopped=true;clearTimeout(timer);indexedDB.deleteDatabase('TreinoAppRecovery202');await queue.catch(()=>{});try{await commands('clear');mounted=false;cache.clear();remove.call(localStorage,marker);remove.call(localStorage,format);remove.call(localStorage,journal)}catch(e){stopped=false;throw e}
 }};
 window.addEventListener('pagehide',()=>save().catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save().catch(()=>{})});

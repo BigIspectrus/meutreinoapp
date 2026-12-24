@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp</title>
   <script src="./boot20.js"></script>
-  <meta name="treinoapp-version" content="20.3.0">
-  <meta name="treinoapp-build" content="2026.12.24.17">
+  <meta name="treinoapp-version" content="20.4.0">
+  <meta name="treinoapp-build" content="2026.12.24.18">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1045,7 +1045,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Em Evolução, abra Resumo mensal para comparar o desempenho, as refeições e o peso. A projeção indica quando as pesagens estão muito espaçadas.</p><p>As anotações de encerramento ficam vinculadas à sessão. No Android, o banco SQLite confere os dados na abertura e mantém uma cópia de segurança local.</p></div>
+      <p>Os históricos maiores passam a ficar no SQLite. O app confere a gravação antes de remover a cópia antiga do navegador.</p><p>Se uma edição for interrompida, use Retomar para revisar o rascunho. Nada é registrado automaticamente.</p><p>As ferramentas de treino, alimentação e corpo agora estão agrupadas por assunto.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -1056,7 +1056,7 @@
   <label for="nutritionPlanningDate">Data prevista</label><input type="date" id="nutritionPlanningDate" onchange="mudarDataPlanejamento(this.value)">
   <div class="workflow-summary" id="nutritionPlanningSummary"></div><div id="nutritionPlanningList"></div>
   <button class="btn btn-primary" onclick="novaRefeicaoPlanejada()">Montar refeição para o plano</button>
-  <details class="workflow-details"><summary>Usar refeição pronta</summary><select id="nutritionPlanningTemplate"></select><button class="btn btn-outline" onclick="adicionarProntaAoPlanejamento()">Adicionar ao planejamento</button></details>
+  <details class="workflow-details"><summary>Usar refeição pronta</summary><select id="nutritionPlanningTemplate" aria-label="Refeição pronta"></select><button class="btn btn-outline" onclick="adicionarProntaAoPlanejamento()">Adicionar ao planejamento</button></details>
   <div class="modal-footer"><button class="btn btn-ghost" onclick="fecharModal('modalNutritionPlanning')">Fechar</button></div>
 </div></div>
 <div class="modal-overlay" id="modalConsumeNutritionPlan"><div class="modal">
@@ -1064,14 +1064,14 @@
   <div class="row"><div class="form-group col"><label>Data em que comeu</label><input type="date" id="nutritionConsumePlanDate"></div><div class="form-group col"><label>Horário</label><input type="time" id="nutritionConsumePlanTime"></div></div>
   <div class="modal-footer"><button class="btn btn-ghost" onclick="fecharModal('modalConsumeNutritionPlan')">Cancelar</button><button class="btn btn-primary" onclick="confirmarConsumoPlanoAlimentar()">Registrar consumo</button></div>
 </div></div>
-<div class="modal-overlay" id="modalExerciseProfileCatalog"><div class="modal"><div class="modal-title">Exercícios e aparelhos</div><p class="nutrition-note">Guarde regulagens, alternativas e músculos por exercício.</p><select id="exerciseProfileCatalog" onchange="abrirPerfilExercicio(this.value)"></select><div class="modal-footer"><button class="btn btn-ghost" onclick="fecharModal('modalExerciseProfileCatalog')">Fechar</button></div></div></div>
+<div class="modal-overlay" id="modalExerciseProfileCatalog"><div class="modal"><div class="modal-title">Exercícios e aparelhos</div><p class="nutrition-note">Guarde regulagens, alternativas e músculos por exercício.</p><select id="exerciseProfileCatalog" aria-label="Exercício para configurar" onchange="abrirPerfilExercicio(this.value)"></select><div class="modal-footer"><button class="btn btn-ghost" onclick="fecharModal('modalExerciseProfileCatalog')">Fechar</button></div></div></div>
 <div class="modal-overlay" id="modalExerciseProfile"><div class="modal">
   <div class="modal-title" id="exerciseProfileTitle">Configuração do exercício</div><details id="machineSetup"><summary>Regulagem e foto do aparelho</summary>
 <div class="machine-grid"><label>Banco<input maxlength="45" id="machineSeat" placeholder="Altura 4"></label><label>Encosto<input maxlength="45" id="machineBack" placeholder="Posição 2"></label><label>Cabo<input maxlength="45" id="machineCable" placeholder="Altura 5"></label><label>Pegada<input maxlength="45" id="machineGrip" placeholder="Neutra"></label></div>
 <p class="nutrition-note">A foto fica só neste aparelho, fora do backup. A alteração da foto é imediata.</p>
 <img id="machinePhoto" alt="Foto do aparelho" hidden><input type="file" accept="image/*" id="machineFile" aria-label="Escolher foto do aparelho"><button type="button" class="btn btn-ghost" id="machineDelete" hidden>Remover foto</button></details><label for="exerciseProfileNotes">Anotações do aparelho</label><textarea id="exerciseProfileNotes" rows="3" maxlength="1000" placeholder="Banco na posição 3, apoio na altura 2, pegada..."></textarea>
   <details class="workflow-details" open><summary>Como registrar a carga</summary><label for="exerciseLoadMode">Tipo de carga deste exercício</label><select id="exerciseLoadMode" onchange="atualizarAjudaTipoCarga()"></select><p class="nutrition-note" id="exerciseLoadHelp"></p><p class="nutrition-note">A escolha vale para novos registros; não altera o histórico. Comparativos e PRs separam os tipos. Volume usa os kg informados × reps, sem conversão entre tipos.</p></details>
-  <details class="workflow-details" open><summary>Alternativas favoritas</summary><select id="exerciseAlternativeSelect"></select><button class="btn btn-outline btn-sm" onclick="adicionarFavoritoPerfil()">Adicionar favorito</button><div id="exerciseAlternativeList"></div><p class="nutrition-note">A carga não é transferida entre aparelhos. A alternativa usa seu próprio histórico.</p></details>
+  <details class="workflow-details" open><summary>Alternativas favoritas</summary><select id="exerciseAlternativeSelect" aria-label="Exercício alternativo"></select><button class="btn btn-outline btn-sm" onclick="adicionarFavoritoPerfil()">Adicionar favorito</button><div id="exerciseAlternativeList"></div><p class="nutrition-note">A carga não é transferida entre aparelhos. A alternativa usa seu próprio histórico.</p></details>
   <details class="workflow-details" id="exerciseMuscleDetails"><summary>Músculos trabalhados · cadastro manual</summary><p class="nutrition-note">Selecione os principais para contar séries diretas e os secundários para exposições indiretas.</p><strong>Principais</strong><div class="muscle-options" id="exerciseMuscles-primary"></div><strong>Secundários</strong><div class="muscle-options" id="exerciseMuscles-secondary"></div></details>
   <div class="modal-footer"><button class="btn btn-ghost" onclick="fecharModal('modalExerciseProfile')">Cancelar</button><button class="btn btn-primary" onclick="salvarPerfilExercicio()">Guardar configuração</button></div>
 </div></div>
@@ -2317,14 +2317,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '20.3.0';
-const APP_BUILD = '2026.12.24.17';
+const APP_VERSION = '20.4.0';
+const APP_BUILD = '2026.12.24.18';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v20.3.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v20.4.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2411,6 +2411,7 @@ function grupoDoExercicio(nome) {
 let swReg = null;
 
 window.onload = async function() {
+  if(localStorage.getItem('sqliteBulk204')&&!window.storage18){location.replace('./rescue20.html');return}
   if(window.storage18)try{if(!await storage18.init())return}catch(e){
    if(storage18.requiresRecovery()){location.replace('./rescue20.html');return}
    setTimeout(()=>toast('Não foi possível conferir a cópia SQLite. Verifique o armazenamento antes de atualizar.','warn'),1800)
@@ -4050,7 +4051,7 @@ function importarBackup(event) {
   };
   reader.readAsText(file);
 }
-async function resetarDados() { try{await window.storage18?.clear()}catch{return toast('Não foi possível limpar o histórico local.','error')} indexedDB.deleteDatabase('TreinoPhotos17');localStorage.removeItem('sessionContext203');localStorage.removeItem('resume201');const keys=['personal17','nutritionMealDraftV1290','nutritionUsualPortionsV1290','nutritionPlansV1290','exerciseProfilesV1290','muscleGoalsV1291','recycleBinV12100','oneHandModeV12100','homeLayoutV1288','historicoTreinoV3','pesoCorporal','exerciciosCustomizadosV3','treinosTemplates','temaPreferido','userProfile','treinoMetas','conquistasDesbloqueadas','perfilPublico','treinoScores','timerSom','restVibration','restNotificationSound','backupConfig','descansoPadrao','effortMode','settingsCategory','_rascunhoTreino','_onboardingV9','_onboardingV10','_onboardingV11','_lastSeenVersion','_lastSnapshotDay','_restTimerEndAt','wakeLockEnabled','academiaModeEnabled','plateBarWeight','platePreset','healthLinksV12','healthPendingV12','healthHrMax','healthAutoSync','healthWriteEnabled','weeklyPlanV12','healthRecoveryCacheV12','healthActivityCacheV128','activityPreferencesV1283','movementGoalsV1286','nutritionGoalsV125','nutritionFoodsV125','nutritionEntriesV125','hydrationV1219','nutritionDayStatusV1285','nutritionRecipesV1251','nutritionMealTemplatesV1251','nutritionCatalogCacheV1251','nutritionCatalogCacheV1252','nutritionUsdaKeyV1251','nutritionHealthEnabledV1252','nutritionHealthSyncV1252','_nativeNutritionSyncV125','_nativeNutritionSyncV1251','_nativeNutritionSyncV1252','_appErrors']; keys.forEach(k=>localStorage.removeItem(k)); invalidarCache(); toast('Dados do TreinoApp apagados. Recarregando...','info'); setTimeout(()=>location.reload(),1000); }
+async function resetarDados() { try{await window.storage18?.clear()}catch{return toast('Não foi possível limpar o histórico local.','error')} indexedDB.deleteDatabase('TreinoPhotos17');localStorage.removeItem('sessionContext203');localStorage.removeItem('editor204');localStorage.removeItem('resume201');const keys=['personal17','nutritionMealDraftV1290','nutritionUsualPortionsV1290','nutritionPlansV1290','exerciseProfilesV1290','muscleGoalsV1291','recycleBinV12100','oneHandModeV12100','homeLayoutV1288','historicoTreinoV3','pesoCorporal','exerciciosCustomizadosV3','treinosTemplates','temaPreferido','userProfile','treinoMetas','conquistasDesbloqueadas','perfilPublico','treinoScores','timerSom','restVibration','restNotificationSound','backupConfig','descansoPadrao','effortMode','settingsCategory','_rascunhoTreino','_onboardingV9','_onboardingV10','_onboardingV11','_lastSeenVersion','_lastSnapshotDay','_restTimerEndAt','wakeLockEnabled','academiaModeEnabled','plateBarWeight','platePreset','healthLinksV12','healthPendingV12','healthHrMax','healthAutoSync','healthWriteEnabled','weeklyPlanV12','healthRecoveryCacheV12','healthActivityCacheV128','activityPreferencesV1283','movementGoalsV1286','nutritionGoalsV125','nutritionFoodsV125','nutritionEntriesV125','hydrationV1219','nutritionDayStatusV1285','nutritionRecipesV1251','nutritionMealTemplatesV1251','nutritionCatalogCacheV1251','nutritionCatalogCacheV1252','nutritionUsdaKeyV1251','nutritionHealthEnabledV1252','nutritionHealthSyncV1252','_nativeNutritionSyncV125','_nativeNutritionSyncV1251','_nativeNutritionSyncV1252','_appErrors']; keys.forEach(k=>localStorage.removeItem(k)); invalidarCache(); toast('Dados do TreinoApp apagados. Recarregando...','info'); setTimeout(()=>location.reload(),1000); }
 
 
 // ════════════════════════════════════════════════
@@ -6917,5 +6918,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./tools17.js"></script>
 <script src="./builder18.js"></script>
 <script src="./focus183.js"></script>
+<script src="./editors204.js"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 (()=>{
  'use strict';
+ window.removeCommitted204=Storage.prototype.removeItem;
  const flag='boot20',started=performance.now();
  try{
   const failures=Number(localStorage.getItem(flag))||0;

@@ -2,18 +2,25 @@
 <style>body{background:#101827;color:#ecf3ff;font:16px/1.5 system-ui;padding:12vh 6vw;max-width:480px;margin:auto}button{background:#83e7c3;color:#102138;border:0;border-radius:16px;padding:15px;width:100%;margin:8px 0;font:inherit}</style></head>
 <body><h1>Inicialização segura</h1><p>O app encontrou erros ao abrir. Guarde uma cópia dos dados antes de tentar novamente. Fotos locais ficam separadas.</p>
 <button id="export20">Salvar cópia de emergência</button><button id="retry20">Tentar abrir o aplicativo</button><p id="result"></p>
-<script src="backup17.js"></script><script>
+<script src="native-bridge.js"></script><script src="backup17.js"></script><script>
 document.getElementById('retry20').onclick=()=>{localStorage.removeItem('boot20');location.replace('./index.html')};
 document.getElementById('export20').onclick=async()=>{
  const result=document.getElementById('result');
  try{
  const data={app:'TreinoApp'};
  for(const k of [...window.restoreKeys17,'personal17','nutritionDayStatusV1285'])data[k]=localStorage.getItem(k);
+ if(localStorage.getItem('sqliteBulk204')){
+  const history=window.TreinoNativeBridge.historyStore,items=(await history({action:'list'})).items;
+  let snapshot;
+  for(const item of items)try{snapshot=(await history({action:'read',revision:item.id})).data;break}catch{}
+  if(!snapshot)throw Error('Nenhuma revisão íntegra disponível');
+  for(const k of Object.keys(snapshot))data[k]=snapshot[k]
+ }
  const fileName='TreinoApp-resgate-'+Date.now()+'.json',content=JSON.stringify(data);
  const native=window.Capacitor?.Plugins?.TreinoNative;
  if(native?.saveTextFile)await native.saveTextFile({fileName,content,mimeType:'application/json'});
  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));a.download=fileName;a.click()}
- result.textContent='Confira se o arquivo foi salvo antes de continuar. A cópia pode conter registros danificados.'
+ result.textContent='Confira o arquivo salvo. No SQLite, o resgate usa a revisão íntegra mais recente disponível e não inclui alterações pendentes.'
  }catch(e){result.textContent='Não foi possível salvar. Seus dados não foram removidos.'}
 };
 </script></body></html>

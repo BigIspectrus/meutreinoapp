@@ -355,8 +355,18 @@ window.reviewMeals19=entries=>{
  return !flags.length||confirm('Confira antes de registrar\n\n'+flags.slice(0,6).join('\n')+'\n\nSalvar mesmo assim?')
 };
 function nutrition(){
- page('Planejar alimentação');link('Consumo e porções do mês',()=>report202('food'));body.append(btn('Ler rótulo pela câmera',go(()=>abrirLeitorRotulo())));link('Completar macros',closeMacros20);link('Cardápio e compras',menu20);link('Balança e rendimento',scale20);
- link('Quanto cabe hoje?',portions19);link('Montar refeição por metas',compose19);link('Metas por refeição',mealTargets);link('Nomes aprendidos e abreviações',aliases19);
+ page('Planejar alimentação');
+ section('Refeições e metas');
+ link('Cardápio e compras',menu20);link('Repetir itens de outra refeição',repeatFood);
+ link('Metas por refeição',mealTargets);link('Completar macros',closeMacros20);
+ link('Montar refeição por metas',compose19);link('Quanto cabe hoje?',portions19);
+ link('Simular o dia e calcular porções',()=>simulate(false));
+ section('Alimentos e preparo');
+ body.append(btn('Ler rótulo pela câmera',go(()=>abrirLeitorRotulo())));
+ link('Balança, tara e peso cru',scale20);link('Rendimento de receitas',()=>simulate(true));
+ link('Comparar dois alimentos',compareFoods);link('Conferir a biblioteca',foodAudit);
+ section('Atalhos e preferências');
+ link('Abreviações de alimentos',aliases19);
  link('Refeição habitual do widget',()=>{
   page('Refeição habitual');
   note('No widget combinado, escolha Refeição habitual como botão principal. O atalho abre a prévia para revisão.');
@@ -364,11 +374,6 @@ function nutrition(){
   body.append(txt,btn('Guardar atalho',()=>{if(save({usual:txt.value.trim()}))back()}));
   if(txt.value)body.append(btn('Revisar para hoje',go(openUsual17)))
  });
- link('Simular o dia e calcular porções',()=>simulate(false));
- link('Rendimento de receitas e preparo',()=>simulate(true));
- link('Repetir itens de outra refeição',repeatFood);
- link('Comparar dois alimentos',compareFoods);
- link('Conferir a biblioteca',foodAudit);
  link('Salvo para digitação',()=>{
   page('Preferências por texto');const foods=catalogoTextoRefeicao();
   note('Suas escolhas manuais são priorizadas na próxima prévia. Toque para esquecer.');
@@ -377,9 +382,11 @@ function nutrition(){
    const b=btn(word+' → '+(f?.name||'Indisponível'),()=>{learn17(word,null);b.remove()});body.append(b)
   }
  });
- const entries=getRegistrosNutricao(),week=dates(now(),7),marks=getEstadoDiasNutricao();
+ section('Acompanhamento');
+ link('Consumo e porções do mês',()=>report202('food'));
+ const week=dates(now(),7),marks=getEstadoDiasNutricao();
  let balance=0,count=0;
- for(const d of week){const g=getMetasNutricao(d),rows=entries.filter(x=>x.date===d);
+ for(const d of week){const g=getMetasNutricao(d),rows=getRegistrosNutricao(d);
   if(g&&estadoDiaNutricao(d,rows,marks).state==='complete'){balance+=totaisNutricao(rows).kcal-g.kcal;count++}}
  link('Histórico das metas',()=>{
   page('Metas por vigência');const versions=storedNutritionGoals().versions17||[];
@@ -392,7 +399,7 @@ function nutrition(){
  });
  section('Últimos 7 dias');
  note(count?count+' dias concluídos com meta · '+fmt(Math.abs(balance),0)+' kcal '+(balance>0?'acima':'abaixo')+' do total planejado.':'Sem dias concluídos com meta.');
- const freq=group(entries.filter(r=>r.date<=now()&&r.date>=offset(now(),-29)),r=>r.name);
+ const freq=group(dates(now(),30).flatMap(d=>getRegistrosNutricao(d)),r=>r.name);
  const common=[...freq].sort((a,b)=>b[1].length-a[1].length).slice(0,6);
  if(common.length){section('Mais usados em 30 dias');for(const [name,a] of common)body.append(btn(name+' · '+a.length+' vezes',()=>sendFood([a.at(-1)])))}
 }
@@ -973,12 +980,19 @@ function compare19(){
 }
 
 function training(){
- page('Planejar treino');link('Análise das séries',()=>report202('train'));body.append(btn('Calculadora de anilhas',go(()=>abrirModalAnilhas())),btn('Versões das fichas',changes));link('Linha do tempo da sessão',session20);link('Treinos que cabem no meu tempo',sessionsByTime20);link('Estímulo por músculo',stimulus20);link('Histórico por lado',bilateral20);link('Desempenho por exercício',coach19);link('Trocas frequentes',swaps19);
- link('Evolução por aparelho',exercise);
- link('Treino com tempo limitado',shortSession);
- link('Planejar ciclos',cycles);
- link('Intervalo entre estímulos',muscles);
+ page('Planejar treino');
+ section('Fichas e duração');
+ link('Duração habitual das fichas',sessionsByTime20);
+ link('Adaptar treino ao tempo disponível',shortSession);
+ link('Planejar ciclos',cycles);link('Versões das fichas',changes);
+ section('Exercícios e aparelhos');
+ body.append(btn('Calculadora de anilhas',go(()=>abrirModalAnilhas())));
+ link('Evolução por aparelho',exercise);link('Trocas frequentes',swaps19);
+ link('Desempenho por exercício',coach19);link('Histórico por lado',bilateral20);
+ section('Volume e recuperação');
  body.append(btn('Metas de séries por músculo',go(abrirMetasSeriesMusculares)));
+ link('Estímulo por músculo',stimulus20);link('Intervalo entre estímulos',muscles);
+ link('Linha do tempo da sessão',session20);link('Análise das séries',()=>report202('train'));
  const pending=plans174().filter(m=>m.start>now()).sort((a,b)=>a.start.localeCompare(b.start));
  const current=cycle174(now());if(current)note(current.name+' · semana '+current.week+' de '+current.count+' · '+phases174[current.phase]);else if(pending.length)note('Próximo ciclo · '+day(pending[0].start)+' · '+pending[0].name)
 }
@@ -2489,7 +2503,14 @@ if(localStorage.getItem('mask19'))privacy19();
 const oldBack19=window.back15;
 window.back15=()=>curtain.open||oldBack19?.();
 window.features18={report202,query201,switch201,plates201,sides20,progress20,session20,sessionsByTime20,stimulus20,bilateral20,cut20,composition20,calendarBody20,closeMacros20,menu20,scale20,sleep20,customDates20,speed20,sunday197,diagnostic197,compareFood197,week197,weight197,quality19,integrity19,map19,phases19,variation19,coach19,swaps19,compare19,compose19,portions19,mealTargets,aliases19,daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
- page('Corpo');link('Projeção por fase',cut20);link('Composição corporal',composition20);link('Calendário de fotos',calendarBody20);link('Peso e desempenho',weight197);link('Mapa de medidas',map19);link('Fases corporais',phases19);link('Oscilações de peso',variation19);link('Gasto estimado',energy);link('Medidas e marcos',log);link('Fotos de evolução',()=>photos())
+ page('Corpo');
+ section('Peso e tendência');
+ link('Peso e desempenho',weight197);link('Oscilações de peso',variation19);
+ link('Gasto estimado',energy);link('Fases corporais',phases19);link('Projeção por fase',cut20);
+ section('Medidas e fotos');
+ link('Mapa de medidas',map19);link('Composição corporal',composition20);link('Medidas e marcos',log);
+ link('Fotos de evolução',()=>photos());link('Calendário de fotos',calendarBody20)
+
 }};
 window.find18=[
  ['Resumo mensal','relatório desempenho fadiga sono ordem estagnação projeções macros carboidratos',()=>report202()],

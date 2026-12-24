@@ -257,3 +257,10 @@ body.keyboard202 :is(input,textarea,select){scroll-margin-block:76px}
 #sub-central .extras18:has(>.action18:nth-child(3):last-child){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #sub-central .extras18:has(>.action18:nth-child(3):last-child) .action18{font-size:.82rem;min-width:0;line-height:1.3;min-height:48px;padding:9px 4px;hyphens:none}
 @media(max-width:340px){#sub-central .extras18:has(>.action18:nth-child(3):last-child){grid-template-columns:1fr}}
+
+#draft204{position:fixed;left:12px;right:12px;bottom:calc(86px + var(--safe-area-inset-bottom,0px));background:var(--surface);color:var(--text);border:1px solid var(--accent);border-radius:16px;box-shadow:0 6px 20px #0003;display:flex;align-items:center;max-width:540px;margin:auto;z-index:410}
+#draft204 button{min-height:48px;padding:10px;background:none;color:inherit;font-weight:600;border:0}
+#draft204 button:first-child{flex:1;color:var(--accent)}
+body:has(dialog[open],.modal-overlay.open) #draft204,body.keyboard202 #draft204{display:none}
+:is(button,a,input,select,summary,textarea,[tabindex]):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
