@@ -214,3 +214,7 @@ body[data-theme=light] .indicators16 .v-tile svg{color:var(--blue19)}
 #nutritionMealDraft .review191 .meal-draft-remove{grid-row:1;grid-column:2;width:40px}
 #nutritionMealDraft .review191 .flow-food-name{grid-row:1;grid-column:1}
 #modalNutritionAdd .review191 .flow-food-quantity :is(input,select){padding-inline:10px}
+
+.lab17 button.v-row:focus-visible{outline:2px solid var(--tone19);outline-offset:-2px}
+.lab17 p{white-space:pre-line}
+#sub-central .extras18{margin:0 0 12px}

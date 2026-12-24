@@ -12,7 +12,7 @@ internal class RestRing(context: Context, private val trackColor: Int, private v
     private val bounds = RectF()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 3.5f * density
+        strokeWidth = 4.5f * density
         strokeCap = Paint.Cap.ROUND
     }
     private var fraction: Float? = null
@@ -20,8 +20,10 @@ internal class RestRing(context: Context, private val trackColor: Int, private v
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-    fun show(active: Boolean, progress: Float?) {
-        if (running == active && fraction == progress) return
+    private var urgent = false
+    fun show(active: Boolean, progress: Float?, low: Boolean) {
+        if (running == active && fraction == progress && urgent == low) return
+        urgent = low
         running = active
         fraction = progress
         invalidate()
@@ -39,7 +41,7 @@ internal class RestRing(context: Context, private val trackColor: Int, private v
         canvas.drawOval(bounds, paint)
         val remainder = fraction ?: return
         if (remainder > 0f) {
-            paint.color = progressColor
+            paint.color = if (urgent) 0xFFFFAD9A.toInt() else progressColor
             canvas.drawArc(bounds, -90f, 360f * remainder, false, paint)
         }
     }

@@ -1,7 +1,7 @@
 {
-  "version": "19.0.2",
-  "versionCode": 190002,
-  "build": "2026.12.24.11",
+  "version": "19.7.0",
+  "versionCode": 190700,
+  "build": "2026.12.24.12",
   "commit": "local-build",
   "deployedAt": null,
   "channel": "source"

@@ -63,6 +63,7 @@ class WorkoutForegroundService : Service() {
                 nextExercise = intent.getStringExtra(EXTRA_NEXT_EXERCISE).orEmpty(),
                 nextSetNumber = intent.getIntExtra(EXTRA_NEXT_SET, 0),
                 nextExerciseSets = intent.getIntExtra(EXTRA_NEXT_EXERCISE_SETS, 0),
+                nextPlan = intent.getStringExtra("nextPlan197").orEmpty(),
                 nextSetStates = intent.getStringExtra(EXTRA_NEXT_SET_STATES).orEmpty(),
                 nextOrdinal = intent.getIntExtra(EXTRA_NEXT_ORDINAL, -1),
                 sessionId = intent.getStringExtra(EXTRA_SESSION).orEmpty(),
@@ -125,6 +126,7 @@ class WorkoutForegroundService : Service() {
             editor.putLong(KEY_REST_END, 0L)
                 .putLong(KEY_REST_DURATION, 0L)
                 .putBoolean(KEY_REST_FINISHED, false)
+                .remove("currentPlan197").remove("nextPlan197")
                 .remove(KEY_EXERCISE_SET_STATES)
                 .putBoolean(KEY_PAUSED, false)
                 .putLong(KEY_PAUSED_AT, 0L)
@@ -151,6 +153,7 @@ class WorkoutForegroundService : Service() {
         if (intent.hasExtra(EXTRA_DONE)) editor.putInt(KEY_DONE, intent.getIntExtra(EXTRA_DONE, 0))
         if (intent.hasExtra(EXTRA_SET)) editor.putInt(KEY_SET, intent.getIntExtra(EXTRA_SET, 0))
         if (intent.hasExtra(EXTRA_EXERCISE_SETS)) editor.putInt(KEY_EXERCISE_SETS, intent.getIntExtra(EXTRA_EXERCISE_SETS, 0))
+        intent.getStringExtra("currentPlan197")?.let { editor.putString("currentPlan197", it.take(64)) }
         intent.getStringExtra(EXTRA_EXERCISE_SET_STATES)?.let { editor.putString(KEY_EXERCISE_SET_STATES, it.take(40)) }
         if (intent.hasExtra(EXTRA_SET_RUNNING)) {
             val running = intent.getBooleanExtra(EXTRA_SET_RUNNING, false)
@@ -170,6 +173,7 @@ class WorkoutForegroundService : Service() {
         nextExercise: String,
         nextSetNumber: Int,
         nextExerciseSets: Int,
+        nextPlan: String,
         nextSetStates: String,
         nextOrdinal: Int,
         sessionId: String,
@@ -190,6 +194,7 @@ class WorkoutForegroundService : Service() {
             .putString(KEY_NEXT_EXERCISE, nextExercise)
             .putInt(KEY_NEXT_SET, nextSetNumber)
             .putInt(KEY_NEXT_EXERCISE_SETS, nextExerciseSets)
+            .putString("nextPlan197", nextPlan.take(64))
             .putString(KEY_NEXT_SET_STATES, nextSetStates.take(40))
             .putInt(KEY_NEXT_ORDINAL, nextOrdinal)
             .putString(KEY_NEXT_SESSION, resolvedSession)
@@ -305,6 +310,7 @@ class WorkoutForegroundService : Service() {
                 elapsedMs = ((if (paused && pausedAt > 0L) pausedAt else now) - startedAt -
                     prefs.getLong(KEY_PAUSED_TOTAL, 0L)).coerceAtLeast(0L),
                 restEndsAt = if (active) rest else 0L,
+                plan = if (!showExercise) "" else prefs.getString(if (useNext) "nextPlan197" else "currentPlan197", "").orEmpty(),
                 exerciseSetStates = if (!showExercise) "" else prefs.getString(
                     if (useNext) KEY_NEXT_SET_STATES else KEY_EXERCISE_SET_STATES, ""
                 ).orEmpty(),
@@ -353,7 +359,7 @@ class WorkoutForegroundService : Service() {
                 putString(KEY_EXERCISE, nextExercise)
                 putInt(KEY_SET, nextSet)
                 putInt(KEY_EXERCISE_SETS, prefs.getInt(KEY_NEXT_EXERCISE_SETS, 0))
-                putString(KEY_EXERCISE_SET_STATES, prefs.getString(KEY_NEXT_SET_STATES, ""))
+                putString(KEY_EXERCISE_SET_STATES, prefs.getString(KEY_NEXT_SET_STATES, "")).putString("currentPlan197", prefs.getString("nextPlan197", ""))
             }
         }.apply()
         val targetToken = prefs.getString(KEY_NEXT_TOKEN, "").orEmpty()
@@ -476,7 +482,7 @@ class WorkoutForegroundService : Service() {
             .putString(KEY_EXERCISE, exercise)
             .putInt(KEY_SET, setNumber)
             .putInt(KEY_EXERCISE_SETS, prefs.getInt(KEY_NEXT_EXERCISE_SETS, 0))
-            .putString(KEY_EXERCISE_SET_STATES, prefs.getString(KEY_NEXT_SET_STATES, ""))
+            .putString(KEY_EXERCISE_SET_STATES, prefs.getString(KEY_NEXT_SET_STATES, "")).putString("currentPlan197", prefs.getString("nextPlan197", ""))
             .putBoolean(KEY_SET_RUNNING, true)
             .putLong(KEY_PENDING_SET_STARTED_AT, startedAt)
             .putString(KEY_PENDING_SET_EXERCISE, exercise)

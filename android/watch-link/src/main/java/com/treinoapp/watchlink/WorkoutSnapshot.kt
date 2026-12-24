@@ -21,6 +21,7 @@ data class WorkoutSnapshot(
     val exerciseSetStates: String = "",
     val restDurationMs: Long = 0L,
     val restFinished: Boolean = false,
+    val plan: String = "",
 ) {
     fun ageAt(now: Long): Long = (now - sentAt).coerceAtLeast(0L)
     fun isFresh(now: Long): Boolean = ageAt(now) <= STALE_MS
@@ -48,6 +49,7 @@ data class WorkoutSnapshot(
         dataMap.putLong("restEnd", restEndsAt)
         dataMap.putString("setStates", exerciseSetStates)
         dataMap.putLong("restDuration", restDurationMs)
+        dataMap.putString("plan197", plan.take(64))
         dataMap.putBoolean("restFinished", restFinished)
     }.asPutDataRequest().setUrgent()
 
@@ -73,6 +75,7 @@ data class WorkoutSnapshot(
                     map.getBoolean("paused"), sent, map.getLong("elapsed").coerceAtLeast(0L), map.getLong("restEnd"),
                     map.getString("setStates").orEmpty().takeIf { it.length <= 40 && it.all { state -> state in "dsap" } }.orEmpty(),
                     map.getLong("restDuration").coerceAtLeast(0L), map.getBoolean("restFinished"),
+                    map.getString("plan197").orEmpty().take(64),
                 )
             }.getOrNull()
         }

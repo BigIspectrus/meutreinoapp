@@ -116,6 +116,7 @@ function startNutritionMealEditor(kind,reference){
   mealEditorField('mealEditSave').textContent=saved?'Registrar refeição':'Salvar alterações';
   mealEditorField('mealEditScale').hidden=!saved;
   mealEditorField('mealEditScaleValue').value='1';
+  if(mealEditorField('portion197'))mealEditorField('portion197').hidden=true;
   renderNutritionMealEditor();
   mealEditorField('modalNutritionMealEditor').classList.add('open');
 }
@@ -145,8 +146,10 @@ function renderNutritionMealEditorTotals(){
 }
 function scaleNutritionMealEditor(){
   if(!nutritionMealEdit||nutritionMealEdit.kind!=='saved')return;
-  const scale=Number(mealEditorField('mealEditScaleValue').value);
-  if(![.5,1,1.5,2].includes(scale))return;
+  const raw=mealEditorField('mealEditScaleValue').value,custom=mealEditorField('portion197');
+  if(custom)custom.hidden=raw!=='custom';
+  const scale=raw==='custom'?Number(custom.querySelector('input').value)/100:Number(raw);
+  if(!(scale>=.01&&scale<=10)){toast('Informe de 1 a 1.000%.','warn');return}
   for(const row of nutritionMealEdit.rows)row.grams=arredondarNutricao(row.entry.grams*scale);
   renderNutritionMealEditor();
 }
@@ -157,6 +160,10 @@ function saveNutritionMealEditor(event){
   event.preventDefault();
   const edit=nutritionMealEdit;
   if(!edit||edit.saving)return;
+  if(edit.kind==='saved'&&mealEditorField('mealEditScaleValue')?.value==='custom'){
+   const pct=mealEditorField('portion197').querySelector('input').valueAsNumber;
+   if(!(pct>=1&&pct<=1000))return toast('Confira o percentual da refeição.','warn')
+  }
   const date=mealEditorField('mealEditDate').value,meal=mealEditorField('mealEditType').value;
   const values=edit.rows.map(mealEditorValue);
   if(!TreinoWorkflowStore.validDate(date)||date>hoje()||!NUTRITION_MEALS.some(item=>item.id===meal)||values.some(item=>!item))return toast('Confira a refeição, as quantidades e escolha uma data até hoje.','warn');
@@ -242,6 +249,14 @@ mealEditRows.addEventListener('click',event=>{
   const swap=event.target.closest('[data-meal-swap]');
   if(swap&&nutritionMealEdit){
     const row=nutritionMealEdit.rows[Number(swap.dataset.mealSwap)],food=nutritionMealEdit.catalog.find(item=>item.id===swap.dataset.foodId);
-    if(food){row.food=food.id===row.entry.foodId?null:food;renderNutritionMealEditor();}
+    if(food){
+      const current=mealEditorValue(row);
+      const perGram=food.id===row.entry.foodId?row.entry.kcal/row.entry.grams:food.kcal100/100;
+      if(current?.kcal>0&&perGram>0){
+        const grams=arredondarNutricao(current.kcal/perGram);
+        if(grams>0&&grams<=5000&&grams!==row.grams&&confirm('Usar '+grams+' g de '+food.name+' para manter cerca de '+Math.round(current.kcal)+' kcal? Ao cancelar, a troca manterá o peso atual.'))row.grams=grams;
+      }
+      row.food=food.id===row.entry.foodId?null:food;renderNutritionMealEditor();
+    }
   }
 });

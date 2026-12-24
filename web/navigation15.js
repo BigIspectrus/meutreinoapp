@@ -74,12 +74,14 @@ function displayStats(){
  }
  const feature=(title,id)=>button(title,()=>window.features18[id](),'action18');
  const groups18=categories.children;
- groups18[0].append(feature('Medidas, fotos e gasto estimado','body'));
+ groups18[0].append(feature('Peso, desempenho, fotos e medidas','body'));
  groups18[1].append(feature('Recuperação e rendimento','recovery'),feature('Desempenho por exercício','coach19'));
  groups18[2].append(feature('Modalidades e percursos','cardio'));
  const exportBtn=button('Exportar',()=>window.openPerformance154('export'),'export16');
  const header=el('div','head16');header.append(el('strong','','Resumo do período'),exportBtn);
- hub.append(header,toolbar,feature('Comparar períodos','reports'),categories,top);
+ const reports197=el('div','extras18');
+ reports197.append(feature('Resumo semanal','week197'),feature('Comparar períodos','reports'));
+ hub.append(header,toolbar,reports197,categories,top);
  const more=el('details','section155');
  more.append(el('summary','','Ferramentas de treino'));
  for(const [id,name] of Object.entries({metas:'Metas de carga e previsões',streak:'Frequência e recordes',rm:'Aquecimento e calculadora de 1RM'}))more.append(button(name,()=>overview(id)));
@@ -227,7 +229,7 @@ manage.append(el('summary','','Importar e revisar duplicados'),importFood,duplic
 library.replaceChildren(mine,recipes,el('h3','label155','Adicionar à biblioteca'),create,catalog,barcode,manage);
 analytics.append(button('Metas e micronutrientes',()=>abrirMetasNutricao()),button('Relatório mensal',()=>abrirRelatorioMensalNutricao()),$('nutritionWeekly'));
 if(planner){planner.textContent='Planejar refeições';plan.append(planner)}
-plan.prepend(button('Quanto cabe hoje?',()=>window.features18.portions19()),button('Montar refeição por metas',()=>window.features18.compose19()),button('Metas, preparo e outras ferramentas',()=>window.features18.nutrition()));
+plan.prepend(button('Comparar e trocar alimentos',()=>window.features18.compareFood197()),button('Quanto cabe hoje?',()=>window.features18.portions19()),button('Montar refeição por metas',()=>window.features18.compose19()),button('Metas, preparo e outras ferramentas',()=>window.features18.nutrition()));
 plan.append($('coachFood'));
 q('summary',$('coachFood')).textContent='Compras e substituições';
 analytics.append($('pulseFoodTools'));
@@ -299,7 +301,7 @@ function renderToday(){
  const series19=Object.entries(getPesosParaTendencia()).filter(([d])=>d<=date).sort(([a],[b])=>a.localeCompare(b));
  const last=series19.at(-1);
  const water=TreinoHydration.summary(date);
- const total=totaisNutricao(getRegistrosNutricao().filter(r=>r.date===date));
+ const total=totaisNutricao(getRegistrosNutricao(date));
  const quick=el('div','quick155 quick16');
  const goals=getMetasNutricao(date)||{};
  const summary=el('section','summary16');
@@ -370,6 +372,11 @@ function renderToday(){
   indicators.lastElementChild.insertAdjacentHTML('beforeend','<svg class="spark19" viewBox="0 0 100 18" aria-hidden="true"><polyline points="'+points+'" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg>')
  }
  todayPanel.replaceChildren(summary,indicators,button('Registros do dia',()=>window.timeline153()));
+ if(new Date(date+'T12:00:00').getDay()===0){
+  const start=dataOffsetNutricao(date,-6),week=getHist().filter(r=>r.data>=start&&r.data<=date);
+  const summaryWeek=button('Resumo semanal · '+contarSessoes(week)+' treinos',()=>window.features18.week197());
+  summaryWeek.style.display='grid';todayPanel.append(summaryWeek);window.features18?.sunday197(summaryWeek,date)
+ }
 
 }
 const home=renderizarDashboard;

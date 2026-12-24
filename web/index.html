@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="19.0.2">
-  <meta name="treinoapp-build" content="2026.12.24.11">
+  <meta name="treinoapp-version" content="19.7.0">
+  <meta name="treinoapp-build" content="2026.12.24.12">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1044,7 +1044,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Widget renovado com cores por indicador, anel de calorias e fundo com transição suave. Para usar cores fixas, abra ⋮ no widget e desative a transição.</p></div>
+      <p>Em Evolução, confira o resumo semanal, a sequência dos exercícios e a relação entre peso e desempenho. Em Alimentação, compare porções ou aplique uma porcentagem às refeições prontas. A busca também encontra o diagnóstico de sincronização.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -1178,7 +1178,7 @@
         <label for="mealEditDate">Data<input type="date" id="mealEditDate" onchange="renderNutritionMealEditorTotals()" required></label>
         <label for="mealEditType">Refeição<select id="mealEditType"><option value="breakfast">Café da manhã</option><option value="lunch">Almoço</option><option value="dinner">Jantar</option><option value="snack">Lanches</option></select></label>
       </div>
-      <div id="mealEditScale" hidden><label for="mealEditScaleValue">Porção da refeição inteira</label><select id="mealEditScaleValue" onchange="scaleNutritionMealEditor()"><option value="0.5">½ porção</option><option value="1">1 porção</option><option value="1.5">1,5 porção</option><option value="2">2 porções</option></select></div>
+      <div id="mealEditScale" hidden><label for="mealEditScaleValue">Porção da refeição inteira</label><select id="mealEditScaleValue" onchange="scaleNutritionMealEditor()"><option value="0.5">½ porção</option><option value="1">1 porção</option><option value="1.5">1,5 porção</option><option value="2">2 porções</option><option value="custom">Personalizar em %</option></select><label id="portion197" hidden>Percentual da refeição<input type="number" min="1" max="1000" step="any" value="70" onchange="scaleNutritionMealEditor()"></label></div>
       <div id="mealEditRows"></div><p id="mealEditSummary" class="nutrition-note" aria-live="polite"></p>
       <section id="mealEditImpact" class="nutrition-impact" hidden></section>
       <div class="modal-footer"><button type="button" class="btn btn-ghost" onclick="fecharModal('modalNutritionMealEditor')">Cancelar</button><button type="submit" id="mealEditSave" class="btn btn-primary">Salvar alterações</button></div>
@@ -2314,14 +2314,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '19.0.2';
-const APP_BUILD = '2026.12.24.11';
+const APP_VERSION = '19.7.0';
+const APP_BUILD = '2026.12.24.12';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v19.0.2-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v19.7.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2465,7 +2465,8 @@ window.onload = async function() {
   renderizarDashboard();
   atualizarBuildInfoUI();
   verificarNovidadesVersao();
-  salvarSnapshotDiario();
+  if(window.requestIdleCallback)requestIdleCallback(()=>salvarSnapshotDiario(),{timeout:2400});
+  else setTimeout(()=>salvarSnapshotDiario(),600);
   if(!localStorage.getItem('_onboardingV10')){ setTimeout(()=>{ if(_currentTab!=='dashboard'||document.querySelector('.modal-overlay.open'))return;toast('Comece criando ou escolhendo um treino. Seus dados ficam salvos neste aparelho.','info'); localStorage.setItem('_onboardingV10','1'); },700); }
   const shortcutTab=new URLSearchParams(location.search).get('tab');
   if(['dashboard','treinar','nutricao','historico','progresso','config'].includes(shortcutTab)){ setTimeout(()=>irParaAba(shortcutTab),0); }
@@ -3018,6 +3019,7 @@ function restaurarRascunho() {
   } catch(e) { console.warn('Falha ao restaurar rascunho',e); }
   finally{window._restaurandoRascunhoCarga=false;}
 }
+window.addEventListener('pagehide',()=>{if(treinoAtivoTemplate&&!window._uxCancelling)salvarRascunho()});
 function limparRascunho() { localStorage.removeItem('_rascunhoTreino'); }
 
 // Auto-save rascunho a cada mudança
@@ -5744,7 +5746,13 @@ function normalizarHealthLinkData(data){
   delete out.heartRateSamplesJson;return out;
 }
 function setHealthLink(sessionId,data,persistNative=true){
-  const normalized=normalizarHealthLinkData(data),m=getHealthLinks();m[sessionId]={...m[sessionId],...normalized,linkedAt:Number(normalized.linkedAt)||Date.now()};localStorage.setItem('healthLinksV12',JSON.stringify(m));removerHealthPendente(sessionId);renderHealthLastMatch();renderizarHistorico();renderHealthPerformance();
+  const normalized=normalizarHealthLinkData(data),m=getHealthLinks();
+  if(normalized.recordId&&Object.entries(m).some(([id,x])=>id!==String(sessionId)&&x?.recordId===normalized.recordId)){
+    if(persistNative)toast('Essa atividade já está associada a outro treino. Confira o diagnóstico.','warn');
+    return false
+  }
+  if(!persistNative&&m[sessionId]&&Number(data.linkedAt)>0&&m[sessionId].linkedAt>=Number(data.linkedAt))return true;
+  m[sessionId]={...m[sessionId],...normalized,linkedAt:Number(normalized.linkedAt)||Date.now()};localStorage.setItem('healthLinksV12',JSON.stringify(m));removerHealthPendente(sessionId);renderHealthLastMatch();renderizarHistorico();renderHealthPerformance();
   if(window._detalheSessaoKey===sessionId&&document.getElementById('modalDetalhesSessao')?.classList.contains('open'))setTimeout(()=>abrirDetalhesTreino(sessionId),30);
   atualizarResumoPosTreinoHealth(sessionId,{found:true,...m[sessionId]});
   atualizarWidgetNativo();
@@ -5805,14 +5813,14 @@ function renderHealthLastMatch(){
   el.innerHTML=html;
 }
 async function importarResultadosHealthNativos(){if(!isNativeAndroid())return;try{const r=await window.TreinoNativeBridge.getHealthSyncResults();for(const x of (r?.results||[])){if(x?.sessionId&&x.state==='linked')setHealthLink(x.sessionId,{...x,confidence:Number(x.confidence)||1,linkedAt:Number(x.linkedAt)||Date.now()},false);}}catch(e){console.warn('Resultados Health nativos indisponíveis',e);}}
-async function processarHealthParaSessao(summary,manual=false){
+async function processarHealthParaSessao(summary,manual=false,permission=null){
   if(!isNativeAndroid()||!getHealthAuto())return null;
   try{
-    const status=await window.TreinoNativeBridge.getHealthStatus();if(!status?.granted)return null;
+    const status=permission||await window.TreinoNativeBridge.getHealthStatus();if(!status?.granted)return null;
     summary.lastCheckAt=Date.now();setHealthPendente(summary);
     const match=await window.TreinoNativeBridge.findHealthMatch({startMs:summary.startMs,endMs:summary.endMs});
     const confidence=Number(match?.confidence)||0;
-    if(match?.found&&confidence>=.78){setHealthLink(summary.sessionId,match);if(!manual)toast(`Treino do ${healthSourceLabel(match.sourceApp)} associado automaticamente`,'success');return match;}
+    if(match?.found&&confidence>=.78){if(setHealthLink(summary.sessionId,match)===false)return null;if(!manual)toast(`Treino do ${healthSourceLabel(match.sourceApp)} associado automaticamente`,'success');return match;}
     if(match?.found&&manual&&confidence>=.30){
       const detalhe=`${healthSourceLabel(match.sourceApp)}${match.title?' · '+match.title:''}\n${fmtHealthTime(match.startMs)}–${fmtHealthTime(match.endMs)} · ${match.durationMin||'?'} min\nCorrespondência ${Math.round(confidence*100)}%`;
       if(confirm(`Encontramos esta sessão no Health Connect:\n\n${detalhe}\n\nAssociar a este treino?`)){setHealthLink(summary.sessionId,match);return match;}
@@ -5837,9 +5845,11 @@ async function reconciliarHealthPendentes(manual=false){
 async function processQueue19(manual){
   if(!isNativeAndroid()||!getHealthAuto())return;
   const pend=getHealthPending(),entries=Object.entries(pend).sort((a,b)=>(a[1].lastCheckAt||a[1].pendingSince||0)-(b[1].lastCheckAt||b[1].pendingSince||0));let vinculadas=0,encontradas=0;
+  const permission=entries.length?await window.TreinoNativeBridge.getHealthStatus().catch(()=>null):null;
+  if(entries.length&&!permission?.granted){if(manual)toast('Confira o acesso ao Health Connect','warn');return}
   for(const [sid,summary] of entries.slice(0,12)){
     if(getHealthLinks()[sid]){removerHealthPendente(sid);continue;}
-    const r=await processarHealthParaSessao({...summary,sessionId:sid},manual);
+    const r=await processarHealthParaSessao({...summary,sessionId:sid},manual,permission);
     if(r?.found)encontradas++;
     if(r&&Number(r.confidence)>=.78)vinculadas++;
   }
@@ -5898,6 +5908,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isNativeA
 window.addEventListener('focus',()=>{if(isNativeAndroid()&&getHealthAuto())setTimeout(()=>reconciliarHealthPendentes(false),600);});
 async function sincronizarPesoHealth(){if(!isNativeAndroid())return toast('Disponível no APK Android','info');try{const peso=getPeso(),entries=Object.entries(peso).sort((a,b)=>b[0].localeCompare(a[0]));const r=await window.TreinoNativeBridge.syncWeight({localWeights:entries.slice(0,50).map(([date,kg])=>({date,kg:Number(kg)}))});if(r?.latestKg&&r?.latestDate){const p=getPeso();p[r.latestDate]=Number(r.latestKg);localStorage.setItem('pesoCorporal',JSON.stringify(p));invalidarCache();}toast(`Peso sincronizado${r?.latestKg?' · '+r.latestKg+' kg':''}`,'success');}catch(e){toast('Falha ao sincronizar peso','warn');}}
 async function sincronizarBancoNativo(showToast=true){if(!isNativeAndroid())return;try{const hist=getHist(),chunk=250;if(!hist.length){await window.TreinoNativeBridge.syncNativeDatabase({records:[],replace:true});localStorage.setItem('_nativeDbSyncedSchema',String(DATA_SCHEMA_VERSION));return;}for(let i=0;i<hist.length;i+=chunk)await window.TreinoNativeBridge.syncNativeDatabase({records:hist.slice(i,i+chunk).map(r=>({...r,rir:numeroOpcionalAnalise(r.rir),rpe:numeroOpcionalAnalise(r.rpe)})),replace:i===0});const sessions=Object.entries(agruparSessoes(hist)).sort((a,b)=>getSessionTimestamp(b[1])-getSessionTimestamp(a[1])).slice(0,30);for(const [sid,regs] of sessions){const b=boundsSessao(regs),meta=regs.find(r=>numeroOpcionalAnalise(r.sessionRpe)!=null||r.sessionNote||r.sessionContext?.length)||regs[0];if(!b.startMs||!b.endMs||b.endMs<=b.startMs)continue;await window.TreinoNativeBridge.saveWorkoutMirror({sessionId:sid,templateId:regs.find(r=>r.templateId)?.templateId||null,name:regs.find(r=>r.templateNome)?.templateNome||'Treino',startMs:b.startMs,endMs:b.endMs,durationSec:b.durationSec,completedSets:regs.length,totalSets:regs.length,sessionRpe:numeroOpcionalAnalise(meta?.sessionRpe),contextTags:Array.isArray(meta?.sessionContext)?meta.sessionContext:[],sessionNote:meta?.sessionNote||'',sets:regs.map(r=>({id:r.id||gerarId('native'),exercise:r.exercicio||'',setNumber:Number(r.numSerie)||0,weight:Number(r.carga)||0,loadMode:tipoCargaRegistro(r),reps:Number(r.reps)||0,setType:r.setType||'workset',rir:numeroOpcionalAnalise(r.rir),rpe:numeroOpcionalAnalise(r.rpe),startedAt:Number(r.setStartedAt)||null,completedAt:Number(r.completedAt)||b.endMs,restBeforeSec:r.restBeforeSec??null,timingQuality:r.timingQuality||'legacy'}))});}localStorage.setItem('_nativeDbSyncedSchema',String(DATA_SCHEMA_VERSION));if(showToast)toast('Banco Android, contexto e horários das sessões sincronizados','success');}catch(e){if(showToast)toast('Não foi possível sincronizar o banco Android','warn');}}
+function metaMonitor197(row){
+ if(!row)return '';
+ const plan=JSON.parse(row.dataset.plan18||'{}'),mode=capturarTipoCargaSerie(row).mode;
+ const kg=row.querySelector('.ativo-carga')?.value,rep=plan.reps||row.querySelector('.ativo-reps')?.value;
+ const unit={plates:' pl',dumbbell:' kg/halter',side:' kg/lado',assistance:' kg ajuda',body:'',legacy:''}[mode]??' kg';
+ return [kg&&unit?kg+unit:'',rep&&rep!=='livre'?rep+' reps':'',plan.rir!=null&&plan.rir!==''?'RIR '+plan.rir:''].filter(Boolean).join(' · ').slice(0,64)
+}
 function estadosSeriesMonitor(card,atual){
   if(!card)return '';
   return [...card.querySelectorAll('.serie-row')].slice(0,40).map(row=>{
@@ -5913,7 +5930,7 @@ function resumoNativoAtual(){
   const target=running||serieEmFoco(card);
   return{sessionId:window._treinoSessionId,name:treinoAtivoTemplate.nome||'Treino',startedAt:window._treinoStartedAt,
     totalSets:rows.length,completedSets:done.length,currentExercise:card?.dataset.ex||'',currentSet:numeroSerieSessao(target),
-    currentExerciseSets:card?.querySelectorAll('.serie-row').length||0,currentExerciseSetStates:estadosSeriesMonitor(card,target),currentSetRunning:!!running,
+    currentExerciseSets:card?.querySelectorAll('.serie-row').length||0,currentPlan197:metaMonitor197(target),currentExerciseSetStates:estadosSeriesMonitor(card,target),currentSetRunning:!!running,
     paused:!!window._treinoPaused,pausedAt:Number(window._treinoPauseStartedAt)||0,pausedTotalMs:Number(window._treinoTotalPausedMs)||0};
 }
 let _nativeUpdateTimer=null;function agendarUpdateNativo(){if(!isNativeAndroid())return;clearTimeout(_nativeUpdateTimer);_nativeUpdateTimer=setTimeout(()=>{const s=resumoNativoAtual();if(s)window.TreinoNativeBridge.updateWorkout(s).catch(()=>{});atualizarWidgetNativo();},120);}
@@ -5978,7 +5995,7 @@ const _v12OriginalTimer=iniciarTimer;iniciarTimer=function(seg,nativeContext=nul
     window.TreinoNativeBridge.startRest({seconds:Number(seg),sessionId:window._treinoSessionId||'',
       exercise:data.exercise||next?.exercise||'',setNumber:data.setNumber||0,nextExercise:next?.exercise||'',
       nextSetNumber:next?.setNumber||0,nextExerciseSets:next?.row?.closest('.exercicio-card')?.querySelectorAll('.serie-row').length||0,
-      nextExerciseSetStates:estadosSeriesMonitor(next?.row?.closest('.exercicio-card'),next?.row),
+      nextPlan197:metaMonitor197(next?.row),nextExerciseSetStates:estadosSeriesMonitor(next?.row?.closest('.exercicio-card'),next?.row),
       nextOrdinal:Number.isInteger(next?.ordinal)?next.ordinal:-1}).catch(()=>{});
   }
   return result;
@@ -6361,10 +6378,12 @@ function buscarAlimentoTextoNutricao(f,search){
   const text=normalizarBuscaNutricao([f.name,f.brand,...(f.aliases||[]),...(referenciaComumNutricao(f)?.aliases||[])].join(' '));
   return normalizarBuscaNutricao(search).split(' ').filter(Boolean).every(word=>text.includes(word));
 }
-function getRegistrosNutricao(){
+function getRegistrosNutricao(dateFilter=null){
+  if(typeof dateFilter!=='string')dateFilter=null;
   const raw=localStorage.getItem(NUTRITION_ENTRIES_KEY)||'[]';
   if(getRegistrosNutricao.cache19?.raw!==raw)getRegistrosNutricao.cache19={raw,rows:parseDiary19(raw)};
-  return getRegistrosNutricao.cache19.rows.map(r=>({...r,micros:{...r.micros},serving:r.serving?{...r.serving}:r.serving}));
+  const rows=getRegistrosNutricao.cache19.rows;
+  return (dateFilter?rows.filter(r=>r.date===dateFilter):rows).map(r=>({...r,micros:{...r.micros},serving:r.serving?{...r.serving}:r.serving}));
   function parseDiary19(raw){
   const entries=parseJSONSeguro(raw,[],NUTRITION_ENTRIES_KEY);
   return Array.isArray(entries)?entries.filter(e=>e&&e.id&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')&&e.name).map(e=>({
@@ -6452,13 +6471,13 @@ function renderizarNutricao(){
   const input=document.getElementById('nutritionDate');if(input)input.value=_nutritionDate;
   const dayContext=document.getElementById('nutritionDayContext');
   if(dayContext){const today=_nutritionDate===hoje(),day=new Date(_nutritionDate+'T12:00:00');dayContext.innerHTML='<span>'+esc(today?'Hoje · '+day.toLocaleDateString('pt-BR',{weekday:'long'}):day.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'+(!today?'<button type="button" onclick="selecionarDataNutricao(hoje())">Voltar para hoje</button>':'');}
-  const entries=getRegistrosNutricao().filter(e=>e.date===_nutritionDate);
-  window.refreshFoodTools?.();renderizarResumoNutricao(entries);renderizarEstadoDiaNutricao(entries);renderizarAtalhosNutricao();renderizarRefeicoesNutricao(entries);if(document.getElementById('aba-nutricao').dataset.page==='3')renderizarSemanaNutricao();renderizarNutricaoDashboard();
+  const entries=getRegistrosNutricao(_nutritionDate);
+  window.refreshFoodTools?.();renderizarResumoNutricao(entries);renderizarEstadoDiaNutricao(entries);renderizarAtalhosNutricao();renderizarRefeicoesNutricao(entries);if(document.getElementById('aba-nutricao').dataset.page==='3')renderizarSemanaNutricao();if(_currentTab==='dashboard')renderizarNutricaoDashboard();
   window.TreinoHydration?.render();window.drawDiary151?.(entries);window.diary19?.(entries);
 }
 function renderizarNutricaoDashboard(){
   const el=document.getElementById('dashNutritionToday');if(!el)return;
-  const goals=getMetasNutricao(),tot=totaisNutricao(getRegistrosNutricao().filter(e=>e.date===hoje()));
+  const goals=getMetasNutricao(),tot=totaisNutricao(getRegistrosNutricao(hoje()));
   if(!goals){
     el.innerHTML='<div class="card nutrition-dashboard" onclick="irParaAba(\'nutricao\')"><div class="nutrition-dashboard-row"><div class="nutrition-dashboard-main">🍎 <strong>Alimentação</strong><br><span class="nutrition-note">Defina suas metas manuais e comece o diário.</span></div><span class="nutrition-dashboard-arrow">Abrir ›</span></div></div>';
     return;
@@ -6517,8 +6536,22 @@ function selecionarFiltroAlimentoNutricao(scope){
   _nutritionFoodScope=['recent','favorites','recipes','common','all'].includes(scope)?scope:'all';document.querySelectorAll('#modalNutritionAdd [data-scope]').forEach(b=>b.classList.toggle('active',b.dataset.scope===_nutritionFoodScope));renderizarBuscaAlimentosNutricao();
 }
 function alimentosFiltradosNutricao(search='',scope='all'){
-  const q=normalizarBuscaNutricao(search);let foods=getItensCatalogoPessoalNutricao();
-  if(q)foods=foods.filter(f=>buscarAlimentoTextoNutricao(f,q));
+  const q=normalizarBuscaNutricao(search);
+  const raw=localStorage.getItem(NUTRITION_FOODS_KEY),recipes=localStorage.getItem(NUTRITION_RECIPES_KEY);
+  let index=alimentosFiltradosNutricao.index197;
+  if(!index||index.raw!==raw||index.recipes!==recipes||index.lib!==window.TreinoFoodLibrary||index.common!==window.TreinoCommonFoods){
+    const items=getItensCatalogoPessoalNutricao();
+    index={raw,recipes,items,common:window.TreinoCommonFoods,lib:window.TreinoFoodLibrary,names:new Map()};
+    alimentosFiltradosNutricao.index197=index
+  }
+  let foods=index.items.slice();
+  if(q){
+    const words=q.split(' ').filter(Boolean);
+    foods=foods.filter(f=>{
+      if(!index.names.has(f))index.names.set(f,normalizarBuscaNutricao([f.name,f.brand,...(f.aliases||[]),...(referenciaComumNutricao(f)?.aliases||[])].join(' ')));
+      const text=index.names.get(f);return words.every(w=>text.includes(w))
+    })
+  }
   else if(scope==='favorites')foods=foods.filter(f=>f.favorite);
   else if(scope==='recipes')foods=foods.filter(f=>f.source==='recipe');
   else if(scope==='common')foods=foods.filter(f=>referenciaComumNutricao(f));
@@ -6635,7 +6668,7 @@ function copiarRefeicaoAnteriorNutricao(meal){
   confirmarAcao('Copiar '+nomeRefeicaoNutricao(meal),'Adicionar '+source.length+' '+(source.length===1?'item':'itens')+' de ontem neste dia?',()=>{const now=Date.now(),all=getRegistrosNutricao(),copies=source.map((e,i)=>({...e,id:gerarId('meal'),date:_nutritionDate,createdAt:now+i,updatedAt:now+i}));salvarRegistrosNutricaoLocal(all.concat(copies));dadosNutricaoAlterados('Refeição copiada');});
 }
 function copiarDiaAnteriorNutricao(){
-  const sourceDate=dataOffsetNutricao(_nutritionDate,-1),source=getRegistrosNutricao().filter(e=>e.date===sourceDate),current=getRegistrosNutricao().filter(e=>e.date===_nutritionDate);
+  const sourceDate=dataOffsetNutricao(_nutritionDate,-1),source=getRegistrosNutricao().filter(e=>e.date===sourceDate),current=getRegistrosNutricao(_nutritionDate);
   if(!source.length)return toast('Não há alimentos registrados no dia anterior.','info');
   const extra=current.length?' Os '+current.length+' registros atuais serão mantidos.':'';
   confirmarAcao('Copiar dia anterior','Adicionar os '+source.length+' '+(source.length===1?'registro':'registros')+' de ontem neste dia?'+extra,()=>{const now=Date.now(),copies=source.map((e,i)=>({...e,id:gerarId('meal'),date:_nutritionDate,createdAt:now+i,updatedAt:now+i}));salvarRegistrosNutricaoLocal(getRegistrosNutricao().concat(copies));dadosNutricaoAlterados('Dia anterior copiado');});

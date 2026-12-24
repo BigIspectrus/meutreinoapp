@@ -275,7 +275,7 @@ class MonitorActivity : ComponentActivity() {
             launch { refreshExerciseOwner() }
             while (true) {
                 if (ambient == null) render()
-                delay(when { ambient != null -> 5_000L; economy -> 1_000L; else -> 250L })
+                delay(when { ambient != null -> 5_000L; economy -> 1_000L; else -> 500L })
             }
         }
     }
@@ -395,8 +395,9 @@ class MonitorActivity : ComponentActivity() {
                 compact -> 37f
                 else -> 44f
             }) * mainTextFactor
-            clock.setTextColor(if (resting) MINT else INK)
-            ring.show(resting, workout?.restFractionAt(now))
+            val urgent = resting && restMs <= 10000L
+            clock.setTextColor(when { !fresh -> MUTED; urgent -> PULSE; resting -> MINT; else -> INK })
+            ring.show(resting, workout?.restFractionAt(now), urgent)
             exercise.show(title)
             val position = when {
                 workout == null -> ""
@@ -405,7 +406,11 @@ class MonitorActivity : ComponentActivity() {
                 workout.totalSets > 0 -> "${workout.completedSets}/${workout.totalSets} concluídas"
                 else -> ""
             }
-            setLabel.show(if (resting && (workout?.setNumber ?: 0) > 0) "Próxima · $position" else position)
+            val plan = workout?.plan.orEmpty().takeIf { resting && it.isNotBlank() }
+            setLabel.maxLines = if (plan == null) 1 else 2
+            setLabel.setTextColor(if (urgent) PULSE else if (resting) MINT else MUTED)
+            setLabel.show(if (plan != null) "$position\n$plan" else if (resting && (workout?.setNumber ?: 0) > 0) "Próxima · $position" else position)
+            markers.visibility = if (plan == null) View.VISIBLE else View.GONE
             setLabel.visibility = if (position.isBlank()) View.GONE else View.VISIBLE
             markers.show(workout?.exerciseSetStates.orEmpty().takeIf { it.length == workout?.exerciseSets }.orEmpty())
             val heartLabel = when {
@@ -539,10 +544,10 @@ class MonitorActivity : ComponentActivity() {
         private val INK = Color.rgb(242, 249, 255)
         private val MUTED = Color.rgb(177, 194, 213)
         private val DIM = Color.rgb(155, 155, 155)
-        private val BLUE = Color.rgb(163, 213, 255)
+        private val BLUE = Color.rgb(150, 186, 255)
         private val PULSE = Color.rgb(255, 173, 154)
-        private val MINT = Color.rgb(146, 236, 193)
-        private val TRACK = Color.rgb(43, 66, 63)
+        private val MINT = Color.rgb(96, 222, 176)
+        private val TRACK = Color.rgb(36, 52, 73)
         private val BUTTON = Color.rgb(26, 44, 61)
     }
 }

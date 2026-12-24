@@ -37,7 +37,8 @@ async function restore(revision){
  if(keys.some((k,i)=>localStorage.getItem(k)!==before[i]))throw Error('Os dados mudaram. Selecione a versão novamente.');
  try{
   for(const k of keys)if(data[k]==null)localStorage.removeItem(k);
-  for(const k of keys)if(data[k]!=null)localStorage.setItem(k,data[k])
+  for(const k of keys)if(data[k]!=null)localStorage.setItem(k,data[k]);
+  for(const k of keys)if(localStorage.getItem(k)!==(data[k]??null))throw Error('Conferência de restauração falhou')
  }catch(e){
   keys.forEach((k,i)=>{if(localStorage.getItem(k)!==before[i])localStorage.removeItem(k)});
   keys.forEach((k,i)=>{if(before[i]!=null&&before[i]!==localStorage.getItem(k))localStorage.setItem(k,before[i])});

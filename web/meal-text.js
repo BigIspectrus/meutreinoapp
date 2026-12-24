@@ -1,6 +1,6 @@
 /* v12.10.1 — texto local, revisão de ambiguidades e mesmo salvamento atômico do diário. */
 let _mealTextRows=null,_mealTextSource='',_mealTextBusy=false,_mealTextRegisterRow=null;
-const mealTextNorm=value=>normalizarBuscaNutricao(value).split(' ').filter(t=>t&&!['de','da','do','das','dos'].includes(t)).map(t=>({ovos:'ovo',claras:'clara',bananas:'banana',fatias:'fatia',colheres:'colher',unidades:'unidade',copos:'copo',xicaras:'xicara',porcoes:'porcao'}[t]||t)).join(' ');
+const mealTextNorm=value=>normalizarBuscaNutricao(value).split(' ').filter(t=>t&&!['de','da','do','das','dos'].includes(t)).map(t=>({desnat:'desnatado',integr:'integral',frg:'frango',frangos:'frango',ban:'banana',bats:'batata',batatas:'batata',queijos:'queijo',coz:'cozido',grelh:'grelhado',ovos:'ovo',claras:'clara',bananas:'banana',fatias:'fatia',colheres:'colher',unidades:'unidade',copos:'copo',xicaras:'xicara',porcoes:'porcao'}[t]||t)).join(' ');
 // Each synchronous preview or save sees one consistent catalog, never reused after edits.
 let mealPass=null;
 function withMealPass(run){
@@ -94,11 +94,12 @@ function alterarTextoRefeicao(){
   renderDraftNutritionImpact();
 }
 function separarRefeicoesDigitadas(input,defaultMeal){
-  const header=/^\s*(caf[eé][ \t]+da[ \t]+manh[aã]|almo[cç]o|jantar|lanches?|caf[eé][ \t]+da[ \t]+tarde|ceia)(?:[ \t]*[-–—:][ \t]*(.*)|[ \t]*)$/iu;
+  const header=/^\s*(caf[eé][ \t]+da[ \t]+manh[aã]|almo[cç]o|jantar|lanches?|caf[eé][ \t]+da[ \t]+tarde|pr[eé][- ]treino|p[oó]s[- ]treino|ceia)(?:[ \t]*[-–—:][ \t]*(.*)|[ \t]*)$/iu;
   const meals={'cafe da manha':'breakfast',almoco:'lunch',jantar:'dinner'};
   let mealType=defaultMeal,explicit=false;
   const parts=[];
-  for(const line of input.replace(/^["'“”]+|["'“”]+$/g,'').split(/\r?\n/)){
+  for(let line of input.replace(/^["'“”]+|["'“”]+$/g,'').split(/\r?\n/)){
+    line=line.replace(/^\s*(?:[-•*–]+\s*|\d{1,2}[:h]\d{2}\s*[-–:]?\s*)+/iu,'').replace(/\*\*/g,'').trim();
     const match=line.match(header);
     if(match){mealType=meals[normalizarBuscaNutricao(match[1])]||'snack';explicit=true;}
     const content=match?(match[2]||''):line;
