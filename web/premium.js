@@ -159,14 +159,14 @@ tools.ontoggle=()=>{
  }
 };
 const draw=window.drawDiary151;window.drawDiary151=rows=>{draw(rows);if(tools.open)tools.ontoggle()};
-const fav=btn('Frequentes desta refeição',()=>{
+const fav=btn('Frequentes',()=>{
  const counts=new Map(),m=$('nutritionAddMeal').value;
  for(const e of getRegistrosNutricao())if(e.mealType===m&&e.foodId)counts.set(e.foodId,(counts.get(e.foodId)||0)+1);
  const foods=getItensCatalogoPessoalNutricao().filter(f=>counts.has(f.id)).sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)||counts.get(b.id)-counts.get(a.id));
  open('Mais usados',...foods.slice(0,16).map(f=>btn((f.favorite?'★ ':'')+f.name,()=>{dialog.close();selecionarAlimentoNutricao(f.id)})));
  if(!foods.length)body.textContent='Registre alimentos nesta refeição para criar a lista.'
 });
-$('nutritionAddMeal').parentElement.parentElement.after(fav);
+$('mealTools19').append(fav);
 function report(){
  const end=day(hoje(),-((new Date().getDay()+6)%7)-1);
  const inputs=[-6,0,-13,-7].map(n=>dateInput(day(end,n)));

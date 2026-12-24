@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="19.0.0">
-  <meta name="treinoapp-build" content="2026.12.24.9">
+  <meta name="treinoapp-version" content="19.0.1">
+  <meta name="treinoapp-build" content="2026.12.24.10">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1044,7 +1044,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Novo visual com cores por área, transições suaves e cartões mais legíveis. O Início reúne o progresso das metas e a tendência das últimas pesagens. Suas fichas, metas e registros continuam no mesmo lugar.</p></div>
+      <p>Busca e porções em destaque. Toque em Editar para alterar refeição, data e hora. Use Revisar para ajustar os alimentos antes de registrar.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -1227,8 +1227,9 @@
   <div class="modal meal-sheet" style="max-width:560px;">
     <header class="meal-sheet-header"><div><div class="modal-title">Montar refeição</div><span id="nutritionDraftPurpose">Consumo · registrado somente ao salvar</span></div><button type="button" class="modal-close-ui" aria-label="Guardar montagem e fechar" onclick="fecharModal('modalNutritionAdd')">×</button></header>
     <div class="meal-sheet-body">
-    <div class="meal-context-grid"><label class="meal-context-date">Data<input type="date" id="nutritionDraftDate" onchange="atualizarContextoMontagemPersistente()"></label><label class="meal-context-type">Refeição<select id="nutritionAddMeal"><option value="breakfast">Café da manhã</option><option value="lunch">Almoço</option><option value="dinner">Jantar</option><option value="snack">Lanches</option></select></label><label class="meal-context-time">Horário<input type="time" id="nutritionAddTime"></label></div>
-    <div class="meal-entry-modes" role="group" aria-label="Como adicionar alimentos"><button type="button" id="mealModeSearch" aria-pressed="true" onclick="mudarModoEntradaRefeicao(false)">Buscar alimentos</button><button type="button" id="mealModeText" aria-pressed="false" onclick="mudarModoEntradaRefeicao(true)">Digitar refeição</button></div>
+    <details id="mealWhen19"><summary><span id="mealDraftStateUX" role="status">Refeição e horário</span></summary><div class="meal-context-grid"><label class="meal-context-date">Data<input type="date" id="nutritionDraftDate" onchange="atualizarContextoMontagemPersistente()"></label><label class="meal-context-type">Refeição<select id="nutritionAddMeal"><option value="breakfast">Café da manhã</option><option value="lunch">Almoço</option><option value="dinner">Jantar</option><option value="snack">Lanches</option></select></label><label class="meal-context-time">Horário<input type="time" id="nutritionAddTime"></label></div>
+    </details>
+    <div class="meal-entry-modes" role="group" aria-label="Como adicionar alimentos"><button type="button" id="mealModeSearch" aria-pressed="true" onclick="mudarModoEntradaRefeicao(false)">Buscar</button><button type="button" id="mealModeText" aria-pressed="false" onclick="mudarModoEntradaRefeicao(true)">Digitar refeição</button></div>
     <section id="mealTextPanel" hidden>
       <button type="button" class="btn btn-outline" hidden id="dictateMeal">Ditar alimentos</button><label for="mealTextInput">O que você comeu?</label><textarea id="mealTextInput" rows="4" maxlength="6000" placeholder="Café da manhã - 40g de whey, 30g de aveia, 70g de banana, 200mL de leite desnatado" oninput="alterarTextoRefeicao()"></textarea>
       <p class="nutrition-note">Separe por vírgulas ou linhas. Para outra refeição, comece uma nova linha com o nome dela.</p>
@@ -1240,10 +1241,12 @@
     <div class="row" id="nutritionAmountFields" style="display:none"><div class="form-group col"><label>Quantidade</label><input type="number" id="nutritionAddAmount" min="0.1" step="0.1" inputmode="decimal" oninput="atualizarPreviaRegistroNutricao()"></div><div class="form-group col"><label>Unidade</label><select id="nutritionAddUnit" onchange="atualizarPreviaRegistroNutricao()"><option value="grams">gramas</option><option value="portion">porção</option></select></div></div>
     <button type="button" id="nutritionPickNext" class="btn btn-outline btn-sm" onclick="escolherOutroAlimentoMontagemNutricao()" hidden>+ Escolher outro alimento</button>
     <div id="nutritionMealSearch">
+
+    <input type="search" id="nutritionFoodSearch" autocomplete="off" enterkeyhint="search" placeholder="Buscar alimento ou marca" aria-label="Buscar alimento" oninput="renderizarBuscaAlimentosNutricao()">
+    <div class="nutrition-filter-chips" id="nutritionFoodFilters"><button type="button" class="active" data-scope="recent" onclick="selecionarFiltroAlimentoNutricao('recent')">Recentes</button><button type="button" data-scope="favorites" onclick="selecionarFiltroAlimentoNutricao('favorites')">Favoritos</button><button type="button" data-scope="recipes" onclick="selecionarFiltroAlimentoNutricao('recipes')">Receitas</button><button type="button" data-scope="all" onclick="selecionarFiltroAlimentoNutricao('all')">Todos</button><button type="button" title="Alimentos comuns offline" style="width:auto" data-scope="common" onclick="selecionarFiltroAlimentoNutricao('common')">Comuns</button></div>
+
+    <div id="mealTools19"></div>
     <section class="meal-context-shortcuts" id="mealContextShortcuts" hidden></section>
-    <input type="search" id="nutritionFoodSearch" autocomplete="off" enterkeyhint="search" placeholder="Ex: arroz, feijão, frango..." aria-label="Buscar alimento" oninput="renderizarBuscaAlimentosNutricao()">
-    <div class="nutrition-filter-chips" id="nutritionFoodFilters"><button type="button" class="active" data-scope="recent" onclick="selecionarFiltroAlimentoNutricao('recent')">Recentes</button><button type="button" data-scope="favorites" onclick="selecionarFiltroAlimentoNutricao('favorites')">Favoritos</button><button type="button" data-scope="recipes" onclick="selecionarFiltroAlimentoNutricao('recipes')">Receitas</button><button type="button" data-scope="all" onclick="selecionarFiltroAlimentoNutricao('all')">Todos</button></div>
-    <button type="button" class="btn btn-ghost btn-sm" style="width:auto" data-scope="common" onclick="selecionarFiltroAlimentoNutricao('common')">Alimentos comuns · offline</button>
     <p class="nutrition-note" id="nutritionFoodResultsNote" aria-live="polite"></p>
     <div class="nutrition-food-results" id="nutritionFoodResults"></div>
     <button class="btn btn-outline btn-sm" style="width:auto" onclick="abrirModalAlimentoNutricao()">+ Cadastrar novo alimento</button>
@@ -2311,14 +2314,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '19.0.0';
-const APP_BUILD = '2026.12.24.9';
+const APP_VERSION = '19.0.1';
+const APP_BUILD = '2026.12.24.10';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v19.0.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v19.0.1-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}

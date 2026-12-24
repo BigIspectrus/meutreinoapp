@@ -6,16 +6,16 @@
   const quick=()=>active()&&builder().data().quickEntry!==false;
   let resultFoods=new Map();
   function units(food){return unidadesTextoRefeicao(food);}
-  function options(food,selected){return units(food).map(u=>'<option value="'+esc(u.value)+'"'+(u.value===selected?' selected':'')+'>'+esc(u.label)+'</option>').join('');}
+  function options(food,selected){return units(food).map(u=>'<option value="'+esc(u.value)+'"'+(u.value===selected?' selected':'')+'>'+esc(u.value==='grams'?'g':u.value==='ml'?'mL':u.label)+'</option>').join('');}
   function valueAmount(row){return row&&Number.isFinite(row.amount)&&row.amount>0?String(row.amount):'';}
-  function amountMarkup(food,row,kind,id){const unit=row?.unit||(units(food).some(u=>u.value==='ml')?'ml':'grams');return '<div class="flow-food-quantity" data-flow-kind="'+kind+'" data-flow-id="'+esc(id)+'"><label><span class="sr-only">Quantidade de '+esc(food.name)+'</span><input type="number" min="0.001" step="any" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="Qtd." value="'+valueAmount(row)+'" data-flow-amount></label><label><span class="sr-only">Unidade de '+esc(food.name)+'</span><select data-flow-unit>'+options(food,unit)+'</select></label></div>';}
-  function ensureToggle(){const search=document.getElementById('nutritionMealSearch');if(!search)return;let toggle=document.getElementById('flowQuickFoodMode');if(!toggle){toggle=document.createElement('label');toggle.id='flowQuickFoodMode';toggle.className='flow-quick-toggle';toggle.innerHTML='<input type="checkbox"> Quantidades direto na lista';toggle.querySelector('input').addEventListener('change',event=>{if(!active())return;builder().data().quickEntry=event.target.checked;if(event.target.checked){builder().data().selected=null;limparSelecaoMontagemNutricao();}builder().persist();renderizarBuscaAlimentosNutricao();renderizarMontagemRefeicaoNutricao();});search.prepend(toggle);}toggle.hidden=!active();toggle.querySelector('input').checked=quick();}
+  function amountMarkup(food,row,kind,id){const unit=row?.unit||(units(food).some(u=>u.value==='ml')?'ml':'grams');return '<div class="flow-food-quantity" data-flow-kind="'+kind+'" data-flow-id="'+esc(id)+'"><label><span class="sr-only">Quantidade de '+esc(food.name)+'</span><input type="number" min="0.001" step="any" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="Quant." value="'+valueAmount(row)+'" data-flow-amount></label><label><span class="sr-only">Unidade de '+esc(food.name)+'</span><select data-flow-unit>'+options(food,unit)+'</select></label></div>';}
+  function ensureToggle(){const search=document.getElementById('nutritionMealSearch');if(!search)return;let toggle=document.getElementById('flowQuickFoodMode');if(!toggle){toggle=document.createElement('label');toggle.id='flowQuickFoodMode';toggle.className='flow-quick-toggle';toggle.innerHTML='<input type="checkbox"> Edição na lista';toggle.querySelector('input').addEventListener('change',event=>{if(!active())return;builder().data().quickEntry=event.target.checked;if(event.target.checked){builder().data().selected=null;limparSelecaoMontagemNutricao();}builder().persist();renderizarBuscaAlimentosNutricao();renderizarMontagemRefeicaoNutricao();});document.getElementById('mealTools19').prepend(toggle);}toggle.hidden=!active();toggle.querySelector('input').checked=quick();}
   const originalSearch=renderizarBuscaAlimentosNutricao;
   renderizarBuscaAlimentosNutricao=function(){
     ensureToggle();if(!quick())return originalSearch.apply(this,arguments);
     const host=document.getElementById('nutritionFoodResults');if(!host)return;
     const query=document.getElementById('nutritionFoodSearch')?.value||'',all=alimentosFiltradosNutricao(query,query?'all':_nutritionFoodScope),foods=all;resultFoods=new Map(foods.map(f=>[f.id,f]));
-    const note=document.getElementById('nutritionFoodResultsNote');if(note)note.textContent=(all.length>40?all.length+' resultados · ':'')+'Digite as quantidades; o consumo só será registrado ao confirmar a refeição.';
+    const note=document.getElementById('nutritionFoodResultsNote');if(note)note.textContent=all.length>40?'Exibindo 40 de '+all.length+' resultados':'';
     const portions=new Map();
     for(const item of builder().items()){
       if(!portions.has(item.food.id))portions.set(item.food.id,[]);
@@ -45,9 +45,12 @@
   function updateCompact(){
     const host=document.getElementById('nutritionMealDraft'),draft=builder().data();if(!host||!draft)return;
     const rows=builder().items();host.hidden=!rows.length;
-    if(!host.querySelector('.flow-meal-list'))host.innerHTML='<div class="meal-draft-total"></div><p class="flow-meal-heading">Sua refeição · ajuste as quantidades abaixo</p><div class="flow-meal-list"></div>';
+    if(!host.querySelector('.flow-meal-list'))host.innerHTML='<div class="meal-draft-total"></div><details class="review191"><summary></summary><div class="flow-meal-list"></div></details>';
     const total=totaisNutricao(rows.map(row=>calcularPorGramasNutricao(row.food,Number.isFinite(row.grams)&&row.grams>0?row.grams:0)));
     host.querySelector('.meal-draft-total').innerHTML='<strong>'+formatarNutricao(total.kcal)+' kcal</strong><span>P '+formatarNutricao(total.protein,1)+' g · C '+formatarNutricao(total.carbs,1)+' g · G '+formatarNutricao(total.fat,1)+' g</span>';
+    const review=host.querySelector('.review191');
+    review.querySelector('summary').textContent='Revisar '+rows.length+(rows.length===1?' alimento':' alimentos');
+    if(rows.some(r=>!(r.grams>0)))review.open=true;
     const list=host.querySelector('.flow-meal-list'),existing=new Map([...list.children].map(el=>[el.dataset.mealKey,el]));
     for(const row of rows){let el=existing.get(row.key);if(!el){el=document.createElement('div');el.className='flow-meal-row';el.dataset.mealKey=row.key;el.innerHTML='<button type="button" class="flow-food-name" data-flow-edit="'+esc(row.key)+'"><strong></strong><small></small></button>'+amountMarkup(row.food,row,'draft',row.key)+'<button type="button" class="meal-draft-remove" data-flow-remove="'+esc(row.key)+'" aria-label="Remover '+esc(row.food.name)+'">×</button><small class="flow-meal-error"></small>';list.appendChild(el);}
       existing.delete(row.key);el.querySelector('.flow-food-name strong').textContent=row.food.name;

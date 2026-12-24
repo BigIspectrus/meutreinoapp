@@ -166,3 +166,51 @@ body #aba-config .v-settings>.label155{margin:20px 0 9px 5px}
 body .v-settings>.section155>summary{padding-block:11px;line-height:1.35}
 body .v-settings>.section155[open]{border-color:color-mix(in srgb,var(--tone19) 38%,var(--border))}
 body[data-theme=light] .indicators16 .v-tile svg{color:var(--blue19)}
+
+/* Montagem da refeição */
+#modalNutritionAdd{--meal19:var(--green19)}
+#modalNutritionAdd .meal-sheet-header{padding-block:10px;background:linear-gradient(115deg,color-mix(in srgb,var(--meal19) 8%,var(--surface)),var(--surface))}
+#modalNutritionAdd .meal-sheet-header .modal-title{margin:0;font-size:1.18rem}
+#modalNutritionAdd .meal-sheet-body{padding-top:6px}
+#mealWhen19{margin-bottom:8px}
+#mealWhen19 summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;cursor:pointer;color:var(--text);font-size:.85rem;font-weight:620;list-style:none}
+#mealWhen19 summary::-webkit-details-marker{display:none}
+#mealWhen19 summary:after{content:'Editar';font-size:.77rem;color:var(--meal19)}
+#mealWhen19[open] summary:after{content:'Recolher'}
+#modalNutritionAdd .meal-entry-modes{margin:0 0 10px;padding:3px;background:var(--surface2)}
+#modalNutritionAdd .meal-entry-modes button[aria-pressed=true]{background:color-mix(in srgb,var(--meal19) 13%,var(--surface));color:var(--meal19);border-color:transparent;box-shadow:none}
+#modalNutritionAdd #nutritionMealSearch{border:0;padding-top:0;margin-top:0}
+#modalNutritionAdd #nutritionFoodSearch{margin:0;width:100%;min-height:48px;background-color:var(--surface2);font-size:1rem;font-weight:500;padding-inline:14px}
+#modalNutritionAdd #nutritionFoodFilters{display:flex;gap:3px;flex-wrap:wrap;overflow:visible;margin:8px 0 0;padding:0}
+#modalNutritionAdd #nutritionFoodFilters button{flex:1 0 auto;padding:5px 4px;min-height:38px;font-size:.71rem;border:0;background:transparent;color:var(--text-muted);border-radius:11px}
+#modalNutritionAdd #nutritionFoodFilters button.active{background:color-mix(in srgb,var(--meal19) 14%,var(--surface));color:var(--meal19)}
+#mealTools19{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 8px}
+#mealTools19 #flowQuickFoodMode,#mealTools19 button.btn{width:auto;display:flex;align-items:center;margin:0;min-height:42px;padding:0;font-size:.8rem;font-weight:550;color:var(--text-muted);background:none;border:0}
+#mealTools19 button.btn{color:var(--meal19);padding-inline:5px}
+#mealTools19 input[type=checkbox]{appearance:none;position:relative;width:34px;height:20px;min-height:20px;border:0;border-radius:20px;background:var(--border);margin:0 7px 0 0}
+#mealTools19 input:before{content:'';position:absolute;top:3px;left:3px;display:block;width:14px;height:14px;background:var(--text);border-radius:50%}
+#mealTools19 input:checked{background:var(--meal19)}
+#mealTools19 input:checked:before{left:17px;background:var(--ink19)}
+#nutritionFoodResultsNote:empty,#modalNutritionAdd .flow-food-added:empty,#modalNutritionAdd #nutritionFoodSearch:not(:placeholder-shown)~#mealContextShortcuts{display:none}
+#modalNutritionAdd #mealContextShortcuts{margin:0 0 12px}
+#mealContextShortcuts .meal-shortcut-heading{font-size:.78rem;font-weight:580;color:var(--text-muted)}
+#mealContextShortcuts .meal-context-chips{scrollbar-width:none;gap:7px;padding-bottom:0}
+#mealContextShortcuts .meal-context-chips::-webkit-scrollbar{display:none}
+#mealContextShortcuts .meal-context-chip{min-height:0;padding:9px 11px;flex-basis:42%;background:color-mix(in srgb,var(--meal19) 6%,var(--surface));border-radius:14px}
+#modalNutritionAdd #nutritionFoodResults .flow-food-result{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 9px;padding:12px;border-radius:17px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 75%,var(--surface2))}
+#modalNutritionAdd #nutritionFoodResults .flow-food-name{display:block;width:100%;text-align:left;padding:0;line-height:1.35;min-height:42px}
+#modalNutritionAdd #nutritionFoodResults .flow-food-name strong{font-size:.95rem;font-weight:640}
+#nutritionFoodResults .flow-food-name small{display:block;margin-top:3px;font-size:.77rem;color:var(--text-muted)}
+#modalNutritionAdd #nutritionFoodResults .flow-food-quantity{grid-template-columns:minmax(82px,1fr) minmax(0,1.8fr);gap:8px}
+#modalNutritionAdd #nutritionFoodResults .flow-food-quantity :is(input,select){width:100%;font-size:.94rem;padding:8px 10px;font-weight:550;background-color:var(--surface2);border-radius:12px;min-height:44px;color:var(--text)}
+#nutritionFoodResults .flow-food-result:has(.flow-food-added:not(:empty)){border-color:var(--meal19)!important}
+#nutritionFoodResults .flow-food-added{font-size:.76rem;color:var(--meal19)}
+#modalNutritionAdd #nutritionFoodResults .flow-food-result:focus-within{border-color:var(--meal19)}
+
+#modalNutritionAdd #flowQuickFoodMode input[type=checkbox]{width:34px!important;min-width:34px!important;max-width:34px!important;flex:none;height:20px!important;padding:0}
+#modalNutritionAdd .review191 summary{font-size:.85rem;color:var(--meal19);padding:12px 0 4px;min-height:40px;cursor:pointer}
+#nutritionMealDraft .review191 .flow-meal-row{grid-template-columns:minmax(0,1fr) 40px;gap:6px 8px}
+#nutritionMealDraft .review191 .flow-food-quantity{grid-row:2;grid-column:1/-1;grid-template-columns:minmax(80px,1fr) minmax(0,1.8fr)}
+#nutritionMealDraft .review191 .meal-draft-remove{grid-row:1;grid-column:2;width:40px}
+#nutritionMealDraft .review191 .flow-food-name{grid-row:1;grid-column:1}
+#modalNutritionAdd .review191 .flow-food-quantity :is(input,select){padding-inline:10px}

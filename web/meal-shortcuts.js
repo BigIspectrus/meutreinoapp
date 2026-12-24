@@ -12,7 +12,7 @@ function atalhosAlimentaresDaRefeicao(meal,knownFoods){
 }
 function renderizarAtalhosRefeicao(){
   const host=document.getElementById('mealContextShortcuts');if(!host)return;const meal=document.getElementById('nutritionAddMeal').value,items=atalhosAlimentaresDaRefeicao(meal),habits=getPorcoesHabituais();host.hidden=!items.length;
-  if(!items.length){host.innerHTML='';return;}host.innerHTML='<div class="meal-shortcut-heading">Seus atalhos · '+esc(NUTRITION_MEALS.find(m=>m.id===meal)?.label||meal)+'</div><div class="meal-context-chips">'+items.map(s=>{
+  if(!items.length){host.innerHTML='';return;}host.innerHTML='<div class="meal-shortcut-heading">Porções habituais</div><div class="meal-context-chips">'+items.map(s=>{
     const habit=habits.find(h=>h.foodId===s.foodId),quantity=habit?textoPorcaoNutricao(habit.serving):textoQuantidadeRegistroNutricao(s.latest,s.food);
     return '<button class="meal-context-chip" type="button" onclick=\'usarAtalhoRefeicao('+jsArg(s.foodId)+')\'><strong>'+esc(s.food.name)+'</strong><small>'+esc(quantity)+'</small></button>';
   }).join('')+'</div><p class="nutrition-note">Mais usados nesta refeição nos últimos 90 dias. O toque prepara a quantidade na montagem; não registra consumo sozinho.</p>';
