@@ -803,7 +803,7 @@ async function photos(album='Evolução'){
  const progress=album==='Evolução';
  page(progress?'Fotos de evolução':album);
  const root=el('div','','photos175');body.append(root);
- let db,rows=[],pose='',first=null,observer,epoch=0,scroll=0;
+ let db,rows=[],pose='',observer,epoch=0,scroll=0;
  const urls=new Set(),alive=()=>dialog.open&&root.isConnected;
  function clean(){
   epoch++;observer?.disconnect();urls.forEach(url=>URL.revokeObjectURL(url));urls.clear()
@@ -817,11 +817,11 @@ async function photos(album='Evolução'){
  const error=()=>{if(alive())root.prepend(el('p','Não foi possível concluir. Confira o arquivo e o espaço disponível.'))};
  const act=(label,run)=>{const b=btn(label,()=>Promise.resolve().then(run).catch(error));b.className='btn-secondary';return b};
  const bar=(...nodes)=>{const n=el('div','','photoBar175');n.append(...nodes);root.append(n);return n};
- function photo(row,small=false){
+ function photo(row,small=false,thumb=false){
   const img=el('img');img.alt=day(row.date);img.decoding='async';
   const token=epoch;
   async function load(){
-   const store=small?'thumbs':'images';
+   const store=small||thumb?'thumbs':'images';
    const blob=await photoRead(db.transaction(store).objectStore(store).get(row.id));
    if(token!==epoch||!alive()||!blob)return;
    img.src=URL.createObjectURL(blob);urls.add(img.src)
@@ -832,13 +832,13 @@ async function photos(album='Evolução'){
  const kg=r=>{const n=Number(weights[r.date]?.kg);return n>0?n:null};
  const caption=r=>day(r.date)+(kg(r)?' · '+fmt(kg(r))+' kg':'');
  const weights=progress?getPesosParaTendencia():{};
- const poses=['Frente','Costas','Lateral direita','Lateral esquerda','Duplo bíceps','Frente contraído','Costas contraído'];
+ const poses=['Frente','Costas','Lateral direita','Lateral esquerda','Duplo bíceps','Frente contraído','Costas contraído','Duplo bíceps de costas','Expansão dorsal de frente','Expansão dorsal de costas','Peitoral direito','Peitoral esquerdo','Abdômen e coxa'];
  function choose(parent,value,all=false){
-  const n=select(all?'Filtrar por pose':'Pose',[['',all?'Todas as poses':'Sem classificação'],...poses.map(x=>[x,x])],parent);
+  const n=select(all?'Filtrar por pose':'Pose obrigatória',[['',all?'Todas as poses':'Escolha a pose'],...poses.map(x=>[x,x])],parent);
   n.value=value||'';return n
  }
  function enter(run){
-  scroll=body.scrollTop;stack.push(()=>{first=null;draw()});run()
+  scroll=body.scrollTop;stack.push(()=>{draw()});run()
  }
  function draw(){
   if(!alive())return;
@@ -847,38 +847,29 @@ async function photos(album='Evolução'){
    if(e.isIntersecting){observer.unobserve(e.target);e.target.loadPhoto().catch(error)}
   }),{root:body,rootMargin:'150px'});
   const visible=rows.filter(r=>!pose||pose===r.pose);
-  if(first!==null){
-   note(first?'Escolha a segunda foto.':'Escolha a primeira foto.',root);
-   bar(act('Cancelar',()=>{first=null;draw()}))
-  }else{
-   const add=act('+ Adicionar',()=>enter(addPage));add.className='btn-primary';
-   const compare=act('Comparar',()=>{first=false;draw()});compare.disabled=visible.length<2;
-   bar(add,compare);
-   if(progress&&(pose||rows.some(r=>r.pose)))choose(root,pose,true).onchange=e=>{pose=e.target.value;scroll=0;draw()};
-   if(!visible.length)note('Adicione uma foto para começar.',root);
-  }
+  const add=act('+ Adicionar',()=>enter(addPage));add.className='btn-primary';
+  bar(add,act('Comparar',()=>enter(()=>pickPair())));
+  if(progress&&(pose||rows.some(r=>r.pose)))choose(root,pose,true).onchange=e=>{pose=e.target.value;scroll=0;draw()};
+  if(!visible.length)note('Adicione uma foto para começar.',root);
   let month,grid;
   for(const row of visible){
    if(month!==row.date.slice(0,7)){
     month=row.date.slice(0,7);section(new Date(month+'-01T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),root);
     grid=el('div','','photoGrid175');root.append(grid)
    }
-   const b=act('',()=>{
-    if(first===null)return enter(()=>viewer(row));
-    if(!first){first=row;draw();return}
-    const pair=[first,row].sort((a,b)=>a.date.localeCompare(b.date));enter(()=>comparePage(...pair))
-   });
-   b.disabled=first===row;
-   b.replaceChildren(photo(row,true),el('span',caption(row)),el('small',row.pose||''));grid.append(b)
+   const b=act('',()=>enter(()=>viewer(row)));
+   b.replaceChildren(photo(row,true),el('span',caption(row)),el('small',row.pose||(progress?'Definir pose':'')));grid.append(b)
   }
   note('Somente neste aparelho. Fotos fora do backup geral.',root);
   body.scrollTop=scroll
  }
  function details(meta){
   const date=field('Data','date',meta.date,root);date.max=now();
-  const position=progress?choose(root,meta.pose):null;
+  const position=progress?choose(root,meta.pose||pose):null;
   const memo=field('Nota opcional','text',meta.memo||'',root);memo.maxLength=300;
-  return ()=>{if(!date.value||date.value>now()){date.required=true;date.reportValidity();return}
+  if(position)position.required=true;
+  return ()=>{if(position&&!position.reportValidity())return;
+   if(!date.value||date.value>now()){date.required=true;date.reportValidity();return}
    return {...meta,date:date.value,pose:position?.value||'',memo:memo.value.trim()}}
  }
  function sort(){rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}
@@ -897,7 +888,7 @@ async function photos(album='Evolução'){
      const row={...meta,id:Date.now()+Math.random()};
      try{await savePicture(db,row,file);rows.push(row)}catch{failed++}
     }
-    if(alive()){pose='';scroll=0;sort();back();if(failed)note(failed+' foto(s) não salvas. Verifique os arquivos e o espaço livre.',root)}
+    if(alive()){pose=meta.pose;scroll=0;sort();back();if(failed)note(failed+' foto(s) não salvas. Verifique os arquivos e o espaço livre.',root)}
    };
    input.hidden=true;root.append(input);
    return act(camera?'Tirar foto':'Escolher da galeria',()=>{if(values())input.click()})
@@ -914,10 +905,9 @@ async function photos(album='Evolução'){
   if(same.length>1){
    const prev=act('Anterior',()=>viewer(same[i+1])),next=act('Próxima',()=>viewer(same[i-1]));
    prev.disabled=!same[i+1];next.disabled=!i;bar(prev,next);
-   const other=same[i+1]||same[i-1];
-   bar(act('Comparar com '+day(other.date),()=>{stack.push(()=>viewer(row));comparePage(...[other,row].sort((a,b)=>a.date.localeCompare(b.date)))}))
   }
-  const edit=el('details');edit.append(el('summary','Editar ou excluir'));root.append(edit);
+  if(!progress||row.pose)bar(act('Comparar por data',()=>{stack.push(()=>viewer(row));pickPair(row)}));
+  const edit=el('details');edit.append(el('summary',progress&&!row.pose?'Definir pose ou excluir':'Editar ou excluir'));root.append(edit);
   const marker=root.lastChild,values=details(row);
   while(marker.nextSibling)edit.append(marker.nextSibling);
   edit.append(act('Salvar alterações',async()=>{
@@ -930,22 +920,149 @@ async function photos(album='Evolução'){
    rows=rows.filter(r=>r!==row);if(alive())back()
   }))
  }
- function comparePage(a,b){
-  reset();const days=Math.round((Date.parse(b.date)-Date.parse(a.date))/86400000);
-  const delta=kg(a)&&kg(b)?kg(b)-kg(a):null;
-  section((days?days+(days===1?' dia':' dias'):'Mesmo dia')+(delta===null?'':' · '+(delta>0?'+':'')+fmt(delta)+' kg'),root);
-  bar(el('span',caption(a)),el('span',caption(b)));
-  const pair=el('div','','pair175'),before=photo(a),after=photo(b);pair.append(before,after);root.append(pair);
-  const range=el('input');range.type='range';range.value=50;range.setAttribute('aria-label','Ajustar comparação');
-  const mode=select('Visualização',[['side','Lado a lado'],['split','Antes e depois'],['fade','Sobreposição']],root);
-  function update(){
-   pair.classList.toggle('over175',mode.value!=='side');range.hidden=mode.value==='side';
-   after.style.clipPath=mode.value==='split'?'inset(0 0 0 '+range.value+'%)':'';
-   after.style.opacity=mode.value==='fade'?range.value/100:1
+ function pickPair(initial){
+  reset();
+  const groups=new Map();
+  for(const r of rows){
+   if(progress&&!r.pose)continue;
+   const key=r.pose||'';
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(r)
   }
-  pair.after(range);range.oninput=mode.onchange=update;update();
-  if(a.pose!==b.pose)note('Poses diferentes. O enquadramento pode variar.',root);
-  if(progress&&delta===null)note('Peso exibido apenas quando há pesagem na data da foto.',root)
+  const options=[...groups].filter(([,list])=>list[0].date!==list.at(-1).date);
+  const wanted=initial?.pose||pose;
+  if(!options.length||(wanted&&!options.some(([k])=>k===wanted))){
+   if(wanted) section(wanted,root);
+   note(progress?'Para comparar, use a mesma pose em duas datas. Abra uma foto antiga e toque em “Definir pose ou excluir”.':'Adicione fotos de duas datas diferentes.',root);
+   bar(act('+ Adicionar',()=>{pose=wanted||'';addPage()}));return
+  }
+  const filter=progress?select('Pose para comparar',options.map(([k])=>[k,k]),root):null;
+  if(filter&&options.some(([k])=>k===(initial?.pose||pose)))filter.value=initial?.pose||pose;
+  const controls=bar(),preview=bar();
+  preview.classList.add('preview176');
+  const start=act('Ver lado a lado',()=>{
+   const [a,b]=selected;
+   if(a.pose!==b.pose||a.date>=b.date)return;
+   stack.push(()=>pickPair(b));comparePage(a,b)
+  });
+  start.className='btn-primary';root.append(start);
+  note('Só aparecem poses com fotos em pelo menos duas datas.',root);
+  let selected=[];
+  function refresh(){
+   clean();controls.replaceChildren();preview.replaceChildren();
+   const list=groups.get(filter?.value||'');
+   const labels=new Map(),counts=new Map();
+   for(const r of list){
+    const n=(counts.get(r.date)||0)+1;counts.set(r.date,n);labels.set(r,day(r.date)+' · '+n)
+   }
+   function dropdown(name,items,r){
+    const input=select(name,items.map(x=>[String(x.id),counts.get(x.date)>1?labels.get(x):day(x.date)]),controls);
+    input.value=String(r.id);return input
+   }
+   const a=dropdown('Antes',list.filter(x=>x.date<list[0].date),selected[0]);
+   const b=dropdown('Depois',list.filter(x=>x.date>selected[0].date),selected[1]);
+   a.onchange=()=>{
+    selected[0]=list.find(x=>String(x.id)===a.value);
+    if(selected[1].date<=selected[0].date)selected[1]=list[0];
+    refresh()
+   };
+   b.onchange=()=>{selected[1]=list.find(x=>String(x.id)===b.value);refresh()};
+   preview.append(...selected.map(x=>photo(x,false,true)))
+  }
+  function init(){
+   const list=groups.get(filter?.value||'');
+   selected=[list.at(-1),list[0]];
+   if(list.includes(initial))selected[initial.date===list.at(-1).date?0:1]=initial;
+   refresh()
+  }
+  if(filter)filter.onchange=init;init()
+ }
+ function comparePage(a,b){
+  reset();
+  const days=Math.round((Date.parse(b.date)-Date.parse(a.date))/86400000);
+  const diff=kg(a)&&kg(b)?kg(b)-kg(a):null;
+  const summary=[a.pose,days+(days===1?' dia':' dias'),diff===null?'':(diff>0?'+':'')+fmt(diff)+' kg'].filter(Boolean).join(' · ');
+  const card=el('div','','compare176'),labels=el('div','','labels176'),pair=el('div','','pair176');
+  root.append(card);card.append(el('strong',summary),pair,labels);
+  const rows2=[a,b],frames=rows2.map(r=>({...defaults(),...r.frame176}));
+  function defaults(){return {z:1,x:0,y:0,angle:0}}
+  const panes=rows2.map((r,i)=>{
+   const pane=el('div','','pane176'),img=photo(r);img.draggable=false;
+   pane.append(img);pair.append(pane);
+   const label=el('div',i?'DEPOIS':'ANTES');label.append(el('strong',caption(r)));labels.append(label);
+   return pane
+  });
+  const slider=el('input');slider.type='range';slider.value=50;slider.setAttribute('aria-label','Posição ou opacidade da comparação');root.append(slider);
+  const tools=bar(),adjust=act('Ajustar fotos',()=>setEdit(!editing)),full=act('Tela limpa',showClean);
+  tools.append(adjust,full);
+  const hint=el('small','Na tela limpa, toque na foto para voltar.');root.append(hint);
+  const mode=select('Visualização',[['side','Lado a lado'],['split','Antes e depois'],['fade','Sobreposição']],root);
+  const editor=el('div','','editor176');root.append(editor);
+  const tabs=el('div','','photoBar175');editor.append(tabs);
+  let active=0,editing=false;
+  const buttons=['Antes','Depois'].map((name,i)=>act(name,()=>focus(i)));tabs.append(...buttons);
+  const zoom=field('Zoom','range','',editor),angle=field('Inclinação','range','',editor);
+  Object.assign(zoom,{min:.65,max:4,step:.01});Object.assign(angle,{min:-25,max:25,step:.5});
+  const actions=el('div','','photoBar175');editor.append(actions);
+  const saveFrame=act('Salvar ajustes',async()=>{
+   const updates=rows2.map((r,i)=>({...r,frame176:{...frames[i]}}));
+   await photoWrite(db,['photoIndex'],s=>updates.forEach(r=>s('photoIndex').put(r)));
+   updates.forEach((r,i)=>Object.assign(rows2[i],r));
+   setEdit(false)
+  });
+  actions.append(act('Redefinir foto',()=>{frames[active]=defaults();focus(active)}),saveFrame);
+  note('Arraste ou use dois dedos em cada foto. Os ajustes ficam só na comparação. A imagem original é preservada.',editor);
+  function render(i){
+   const f=frames[i];
+   panes[i].firstChild.style.transform='translate('+f.x+'%,'+f.y+'%) rotate('+f.angle+'deg) scale('+f.z+')';
+   if(i===active){zoom.value=f.z;angle.value=f.angle;
+    zoom.parentNode.firstChild.nodeValue='Zoom · '+Math.round(f.z*100)+'%';
+    angle.parentNode.firstChild.nodeValue='Inclinação · '+fmt(f.angle)+'°'}
+  }
+  function focus(i){
+   active=i;buttons.forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));render(i)
+  }
+  zoom.oninput=()=>{frames[active].z=+zoom.value;render(active)};
+  angle.oninput=()=>{frames[active].angle=+angle.value;render(active)};
+  function update(){
+   pair.classList.toggle('over176',mode.value!=='side');slider.hidden=mode.value==='side';
+   panes[1].style.clipPath=mode.value==='split'?'inset(0 0 0 '+slider.value+'%)':'';
+   panes[1].style.opacity=mode.value==='fade'?slider.value/100:1
+  }
+  function setEdit(on){
+   editing=on;hint.hidden=on;editor.hidden=!on;mode.parentElement.hidden=on;pair.classList.toggle('editing176',on);
+   if(on)mode.value='side';
+   adjust.textContent=on?'Concluir':'Ajustar fotos';update();body.scrollTop=0
+  }
+  function showClean(){
+   const previous=mode.value;mode.value='side';update();
+   const cleanView=el('div','','clean176');root.append(cleanView);cleanView.append(card);
+   cleanView.setAttribute('aria-label','Toque para voltar');cleanView.onclick=back;
+   stack.push(()=>{root.prepend(card);cleanView.remove();mode.value=previous;update()})
+  }
+  panes.forEach((pane,i)=>{
+   const pointers=new Map();
+   function measure(){
+    const [p,q=p]=pointers.values();
+    return {x:(p.clientX+q.clientX)/2,y:(p.clientY+q.clientY)/2,d:Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY)}
+   }
+   pane.onpointerdown=e=>{
+    if(!editing||pointers.size>=2)return;
+    focus(i);pane.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)
+   };
+   pane.onpointermove=e=>{
+    if(!pointers.has(e.pointerId)||!editing)return;
+    const prev=measure();pointers.set(e.pointerId,e);
+    const next=measure(),rect=pane.getBoundingClientRect(),f=frames[i];
+    const z=Math.max(.65,Math.min(4,f.z*(prev.d>3?next.d/prev.d:1)));
+    const shift=(v,t,u,start,size)=>Math.max(-90,Math.min(90,v+100*(u-t)/size+(1-z/f.z)*((t-start)*100/size-50-v)));
+    f.x=shift(f.x,prev.x,next.x,rect.left,rect.width);f.y=shift(f.y,prev.y,next.y,rect.top,rect.height);
+    f.z=z;render(i)
+   };
+   pane.onpointerup=pane.onpointercancel=pane.onlostpointercapture=e=>pointers.delete(e.pointerId);
+   render(i)
+  });
+  slider.oninput=mode.onchange=update;focus(0);setEdit(false)
  }
  try{
   db=await openPhotos();

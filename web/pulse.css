@@ -693,3 +693,34 @@ body.workout-mode .extras18,.extras18.v-off{display:none!important}
 .photos175 .over175 img{grid-area:1/1}
 .photos175 input[hidden]{display:none!important}
 .photos175 details button{margin-top:10px}
+
+.photos175 [hidden]{display:none!important}
+.photos175 .preview176 img{width:100%;height:24dvh;object-fit:contain;background:#080b12;border-radius:12px}
+.photos175 .photoBar175 label{min-width:0}
+.photos175 .photoBar175 select{font-size:13px;padding-inline:3px}
+.compare176{background:#090d16;color:#fafbff;border-radius:14px;padding:10px 4px;text-align:center;font-size:14px}
+.pair176,.labels176{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin-top:9px}
+.pair176{width:min(100%,46dvh);margin-inline:auto}
+.pane176{overflow:hidden;position:relative;aspect-ratio:9/16;background:#05070c;user-select:none}
+.pane176 img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.over176{grid-template-columns:1fr;width:min(100%,25dvh)}
+.over176 .pane176{grid-area:1/1}
+.editing176 .pane176{touch-action:none}
+.editing176 .pane176:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff6 1px,transparent 1px) center/25% 100%,linear-gradient(#fff6 1px,transparent 1px) center/100% 12.5%;background-position:0 0}
+.labels176{font-size:11px;letter-spacing:.09em;color:#8de3e5}
+.labels176 strong{display:block;color:white;font-size:clamp(11px,3.2vw,15px);letter-spacing:0;margin-top:3px}
+.editor176 [aria-pressed=true]{outline:2px solid var(--primary)}
+.photos175 input[type=range]{padding:0;accent-color:var(--primary);margin:0}
+.photos175:has(.clean176)>:not(.clean176),dialog.panel152:has(.clean176)>header{display:none!important}
+dialog.panel152[open]:has(.clean176){position:fixed;inset:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;margin:0;padding:var(--edge-t,32px) 0 var(--edge-b,24px);border:0;border-radius:0;background:#090d16}
+dialog.panel152:has(.clean176)>div{flex:1;padding:0;justify-content:center}
+.clean176{display:grid;place-items:center}
+.clean176 .compare176{width:min(100%,max(180px,100dvh - 210px));padding-inline:0}
+.clean176 .pair176{width:100%}
+.clean176 .pane176:after{display:none}
+.clean176 .pane176{touch-action:auto}
+
+.photos175:has(.editing176) .pair176{width:min(100%,38dvh)}
+.photos175 .editor176 label{display:block;font-size:13px;margin:0}
+.photos175 .editor176 .photoBar175{margin:5px 0}
+.photos175 .editor176 input[type=range]{min-height:36px}

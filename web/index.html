@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="17.5.0">
-  <meta name="treinoapp-build" content="2026.12.23.6">
+  <meta name="treinoapp-version" content="17.6.0">
+  <meta name="treinoapp-build" content="2026.12.24.1">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1041,7 +1041,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Em Evolução → Corpo, abra Fotos de evolução para comparar duas datas. Toque em uma foto para ampliar ou editar. As fotos continuam locais, fora do backup geral.</p></div>
+      <p>Fotos de evolução • Selecione a pose e duas datas. Ajuste cada foto com a grade, arrastando e usando dois dedos. Toque em Tela limpa para tirar um print e toque na imagem para voltar.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2307,14 +2307,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '17.5.0';
-const APP_BUILD = '2026.12.23.6';
+const APP_VERSION = '17.6.0';
+const APP_BUILD = '2026.12.24.1';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v17.5.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v17.6.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
