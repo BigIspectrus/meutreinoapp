@@ -92,6 +92,7 @@ class WatchHealthService : Service() {
                         end(HealthMode.ENDED, "Medição encerrada.")
                         break
                     }
+                    RestCue.update(this@WatchHealthService,synced,System.currentTimeMillis())
                     if (synced.ageAt(System.currentTimeMillis()) > WorkoutSnapshot.SENSOR_TIMEOUT_MS) {
                         end(HealthMode.ENDED, "Medição encerrada após perder a conexão.")
                         break
@@ -168,6 +169,7 @@ class WatchHealthService : Service() {
                 heartSamples++
                 heartSum += point.value
                 current = HeartReading(point.value, time)
+                PulseRelay.sample(this@WatchHealthService,sessionId,time,point.value)
             }
             val avg = metrics.getData(DataType.HEART_RATE_BPM_STATS)?.average?.takeIf { it in 25.0..250.0 }
             val kcal = metrics.getData(DataType.CALORIES_TOTAL)?.total?.takeIf { it.isFinite() && it >= 0 }
@@ -185,6 +187,7 @@ class WatchHealthService : Service() {
 
     private fun end(mode: HealthMode, message: String) {
         if (stopping) return
+        PulseRelay.flush(this)
         stopping = true
         readings.value = readings.value.copy(mode = mode, message = message)
         if (ownsExercise) runCatching { exercise.endExerciseAsync() }

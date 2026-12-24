@@ -358,6 +358,8 @@ class MonitorActivity : ComponentActivity() {
         val paused = workout?.paused == true && active
         val restMs = workout?.restAt(now) ?: 0L
         val resting = fresh && restMs > 0L
+        RestCue.update(this,workout,now)
+        val tint = RestCue.tint(workout?.restFractionAt(now),restMs)
         val measured = WatchHealthService.readings.value.takeIf { it.sessionId == workout?.sessionId }
         val measuring = measured?.mode in setOf(HealthMode.MEASURING, HealthMode.STARTING)
         val canRead = hasPermission(heartPermission())
@@ -386,7 +388,7 @@ class MonitorActivity : ComponentActivity() {
                 else -> "TREINO EM ANDAMENTO"
             }
             phase.show(phaseLabel)
-            phase.setTextColor(if (resting) MINT else BLUE)
+            phase.setTextColor(if (resting) tint else BLUE)
             val displayTime = if (resting) formatTime((restMs + 999L) / 1_000L) else elapsed
             clock.show(displayTime)
             clock.textSize = (when {
@@ -396,7 +398,7 @@ class MonitorActivity : ComponentActivity() {
                 else -> 44f
             }) * mainTextFactor
             val urgent = resting && restMs <= 10000L
-            clock.setTextColor(when { !fresh -> MUTED; urgent -> PULSE; resting -> MINT; else -> INK })
+            clock.setTextColor(when { !fresh -> MUTED; resting -> tint; else -> INK })
             ring.show(resting, workout?.restFractionAt(now), urgent)
             exercise.show(title)
             val position = when {
@@ -452,7 +454,12 @@ class MonitorActivity : ComponentActivity() {
         }.orEmpty()
         lastHeart.show(reading)
         lastHeart.visibility = if (reading.isBlank()) View.GONE else View.VISIBLE
-        connection.show(if (workout == null) "Celular · aguardando" else "Celular · ${relativeAge(workout.ageAt(now))}")
+        connection.setTextColor(if (fresh) MINT else PULSE)
+        connection.show(when {
+            workout == null -> "Aguardando celular"
+            !fresh -> "Sem atualização · ${relativeAge(workout.ageAt(now))}"
+            else -> "Sincronizado · ${relativeAge(workout.ageAt(now))}"
+        })
         sensorButton.visibility = if (active && fresh && !paused && !measuring) View.VISIBLE else View.GONE
         sensorButton.show(if (canRead) "Medir FC e kcal" else "Permitir FC")
         shortcutButton.visibility = if (!WatchShortcut.canPost(this)) View.VISIBLE else View.GONE

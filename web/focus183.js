@@ -136,7 +136,9 @@ function render(state){
  }
  const group=card?.dataset.group||'';
  const tag=kind==='workset'?'Trabalho':kind?setTypeLabel(kind):'';
- set(caption,[group==='Outros'?'':group,tag].filter(Boolean).join(' · '));
+ const amount=Number(row?.querySelector('.ativo-carga')?.value);
+ const side=load==='side'&&amount>0?String(Math.round(amount*200)/100).replace('.',',')+' kg nos dois lados':'';
+ set(caption,[side||(group==='Outros'?'':group),tag,card?.dataset.wait205==='1'?'Na fila':'',row?.dataset.parts205?'Execução anotada':''].filter(Boolean).join(' · '));
  caption.hidden=!caption.textContent;
  const goal=$('goal18'),p=row?.dataset.plan18?JSON.parse(row.dataset.plan18):null;
  const plan=[card?.dataset.block18?JSON.parse(card.dataset.block18).kind:'',p?.reps&&p.reps!=='livre'?p.reps+' reps':'',p&&p.rir!==''?'RIR '+(String(p.rir)==='4'?'4+':p.rir):''].filter(Boolean).join(' · ');

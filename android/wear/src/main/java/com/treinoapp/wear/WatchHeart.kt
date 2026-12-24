@@ -23,6 +23,7 @@ internal data class HeartReading(val bpm: Double, val uptimeMs: Long) {
 }
 
 internal class SpotHeart(context: Context, private val changed: () -> Unit) {
+    private val appContext=context.applicationContext
     private val measure = HealthServices.getClient(context.applicationContext).measureClient
     var current: HeartReading? = null
         private set
@@ -63,6 +64,7 @@ internal class SpotHeart(context: Context, private val changed: () -> Unit) {
                     sampleCount++
                     sum += point.value
                     current = HeartReading(point.value, time)
+                    PulseRelay.sample(appContext,session,time,point.value)
                 }
                 if (current != null) changed()
             }
@@ -76,6 +78,7 @@ internal class SpotHeart(context: Context, private val changed: () -> Unit) {
     }
 
     fun stop() {
+        if(callback!=null) PulseRelay.flush(appContext)
         callback?.let { runCatching { measure.unregisterMeasureCallbackAsync(DataType.HEART_RATE_BPM, it) } }
         callback = null
         unavailable = false

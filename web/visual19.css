@@ -264,3 +264,12 @@ body.keyboard202 :is(input,textarea,select){scroll-margin-block:76px}
 body:has(dialog[open],.modal-overlay.open) #draft204,body.keyboard202 #draft204{display:none}
 :is(button,a,input,select,summary,textarea,[tabindex]):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+#retro205:not([hidden]){padding:12px;border:1px solid var(--border);border-radius:14px}
+#retro205 [hidden]{display:none!important}
+#retro205 label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#retro205 input[type=checkbox]{min-height:0;min-width:20px;height:20px}
+#detalhesSessaoContent .review202{margin:10px 0;padding:10px;background:var(--surface);border-radius:12px}
+#detalhesSessaoContent .review202 p{margin:10px 0;font-size:.9rem}
+#detalhesSessaoContent .v-row{min-height:44px;width:100%;border:0;border-radius:12px;padding:10px;color:var(--accent);background:var(--surface)}
+.lab17 .review202 input,.lab17 .review202 select{min-width:0;max-width:100%}

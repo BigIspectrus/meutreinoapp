@@ -859,7 +859,7 @@ function suggestion19(s){
  if((mode==='plates'&&!machineName17(name))||['body','legacy'].includes(mode)||r.querySelector('.ativo-tipo')?.value!=='workset')return;
  const plan=JSON.parse(r.dataset.plan18||'{}'),top=Number(String(plan.reps||s.card.dataset.repRange).replace('–','-').split('-').at(-1));
  if(!(top>0))return;
- const match=ordered19(getHist().filter(v=>v.templateId===treinoAtivoTemplate?.id&&v.exercicio===name&&tipoCargaRegistro(v)===mode&&(v.machine17||'')===(machineName17(name)||'')&&work19(v)&&+v.numSerie===n&&v.cyclePhase!=='light')).slice(-2).map(g=>g[0]);
+ const match=ordered19(getHist().filter(v=>!v.parts205&&v.templateId===treinoAtivoTemplate?.id&&v.exercicio===name&&tipoCargaRegistro(v)===mode&&(v.machine17||'')===(machineName17(name)||'')&&work19(v)&&+v.numSerie===n&&v.cyclePhase!=='light')).slice(-2).map(g=>g[0]);
  const [a,b]=match,rir=plan.rir!==''&&plan.rir!=null?+plan.rir:1;
  if(!b||!(+a.carga>0)||+a.carga!==+b.carga||!match.every(x=>x.reps>=top&&x.rir!=null&&+x.rir>=Math.max(1,rir)))return;
  if(a.restBeforeSec>0&&b.restBeforeSec>0&&!close19(a.restBeforeSec,b.restBeforeSec))return;
@@ -1243,7 +1243,7 @@ async function savePicture(db,meta,file,legacy=false){
   })
  }finally{bitmap.close()}
 }
-async function photos(album='Evolução'){
+async function photos(album='Evolução',wanted205=null){
  const progress=album==='Evolução';
  page(progress?'Fotos de evolução':album);
  const root=el('div','','photos175');body.append(root);
@@ -1625,7 +1625,19 @@ async function photos(album='Evolução'){
    }catch{failed++}
   }
   rows=await photoRead(db.transaction('photoIndex').objectStore('photoIndex').index('album').getAll(album));
-  sort();draw();if(failed)root.prepend(el('p',failed+' foto(s) antigas preservadas, mas indisponíveis. Tente abrir novamente.'))
+  sort();draw();
+  if(wanted205&&alive()){
+   const [first,last,gap]=wanted205;
+   const near=(d,f)=>Math.abs(Date.parse(d)-Date.parse(f))/864e5;
+   const options=[];
+   for(const [pose,list] of group(rows.filter(r=>r.pose),r=>r.pose)){
+    const best=d=>list.filter(r=>near(r.date,d)<=gap).sort((x,y)=>near(x.date,d)-near(y.date,d))[0];
+    const a=best(first),b=best(last);if(a&&b&&a.date<b.date)options.push(act(pose+' · '+day(a.date)+' → '+day(b.date),()=>enter(()=>comparePage(a,b))))
+   }
+   if(options.length){const choices=el('div');choices.append(el('h3','Mesma pose nas datas mais próximas'),...options);root.prepend(choices)}
+   else root.prepend(el('p','Não há fotos da mesma pose próximas às duas datas.'))
+  }
+  if(failed)root.prepend(el('p',failed+' foto(s) antigas preservadas, mas indisponíveis. Tente abrir novamente.'))
  }catch{error()}
 }
 
@@ -1691,7 +1703,7 @@ function makePairs202(){
   session.sort((a,b)=>(+a.completedAt||0)-(+b.completedAt||0));
   const order=[...new Set(session.map(r=>r.exercicio))];
   for(const r of session){
-   if(!r.data||r.rir==null||r.rir===''||['legacy','assistance'].includes(tipoCargaRegistro(r))||r.cyclePhase==='light')continue;
+   if(r.parts205||!r.data||r.rir==null||r.rir===''||['legacy','assistance'].includes(tipoCargaRegistro(r))||r.cyclePhase==='light')continue;
    const key=JSON.stringify([seriesKey19(r),r.templateId,r.numSerie]),a=prev.get(key);
    const index=order.indexOf(r.exercicio);
    rank.set(r,{index,before:order[index-1]||'Primeiro'});
@@ -1907,6 +1919,317 @@ function diagnostic197(){
  body.append(btn('Testar cópia e leitura local',async()=>{try{feedback.textContent='Cópia conferida · '+await verify197()}catch(e){feedback.textContent=e.message}}),feedback);
  link('Revisar dados locais',integrity19)
 }
+function tools205(){
+ const row=_oneHandState?.row,card=_oneHandState?.card;
+ if(!row||!card)return toast('Selecione uma série.','info');
+ page(card.dataset.ex);link('Execução das repetições',()=>execution205(row));
+ link('Aquecimento progressivo',()=>warm205(row));
+ link('Carga e troca de anilhas',()=>load205(row));
+ link('Aparelhos ocupados',()=>queue205(card))
+}
+function execution205(row){
+ page('Execução da série');
+ const reps=row.querySelector('.ativo-reps'),old=JSON.parse(row.dataset.parts205||'{}');
+ note('Repetições registradas · '+(reps.value||0)+'. As parciais e assistidas estão incluídas nesse total. Conte cada repetição em apenas uma categoria.');
+ const partial=field('Parciais','number',old.partial||0),assisted=field('Assistidas','number',old.assisted||0),summary=el('p');
+ const update=()=>{const n=+reps.value-partial.valueAsNumber-assisted.valueAsNumber;summary.textContent=n>=0?'Completas sem ajuda · '+n:'Revise as quantidades.'};partial.oninput=assisted.oninput=update;body.append(summary);update();
+ body.append(btn('Aplicar à série',()=>{
+  const a=partial.valueAsNumber,b=assisted.valueAsNumber;
+  if(!row.isConnected||![a,b].every(n=>Number.isInteger(n)&&n>=0)||a+b>+reps.value)return toast('Confira o número de repetições.','warn');
+  if(a+b)row.dataset.parts205=JSON.stringify({partial:a,assisted:b});else delete row.dataset.parts205;
+  salvarRascunho();dialog.close();toast('Execução atualizada','success')
+ }))
+}
+function warm205(row){
+ page('Aquecimento progressivo');
+ const plates=capturarTipoCargaSerie(row).mode==='plates';
+ const load=field('Carga de trabalho · '+(plates?'placas':'kg'),'number',row.querySelector('.ativo-carga').value);
+ const n=select('Séries',[2,3,4,5].map(x=>[x,x+' séries'])),duration=field('Duração total em minutos','number',read().warm205||6),out=el('div');
+ n.value='3';body.append(out);
+ function draw(){
+  out.replaceChildren();
+  if(!(load.valueAsNumber>0&&duration.valueAsNumber>0&&duration.valueAsNumber<=60))return note('Preencha a carga e uma duração de até 60 min.',out);
+  const plan=gerarSeriesAquecimento(+load.value,+n.value,8,0).filter(s=>s.tipo==='aquec');
+  const sec=Math.round(duration.value*60/plan.length);
+  for(const [i,s] of plan.entries()){
+   const v=+load.value*s.pct/100;
+   note(formatarDuracaoTreino(i*sec)+' · '+s.pct+'% · '+(plates?Math.max(1,Math.floor(v)):fmt(v,2))+(plates?' placas':' kg')+' × '+s.reps,out)
+  }
+  note('Cada bloco inclui execução e descanso. Ajuste a carga ao equipamento.',out);
+  out.append(btn('Iniciar aquecimento',()=>{
+   save({warm205:+duration.value});const until=Date.now()+sec*plan.length*1000;
+   const counter=el('h3');out.replaceChildren(counter);
+   const tick=()=>{
+    if(!counter.isConnected||!dialog.open)return;
+    const t=Math.ceil((until-Date.now())/1000),i=Math.max(0,plan.length-Math.ceil(t/sec));
+    if(t<=0){counter.textContent='Aquecimento concluído';return}
+    counter.textContent='Bloco '+(i+1)+' · '+plan[i].pct+'% × '+plan[i].reps+' · '+formatarDuracaoTreino(t-(plan.length-i-1)*sec);
+    setTimeout(tick,500)
+   };tick()
+  }))
+ }
+ load.oninput=n.onchange=duration.oninput=draw;draw()
+}
+function load205(row){
+ page('Troca de anilhas');
+ const mode=capturarTipoCargaSerie(row).mode,side=mode==='side',disc=mode==='discs';
+ const value=row.querySelector('.ativo-carga'),set=Array.from(row.closest('.exercicio-card').querySelectorAll('.serie-row')),last=set.slice(0,set.indexOf(row)).reverse().find(x=>x.querySelector('.serie-check.checked')&&capturarTipoCargaSerie(x).mode===mode);
+ const bar=field('Peso da barra ou máquina vazia (kg)','number',side||disc?0:localStorage.getItem('plateBarWeight')||20);
+ const old=field('Anilhas atuais por lado (kg)','number',''),target=field('Anilhas desejadas por lado (kg)','number',''),result=el('div');
+ const per=v=>Math.max(0,side?v:(v-(disc?0:+bar.value))/2);
+ old.value=last?per(+last.querySelector('.ativo-carga').value):0;
+ target.value=value.value?per(+value.value):0;
+ body.append(result);
+ function draw(){
+  result.replaceChildren();if(![bar,old,target].every(n=>n.valueAsNumber>=0))return;
+  const plates=(localStorage.getItem('platePreset')||'20,15,10,5,2.5,1.25').split(',').map(Number).filter(v=>v>0).sort((a,b)=>b-a);
+  const a=plates201(plates,+old.value),b=plates201(plates,+target.value),total=2*target.value+Number(bar.value);
+  section('Total · '+fmt(total,2)+' kg',result);note('Anilhas · '+fmt(2*target.value,2)+' kg nos dois lados.',result);
+  if(!a||!b||a.rest>.001||b.rest>.001)return note('Confira a combinação e os pares disponíveis na calculadora.',result);
+  const from=new Map(a.used),to=new Map(b.used),diff=w=>(to.get(w)||0)-(from.get(w)||0);
+  note('Por lado, considerando a montagem atual de '+(a.used.map(([w,n])=>n+' × '+w+' kg').join(' + ')||'barra vazia'),result);
+  for(const sign of [-1,1])note((sign<0?'Retirar':'Colocar')+' · '+(plates.filter(w=>diff(w)*sign>0).map(w=>Math.abs(diff(w))+' × '+fmt(w,2)+' kg').join(' + ')||'nada'),result);
+  if(['side','total','discs'].includes(mode))result.append(btn('Aplicar à série · '+fmt(side?+target.value:disc?2*target.value:total,2)+' kg',()=>{
+   if(!row.isConnected||row.querySelector('.serie-check.checked'))return;
+   value.value=side?target.value:disc?2*target.value:total;value.dispatchEvent(new Event('input',{bubbles:true}));salvarRascunho();dialog.close()
+  }));else note('Para aplicar, escolha o tipo de carga total, anilhas ou por lado.',result)
+ }
+ bar.oninput=old.oninput=target.oninput=draw;draw();
+ body.append(btn('Configurar pares disponíveis',go(()=>abrirModalAnilhas())))
+}
+function queued205(){
+ return getExerciseCards().filter(c=>c.dataset.wait205==='1'&&!c.classList.contains('skipped')&&[...c.querySelectorAll('.serie-row')].some(r=>r.dataset.skipped!=='1'&&!r.querySelector('.serie-check.checked')))
+}
+function queue205(card){
+ page('Aparelhos ocupados');
+ if(card&&card.dataset.wait205!=='1')body.append(btn('Deixar '+card.dataset.ex+' para depois',()=>{
+  if([...card.querySelectorAll('.serie-row')].some(r=>serieEmAndamento(r)))return toast('Conclua a série em andamento.','info');
+  const next=getExerciseCards().find(c=>c!==card&&c.dataset.wait205!=='1'&&!c.classList.contains('skipped')&&[...c.querySelectorAll('.serie-row')].some(r=>r.dataset.skipped!=='1'&&!r.querySelector('.serie-check.checked')));
+  card.dataset.wait205='1';card.parentNode.append(card);_sessionOrderChanged=true;salvarRascunho();dialog.close();if(next)focarExercicioCard(next,false);
+  toast('Na fila · '+card.dataset.ex,'info')
+ }));
+ const queue=queued205();
+ if(!queue.length)note('Nenhum aparelho na fila.');
+ for(const c of queue)body.append(btn('Retomar '+c.dataset.ex,()=>{delete c.dataset.wait205;salvarRascunho();dialog.close();focarExercicioCard(c,false)}))
+}
+function beforeEnd205(){
+ const list=queued205();if(!list.length)return true;
+ page('Ainda na fila');note(list.map(c=>c.dataset.ex).join(' · '));
+ body.append(btn('Voltar aos aparelhos',()=>queue205()),btn('Encerrar sem essas séries',()=>{dialog.close();abrirEncerramentoTreino(true)}));return false
+}
+
+function evolution205(){
+ page('Peso, medidas e força');
+ const weights=Object.entries(getPesosParaTendencia()).filter(([d,x])=>x.kg>0&&d<=now()).sort(([a],[b])=>a.localeCompare(b));
+ if(weights.length<2)return note('Registre pelo menos duas pesagens.');
+ const map=new Map(weights.map(([d,r])=>[d,+r.kg])),options=[...map].reverse().map(([d,w])=>[d,day(d)+' · '+fmt(w,2)+' kg']);
+ const end=select('Depois',options),start=select('Antes',options.slice(1)),out=el('div');
+ const history=getHist().filter(r=>work19(r)&&r.reps>0&&r.carga>0&&!r.parts205&&!['legacy','body','assistance','plates'].includes(tipoCargaRegistro(r)));
+ const marks=(read().milestones||[]).filter(m=>['Cintura','Abdômen','Peito','Braço','Coxa','Quadril'].includes(m.kind)).map(m=>({...m,cm:parseFloat(String(m.text).replace(',','.'))})).filter(m=>m.cm>0);
+ const dist=(d,f)=>Math.abs(Date.parse(d)-Date.parse(f))/864e5;
+ function match(){
+  const d=end.value,older=options.filter(([a])=>a<d);
+  if(!older.length)return;
+  const near=older.filter(([a])=>dist(a,d)>=14&&Math.abs(map.get(a)-map.get(d))<=.5);
+  start.value=(near.sort(([a],[b])=>Math.abs(map.get(a)-map.get(d))-Math.abs(map.get(b)-map.get(d)))[0]||older.find(([a])=>dist(d,a)>=28)||older.at(-1))[0];draw()
+ }
+ body.append(btn('Buscar peso semelhante · ±0,5 kg',()=>{match();if(Math.abs(map.get(start.value)-map.get(end.value))>.5||dist(start.value,end.value)<14)toast('Sem par semelhante com duas semanas de intervalo. Mostrando período de referência.','info')}),out);
+ function draw(){
+  const a=start.value,b=end.value;out.replaceChildren();if(!a||a>=b)return note('Escolha uma data anterior para o início.',out);
+  const loss=map.get(a)-map.get(b),gap=Math.min(7,Math.floor((dist(a,b)-1)/2));
+  section((Math.abs(loss)<=.5?'Peso semelhante · ':'')+fmt(map.get(a),2)+' → '+fmt(map.get(b),2)+' kg',out);
+  note(dist(a,b)+' dias · '+(loss>0?'perda ':loss<0?'ganho ':'variação ')+fmt(Math.abs(loss),2)+' kg',out);
+  const closest=(rows,d)=>rows.filter(x=>dist(x.date,d)<=gap).sort((x,y)=>dist(x.date,d)-dist(y.date,d))[0];
+  for(const [kind,rows] of group(marks,x=>x.kind)){
+   const first=closest(rows,a),last=closest(rows,b);if(!first||!last)continue;
+   const change=last.cm-first.cm;
+   note(kind+' · '+fmt(first.cm)+' → '+fmt(last.cm)+' cm · '+day(first.date)+' e '+day(last.date)+(loss>=.5?' · '+fmt(change/loss,2)+' cm por kg perdido':''),out)
+  }
+  const near=history.filter(r=>dist(r.data,a)<=gap||dist(r.data,b)<=gap),comparisons=[];
+  for(const [,sets] of group(near,r=>seriesKey19(r))){
+   const pair=[];
+   for(const g of group(sets,r=>r.reps+'|'+(r.rir??'')).values()){
+    const best=d=>g.filter(r=>dist(r.data,d)<=gap).sort((x,y)=>y.carga-x.carga)[0];
+    const left=best(a),right=best(b);if(left&&right)pair.push([left,right])
+   }
+   if(pair.length)comparisons.push(pair.sort((x,y)=>y[0].carga-x[0].carga)[0])
+  }
+  section('Força relativa',out);
+  note('Melhor carga em séries com as mesmas repetições, aparelho, modo de carga e RIR informado ou ausente nos dois dias. Janela de até '+gap+' dias por pesagem.',out);
+  for(const [x,y] of comparisons){
+   const ratio=(r,d)=>fmt(r.carga/map.get(d),2)+'×';
+   note([x.exercicio,x.machine17,x.reps+' reps',x.rir==null?'RIR ausente':'RIR '+x.rir].filter(Boolean).join(' · ')+'\n'+day(x.data)+' · '+fmt(x.carga)+' → '+day(y.data)+' · '+fmt(y.carga)+' '+unit19(y)+' · '+ratio(x,a)+' → '+ratio(y,b)+' o peso corporal',out)
+  }
+  if(!comparisons.length)note('Sem séries equivalentes. Consulte o histórico individual abaixo.',out);
+  const valid=comparisons.filter(([r])=>r.rir!=null),stable=valid.filter(([x,y])=>y.carga>=x.carga).length;
+  if(valid.length>=2){
+   section('Indicadores de manutenção',out);
+   note(stable+' de '+valid.length+' exercícios mantiveram ou aumentaram a carga com esforço comparável. Medidas e força são indicadores indiretos. Não quantificam massa muscular.',out)
+  }
+  const open=btn('Comparar fotos próximas destas datas',()=>photos('Evolução',[a,b,gap]));out.append(open);
+  const recent=history.filter(r=>r.data>=a&&r.data<=b);
+  if(recent.length){
+   const groups=[...group(recent,r=>seriesKey19(r))];
+   const choose=select('Histórico de força relativa',groups.map(([,list],i)=>[i,[list[0].exercicio,list[0].machine17,unit19(list[0])].filter(Boolean).join(' · ')]),out),plot=el('div');out.append(plot);
+   const redraw=()=>{
+    plot.replaceChildren();const timeline=[];
+    for(const [date,rows] of group(groups[choose.value][1],r=>r.data)){
+     const w=weights.filter(([d])=>d<=date&&dist(d,date)<=7).at(-1);if(!w)continue;
+     const r=rows.slice().sort((x,y)=>y.carga-x.carga)[0];
+     timeline.push({date,text:day(date)+' · '+fmt(r.carga)+' × '+r.reps+' · '+fmt(r.carga/w[1].kg,2)+'× ('+fmt(w[1].kg)+' kg em '+day(w[0])+')'})
+    }
+    note('Maior carga do dia dividida pela última pesagem de até 7 dias antes.',plot);
+    for(const x of timeline.sort((x,y)=>y.date.localeCompare(x.date)).slice(0,20))note(x.text,plot)
+   };choose.onchange=redraw;redraw()
+  }
+ }
+ end.onchange=match;start.onchange=draw;match()
+}
+function timeline205(){
+ page('Linha do tempo corporal');
+ const span=select('Período',[[90,'90 dias'],[180,'6 meses'],[365,'1 ano'],[0,'Todo o histórico']]),measure=select('Medida',['Cintura','Abdômen','Braço','Peito','Coxa','Quadril'].map(m=>[m,m])),out=el('div');body.append(out);
+ const data=periodData(),marks=read().milestones||[],changes=[];
+ let previous='';
+ for(const rows of ordered19(getHist())){
+  const r=rows[0],name=r.templateNome;if(name&&name!==previous){changes.push({date:r.data,text:'Treino · '+name});previous=name}
+ }
+ for(const v of storedNutritionGoals()?.versions17||[])if(v.date>'0001-01-01')changes.push({date:v.date,text:'Meta · '+v.kcal+' kcal'});
+ for(const m of marks)if(['Marco','Dieta'].includes(m.kind))changes.push({date:m.date,text:m.kind+' · '+m.text});
+ function draw(){
+  out.replaceChildren();const start=+span.value?offset(now(),1-span.value):'0001-01-01',within=d=>d>=start&&d<=now();
+  const points=[...data.values()].filter(r=>within(r.date)),events=changes.filter(r=>within(r.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  const series=[['Peso · kg','#729ee9',points.map(d=>[d.date,d.kg])],[measure.value+' · cm','#28b699',marks.filter(m=>m.kind===measure.value&&within(m.date)).map(m=>[m.date,parseFloat(String(m.text).replace(',','.'))])],['Consumo · kcal','#d89838',points.map(d=>[d.date,d.kcal])]];
+  const dates=new Set(events.map(e=>e.date));
+  for(const s of series){s[2]=s[2].filter(([d,v])=>v>0&&Number.isFinite(Date.parse(d))).sort(([a],[b])=>a.localeCompare(b));s[2].forEach(([d])=>dates.add(d))}
+  const list=[...dates].sort();if(!list.length)return note('Sem registros no período.',out);
+  const canvas=el('canvas');canvas.width=800;canvas.height=480;canvas.style.cssText='width:100%;touch-action:pan-y';out.append(canvas);
+  note('Escalas independentes. Consumo apenas de dias completos. As linhas verticais marcam mudanças de treino e dieta.',out);
+  const slider=field('Consultar data','range',list.length-1,out);slider.min=0;slider.max=list.length-1;slider.value=list.length-1;
+  const box=el('div');out.append(box);
+  const ctx=canvas.getContext('2d'),first=Date.parse(list[0]),x=d=>16+768*(Date.parse(d)-first)/Math.max(1,Date.parse(list.at(-1))-first);
+  const move=()=>{
+   const date=list[slider.value];box.replaceChildren();section(day(date),box);ctx.clearRect(0,0,800,480);
+   for(const d of new Set([...events.map(e=>e.date),date])){ctx.fillStyle=d===date?'#8497b7':'#8497b732';ctx.fillRect(x(d),5,d===date?4:2,470)}
+   for(const [i,[label,color,values]] of series.entries()){
+    if(!values.length)continue;
+    const nums=values.map(v=>v[1]),lo=Math.min(...nums),hi=Math.max(...nums);
+    ctx.strokeStyle=ctx.fillStyle=color;ctx.font='23px sans-serif';ctx.fillText(label+' · '+fmt(lo)+' – '+fmt(hi),16,i*160+26);
+    let prev;for(const [d,v] of values){
+     const y=i*160+142-100*(v-lo)/(hi-lo||1);
+     if(prev&&Date.parse(d)-Date.parse(prev.d)<=(i===2?1:35)*864e5){ctx.beginPath();ctx.lineWidth=3;ctx.moveTo(x(prev.d),prev.y);ctx.lineTo(x(d),y);ctx.stroke()}
+     ctx.beginPath();ctx.arc(x(d),y,4,0,7);ctx.fill();prev={d,y};
+     if(d===date)note(label+' · '+fmt(v),box)
+    }
+   }
+   for(const e of events.filter(r=>r.date===date))note(e.text,box)
+  };
+  slider.oninput=move;canvas.onclick=e=>{const n=e.offsetX*800/canvas.clientWidth;slider.value=list.indexOf(list.reduce((a,b)=>Math.abs(x(a)-n)<Math.abs(x(b)-n)?a:b));move()};move();
+  const detail=el('details','','review202');detail.append(el('summary','Mudanças no período · '+events.length));out.append(detail);
+  for(const e of events.reverse())detail.append(btn(day(e.date)+' · '+e.text,()=>{slider.value=list.indexOf(e.date);move();box.scrollIntoView()}))
+ }
+ span.onchange=measure.onchange=draw;draw()
+}
+
+function edit205(key){
+ if(treinoAtivoTemplate)return toast('Encerre o treino atual antes de editar o histórico.','info');
+ const before=localStorage.getItem('historicoTreinoV3'),source=JSON.parse(before||'[]'),rows=source.filter(x=>getSessionKey(x)===key);
+ if(!rows.length)return;
+ page('Corrigir sessão · '+day(rows[0].data));
+ note('Os horários e a FC das séries gravadas são preservados. Séries acrescentadas ficam sem horário medido.');
+ const name=field('Nome da sessão','text',rows[0].templateNome||''),list=el('div'),draft=[];
+ const options=el('datalist');options.id='ex205';
+ for(const ex of exerciciosConhecidosToolkit()){const opt=el('option');opt.value=ex;options.append(opt)}
+ body.append(options,list);
+ function add(r){
+  const box=el('details','','review202'),summary=el('summary',r?r.exercicio+' · '+r.carga+' × '+r.reps:'Nova série');
+  box.append(summary);list.append(box);
+  const ex=field('Exercício','text',r?.exercicio||' ',box),mode=select('Tipo de carga',Object.entries(EXERCISE_LOAD_MODES).map(([k,v])=>[k,v.label]),box);
+  ex.setAttribute('list','ex205');mode.value=r?tipoCargaRegistro(r):'total';
+  const weight=field('Carga','number',r?.carga??'',box),reps=field('Repetições','number',r?.reps??'',box),rir=field('RIR','number',r?.rir??'',box);
+  const type=select('Tipo de série',['workset','warmup','feeder','backoff',r?.setType].filter((v,i,a)=>v&&a.indexOf(v)===i&&normalizarSetType(v)===v).map(v=>[v,setTypeLabel(v)]),box);type.value=normalizarSetType(r?.setType);
+  const partial=field('Parciais','number',r?.parts205?.partial||0,box),assist=field('Assistidas','number',r?.parts205?.assisted||0,box);
+  const item={box,r,ex,mode,weight,reps,rir,type,partial,assist};draft.push(item);
+  box.append(btn('Retirar da sessão',()=>{box.remove();draft.splice(draft.indexOf(item),1)}));
+  box.oninput=()=>summary.textContent=ex.value+' · '+weight.value+' × '+reps.value;
+  if(!r){ex.value='';box.open=true;ex.focus()}
+ }
+ rows.forEach(add);
+ body.append(btn('Adicionar exercício ou série',()=>add(null)),btn('Salvar sessão',async()=>{
+  if(!draft.length)return toast('Mantenha pelo menos uma série.','warn');
+  const corrected=[],count=new Map();
+  for(const d of draft){
+   const r=d.r,ex=d.ex.value.trim(),w=d.weight.valueAsNumber,n=d.reps.valueAsNumber,rir=d.rir.value===''?null:d.rir.valueAsNumber,p=d.partial.valueAsNumber,a=d.assist.valueAsNumber;
+   if(!ex||!(w>=0)||!(n>0)||![p,a,n].every(x=>Number.isInteger(x)&&x>=0)||p+a>n||rir!=null&&(!Number.isInteger(rir)||rir<0||rir>10)||d.mode.value==='plates'&&!Number.isInteger(w)||d.mode.value==='body'&&w!==0){
+    d.box.open=true;d.box.scrollIntoView();return toast('Confira exercício, carga, repetições e RIR.','warn')
+   }
+   const prev=count.get(ex)||0,num=r?.exercicio===ex&&Number(r.numSerie)>0?Number(r.numSerie):Math.max(prev,...rows.filter(x=>x.exercicio===ex).map(x=>Number(x.numSerie)||0))+1;count.set(ex,Math.max(prev,num));
+   const base=rows[0],newRow={id:gerarId('serie'),sessionId:key,data:base.data,templateId:base.templateId,startedAt:base.startedAt,finishedAt:base.finishedAt,durationSec:base.durationSec,timingQuality:'manual',hora:base.hora};
+   const result={...(r||newRow),templateNome:name.value.trim(),exercicio:ex,carga:w,reps:n,rir,setType:d.type.value||'workset',numSerie:num,parts205:p+a?{partial:p,assisted:a}:undefined};
+   if(!r||tipoCargaRegistro(r)!==d.mode.value)result.loadSnapshot={mode:d.mode.value,version:1};
+   if(!r||ex!==r.exercicio){result.grupo=grupoDoExercicio(ex);result.muscleSnapshot=capturarMapaMuscularSerie(ex);result.machine17=''}
+   if(r?.sides20&&(ex!==r.exercicio||n!==r.reps||w!==r.carga||tipoCargaRegistro(r)!==d.mode.value))return toast('Para manter o registro dos dois lados, preserve a execução unilateral.','info');
+   corrected.push(result)
+  }
+  const first=source.indexOf(rows[0]),next=source.filter(r=>getSessionKey(r)!==key);next.splice(first,0,...corrected);
+  if(!confirm('Salvar '+corrected.length+' séries? '+(rows.length-draft.filter(d=>d.r).length)+' serão removidas. Uma cópia anterior será guardada.'))return;
+  if(!await salvarSnapshotSeguro('editar_sessao')||before!==localStorage.getItem('historicoTreinoV3'))return toast('O histórico mudou ou não foi possível criar a cópia.','warn');
+  localStorage.setItem('historicoTreinoV3',JSON.stringify(next));localStorage.removeItem('_nativeDbSyncedSchema');invalidarCache();dialog.close();renderizarHistorico();abrirDetalhesTreino(key);
+  window.storage18?.save().catch(()=>toast('Edição pendente de gravação no banco.','warn'))
+ }))
+}
+function curve205(r,link){
+ page('FC · '+r.exercicio+' · S'+r.numSerie);
+ const samples=normalizarAmostrasHealth(link).filter(s=>s.timeMs>=r.setStartedAt&&s.timeMs<=r.completedAt).sort((a,b)=>a.timeMs-b.timeMs);
+ if(!r.setStartedAt||!(r.completedAt>r.setStartedAt)||!samples.length)return note('Sem amostras sincronizadas dentro desta série.');
+ const v=samples.map(s=>s.bpm);
+ note(samples.length+' leituras · média '+fmt(avg(v),0)+' bpm · pico '+Math.max(...v)+' bpm');
+ note('Primeira '+v[0]+' · última '+v.at(-1)+' bpm');
+ const c=el('canvas');c.width=680;c.height=260;c.style.width='100%';body.append(c);
+ const ctx=c.getContext('2d'),min=Math.min(...v)-4,max=Math.max(...v)+4;
+ ctx.strokeStyle=ctx.fillStyle='#55bba0';ctx.lineWidth=4;
+ let prior;
+ for(const s of samples){
+  const x=8+664*(s.timeMs-r.setStartedAt)/(r.completedAt-r.setStartedAt),y=240-220*(s.bpm-min)/(max-min);
+  ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill();
+  if(prior&&s.timeMs-prior.t<=15000){ctx.beginPath();ctx.moveTo(prior.x,prior.y);ctx.lineTo(x,y);ctx.stroke()}
+  prior={x,y,t:s.timeMs}
+ }
+ note('0 s → '+fmt((r.completedAt-r.setStartedAt)/1000)+' s · Sem interpolar pausas acima de 15 s.');
+ for(const s of samples)note('+'+fmt((s.timeMs-r.setStartedAt)/1000)+' s · '+s.bpm+' bpm')
+}
+function sessionActions205(key,regs){
+ const host=$('detalhesSessaoContent'),wrap=el('div'),linked=getHealthLinks()[key];
+ const watch=isNativeAndroid()?window.TreinoNativeBridge?.historyStore?.({action:'pulse205',sessionId:key}).catch(()=>null):null;
+ wrap.append(btn('Corrigir sessão',()=>{fecharModal('modalDetalhesSessao');edit205(key)}));
+ const box=el('details','','review202');box.append(el('summary','Execução e FC por série'));
+ for(const r of regs){
+  const p=r.parts205?.partial||0,a=r.parts205?.assisted||0;
+  note(r.exercicio+' · S'+r.numSerie+' · '+(r.reps-p-a)+' completas'+(p?' · '+p+' parciais':'')+(a?' · '+a+' assistidas':'')+(tipoCargaRegistro(r)==='side'?' · '+fmt(r.carga*2,2)+' kg nos dois lados':''),box);
+  if((watch||linked)&&r.setStartedAt&&r.completedAt>r.setStartedAt)box.append(btn('FC · '+r.exercicio+' S'+r.numSerie,async()=>{
+   const fromWatch=await watch;
+   if(!wrap.isConnected)return;
+   const direct=fromWatch?.heartRateSamples?.some(s=>s.timeMs>=r.setStartedAt&&s.timeMs<=r.completedAt);
+   curve205(r,direct?fromWatch:linked);
+   if(direct)note('Fonte · Galaxy Watch. Leituras locais dos últimos 90 dias.');
+   else if(linked)note('Fonte · Health Connect')
+  }))
+ }
+ wrap.append(box);host.prepend(wrap)
+}
+async function retro205(food,priorFoods){
+ const date=$('retroDate205').value;
+ if(!$('retroCheck205').checked)return true;
+ if(!date||date>now()){toast('Confira a data inicial.','warn');return false}
+ const rows=getRegistrosNutricao(),matches=rows.filter(r=>r.foodId===food.id&&r.date>=date&&r.date<=now()&&r.grams>0);
+ if(!matches.length)return true;
+ const updates=matches.map(r=>calcularPorGramasNutricao(food,r.grams)),delta=sum(updates.map((x,i)=>x.kcal-matches[i].kcal));
+ if(!confirm('Recalcular '+matches.length+' registros de '+food.name+' desde '+day(date)+'? Diferença total '+fmt(delta)+' kcal. As quantidades serão mantidas.'))return false;
+ const previous=localStorage.getItem('nutritionEntriesV125');
+ if(!await salvarSnapshotSeguro('antes_de_recalcular')||previous!==localStorage.getItem('nutritionEntriesV125')||priorFoods!==localStorage.getItem(NUTRITION_FOODS_KEY)){toast('Não foi possível proteger o diário.','warn');return false}
+ matches.forEach((r,i)=>Object.assign(r,updates[i],{updatedAt:Date.now()}));
+ salvarRegistrosNutricaoLocal(rows);return true
+}
+
 function report202(tab='all'){
  page('Resumo mensal');
  const month=field('Mês','month',now().slice(0,7)),out=el('div');
@@ -2502,8 +2825,8 @@ window.hide19=()=>privacy19();
 if(localStorage.getItem('mask19'))privacy19();
 const oldBack19=window.back15;
 window.back15=()=>curtain.open||oldBack19?.();
-window.features18={report202,query201,switch201,plates201,sides20,progress20,session20,sessionsByTime20,stimulus20,bilateral20,cut20,composition20,calendarBody20,closeMacros20,menu20,scale20,sleep20,customDates20,speed20,sunday197,diagnostic197,compareFood197,week197,weight197,quality19,integrity19,map19,phases19,variation19,coach19,swaps19,compare19,compose19,portions19,mealTargets,aliases19,daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
- page('Corpo');
+window.features18={tools205,queue205,beforeEnd205,sessionActions205,retro205,edit205,curve205,evolution205,timeline205,report202,query201,switch201,plates201,sides20,progress20,session20,sessionsByTime20,stimulus20,bilateral20,cut20,composition20,calendarBody20,closeMacros20,menu20,scale20,sleep20,customDates20,speed20,sunday197,diagnostic197,compareFood197,week197,weight197,quality19,integrity19,map19,phases19,variation19,coach19,swaps19,compare19,compose19,portions19,mealTargets,aliases19,daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
+ page('Corpo');link('Mesmo peso e força relativa',evolution205);link('Linha do tempo corporal',timeline205);
  section('Peso e tendência');
  link('Peso e desempenho',weight197);link('Oscilações de peso',variation19);
  link('Gasto estimado',energy);link('Fases corporais',phases19);link('Projeção por fase',cut20);
@@ -2513,6 +2836,8 @@ window.features18={report202,query201,switch201,plates201,sides20,progress20,ses
 
 }};
 window.find18=[
+ ['Mesmo peso e força relativa','manutenção muscular medidas kg cintura',evolution205],
+ ['Linha do tempo corporal','gráfico peso treino dieta medidas',timeline205],
  ['Resumo mensal','relatório desempenho fadiga sono ordem estagnação projeções macros carboidratos',()=>report202()],
 ['Linha do tempo da sessão','session20',session20],
 ['Treinos que cabem no meu tempo','sessionsByTime20',sessionsByTime20],

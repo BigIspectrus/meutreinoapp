@@ -20,7 +20,7 @@ const editors={
  modalNutritionMealEditor:['Editar refeição',()=>JSON.stringify([nutritionMealEdit?.kind,nutritionMealEdit?.reference]),id=>startNutritionMealEditor(...JSON.parse(id))],
  modalAddSessaoEx:['Exercício da sessão',()=>window._treinoSessionId||'',()=>abrirAddExSessao()]
 };
-const controls=m=>[...m.querySelectorAll('input,textarea,select')].filter(e=>!['password','file','hidden','submit','button'].includes(e.type)&&!e.readOnly&&!/token|secret|password|apiKey|pairing/i.test(e.id));
+const controls=m=>[...m.querySelectorAll('input,textarea,select')].filter(e=>!['password','file','hidden','submit','button'].includes(e.type)&&!e.readOnly&&!e.id.startsWith("retro")&&!/token|secret|password|apiKey|pairing/i.test(e.id));
 const fieldKey=(e,i)=>e.id||e.name+'@'+i;
 function values(m){
  return Object.fromEntries(controls(m).map((e,i)=>[fieldKey(e,i),/radio|checkbox/.test(e.type)?e.checked:e.value]))

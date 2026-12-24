@@ -19,6 +19,7 @@ class WorkoutListenerService : WearableListenerService() {
         for (event in events) {
             if (event.type == DataEvent.TYPE_CHANGED) WorkoutSnapshot.from(event.dataItem)?.let(PhoneWorkout::accept)
         }
+        RestCue.update(this, PhoneWorkout.snapshot.value, System.currentTimeMillis())
         WatchShortcut.update(this, PhoneWorkout.snapshot.value)
         refreshSurfaces(this)
     }

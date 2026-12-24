@@ -186,7 +186,13 @@ class Device18 : Plugin() {
                 when(call.getString("action")) {
                     "list" -> result.put("items",store.list())
                     "read" -> result.put("data",store.restore(call.getInt("revision")?.toLong() ?: -1L))
-                    "clear" -> store.commit(null,true)
+                    "pulse205" -> PulseStore(context.applicationContext).use { db ->
+                        result.put("heartRateSamples",db.samples(call.getString("sessionId").orEmpty()))
+                    }
+                    "clear" -> {
+                        store.commit(null,true)
+                        PulseStore(context.applicationContext).use { it.writableDatabase.delete("pulse",null,null) }
+                    }
                     "save", "repair" -> {
                         store.commit(JSONObject(call.getString("json") ?: error("Sem dados")),false,call.getString("action")=="repair")
                         result.put("revision",store.list().optJSONObject(0)?.optLong("id") ?: 0L)

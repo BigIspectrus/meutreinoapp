@@ -41,7 +41,7 @@ internal class RestRing(context: Context, private val trackColor: Int, private v
         canvas.drawOval(bounds, paint)
         val remainder = fraction ?: return
         if (remainder > 0f) {
-            paint.color = if (urgent) 0xFFFFAD9A.toInt() else progressColor
+            paint.color = RestCue.tint(remainder, if (urgent) 10000L else 60000L)
             canvas.drawArc(bounds, -90f, 360f * remainder, false, paint)
         }
     }

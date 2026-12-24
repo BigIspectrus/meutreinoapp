@@ -37,6 +37,10 @@ class Privacy17 : Plugin() {
 
 class MonitorReceipt : com.google.android.gms.wearable.WearableListenerService() {
     override fun onMessageReceived(message: com.google.android.gms.wearable.MessageEvent) {
+        if (message.path == "/treinoapp/pulse205") {
+            runCatching { PulseStore(applicationContext).use { it.accept(message.data) } }
+            return
+        }
         if (message.path == "/treinoapp/seen17") {
             getSharedPreferences("monitor17", 0).edit().putLong("seen", System.currentTimeMillis()).apply()
         }
