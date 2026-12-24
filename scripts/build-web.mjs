@@ -11,7 +11,7 @@ const vendor = resolve(web, 'vendor');
 mkdirSync(vendor, { recursive: true });
 writeCommonFoods();
 // Compilar a sintaxe do controlador global sem executar testes ou código do app.
-for (const file of ['performance.js','tools17.js','storage18.js','backup17.js','premium.js','experience.js','navigation15.js','coach.js','review.js','pulse.js', 'personalization.js', 'nutrition-portions.js', 'mobile-fixes.js', 'meal-builder.js', 'workflow-store.js', 'nutrition-workflow.js', 'exercise-toolkit.js', 'load-conventions.js', 'muscle-goals.js', 'progress-quality.js', 'meal-shortcuts.js', 'food-label.js', 'onehand-workout.js', 'recycle-bin.js', 'meal-text.js', 'usability.js', 'food-library.js', 'quick-nutrition.js', 'workout-flow.js', 'movement.js', 'weight-projection.js', 'lan-protocol.js', 'lan-sync.js', 'companion-features.js']) {
+for (const file of ['performance.js','tools17.js','builder18.js','storage18.js','backup17.js','premium.js','experience.js','navigation15.js','coach.js','review.js','pulse.js', 'personalization.js', 'nutrition-portions.js', 'mobile-fixes.js', 'meal-builder.js', 'workflow-store.js', 'nutrition-workflow.js', 'exercise-toolkit.js', 'load-conventions.js', 'muscle-goals.js', 'progress-quality.js', 'meal-shortcuts.js', 'food-label.js', 'onehand-workout.js', 'recycle-bin.js', 'meal-text.js', 'usability.js', 'food-library.js', 'quick-nutrition.js', 'workout-flow.js', 'movement.js', 'weight-projection.js', 'lan-protocol.js', 'lan-sync.js', 'companion-features.js']) {
   transformSync(readFileSync(resolve(web, file), 'utf8'), { loader: 'js', target: 'es2020', sourcefile: file });
 }
 for (const [index, script] of [...readFileSync(resolve(web, 'index.html'), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].entries()) {

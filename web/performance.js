@@ -76,7 +76,7 @@ function dashboard(root,data,initial,host){
  const max=a=>values(a).length?values(a).reduce((x,y)=>Math.max(x,y)):null;
  const mean=(a,key)=>avg(a.map(x=>x[key]));
  const opts=data.options;
- const units={legacy:'kg (?)',total:'kg',discs:'kg anilhas',plates:'placas',dumbbell:'kg/halter',side:'kg/lado',assistance:'kg assistência'};
+ const units={legacy:'kg (?)',total:'kg',discs:'kg anilhas',plates:'placas',dumbbell:'kg/halter',side:'kg/lado',body:'kg adicionais',weighted:'kg adicionais',assistance:'kg assistência'};
  const key=r=>JSON.stringify([r.exercise,r.mode,r.type]),label=r=>r.exercise+' · '+units[r.mode]+' · '+r.kind;
  const group=(list,by)=>{const m=new Map();for(const r of list){const k=by(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m};
  const all=data.days.map(d=>{

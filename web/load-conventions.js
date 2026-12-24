@@ -6,6 +6,8 @@ const EXERCISE_LOAD_MODES={
   plates:{label:'Placas · quantidade',field:'Número de placas',suffix:'placas',help:'Conte as placas selecionadas nesta máquina. Use números inteiros. Não são quilos: sem conversão, tonelagem ou e1RM. Compare somente na mesma máquina.'},
   dumbbell:{label:'Por halter',field:'Por halter (kg)',suffix:'kg por halter',help:'Exemplo: dois halteres de 20 kg → registre 20. O app não duplica esse número automaticamente.'},
   side:{label:'Por lado',field:'Por lado (kg)',suffix:'kg por lado',help:'Exemplo: 30 kg de anilhas em cada lado → registre 30. Sem somar automaticamente os lados ou o peso da barra.'},
+  body:{label:'Peso corporal',field:'Sem peso adicional (0)',suffix:'kg adicionais',help:'Informe zero para registrar apenas o peso do corpo.'},
+  weighted:{label:'Peso corporal + carga',field:'Carga adicional (kg)',suffix:'kg adicionais',help:'Registre somente o peso adicional.'},
   assistance:{label:'Assistência',field:'Assistência (kg)',suffix:'kg de assistência',help:'Informe a ajuda da máquina. Menos assistência não é o mesmo que menos carga. Sem PR de carga, e1RM ou tonelagem para essas séries.'}
 };
 function normalizarTipoCarga(mode){return Object.prototype.hasOwnProperty.call(EXERCISE_LOAD_MODES,mode)?mode:'legacy';}
@@ -15,9 +17,9 @@ function tipoCargaExercicio(ex){let raw;try{raw=localStorage.getItem(window.Trei
 function tiposCargaCompativeis(a,b){return tipoCargaRegistro(a)===tipoCargaRegistro(b);}
 function cargaComparavelAtual(record){return tipoCargaRegistro(record)===tipoCargaExercicio(record.exercicio);}
 function textoCargaRegistro(record){const n=Number(record?.carga);return (Number.isFinite(n)?String(n).replace('.',','):'—')+' '+EXERCISE_LOAD_MODES[tipoCargaRegistro(record)].suffix;}
-function textoCargaCurta(record){const suffix={legacy:'kg (?)',total:'kg total',discs:'kg anilhas',plates:'placas',dumbbell:'kg/halter',side:'kg/lado',assistance:'kg assist.'};return String(Number(record.carga)||0).replace('.',',')+' '+suffix[tipoCargaRegistro(record)];}
-function cargaEmQuilos(record){return !['assistance','plates'].includes(tipoCargaRegistro(record));}
-function cargaSerieValida(row){const input=row?.querySelector('.ativo-carga');return !!input&&input.value!==''&&Number.isFinite(Number(input.value))&&Number(input.value)>=0&&(capturarTipoCargaSerie(row).mode!=='plates'||Number.isInteger(Number(input.value)));}
+function textoCargaCurta(record){const suffix={legacy:'kg (?)',total:'kg total',discs:'kg anilhas',plates:'placas',dumbbell:'kg/halter',side:'kg/lado',body:'kg extras',weighted:'kg extras',assistance:'kg assist.'};return String(Number(record.carga)||0).replace('.',',')+' '+suffix[tipoCargaRegistro(record)];}
+function cargaEmQuilos(record){return !['assistance','plates','body'].includes(tipoCargaRegistro(record));}
+function cargaSerieValida(row){const input=row?.querySelector('.ativo-carga');return !!input&&input.value!==''&&Number.isFinite(Number(input.value))&&Number(input.value)>=0&&(capturarTipoCargaSerie(row).mode!=='body'||Number(input.value)===0)&&(capturarTipoCargaSerie(row).mode!=='plates'||Number.isInteger(Number(input.value)));}
 function capturarTipoCargaSerie(row){let snapshot;try{snapshot=JSON.parse(row?.dataset.loadSnapshot||'null');}catch(_){}return {mode:normalizarTipoCarga(snapshot?.mode),version:1};}
 function atualizarTipoCargaSerie(row,mode){if(!row)return;mode=normalizarTipoCarga(mode);row.dataset.loadSnapshot=JSON.stringify({mode,version:1});const label=row.querySelector('.weight-field-label'),input=row.querySelector('.ativo-carga');if(label)label.textContent=EXERCISE_LOAD_MODES[mode].field;if(input){input.setAttribute('aria-label',EXERCISE_LOAD_MODES[mode].field);input.step=mode==='plates'?'1':'any';input.inputMode=mode==='plates'?'numeric':'decimal';input.placeholder=mode==='plates'?'placas':'kg';}if(typeof atualizarResumoCompactoSerie==='function')atualizarResumoCompactoSerie(row);}
 let _loadChoiceCard=null,_loadChoiceSession='';

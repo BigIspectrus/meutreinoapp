@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="17.7.0">
-  <meta name="treinoapp-build" content="2026.12.24.2">
+  <meta name="treinoapp-version" content="18.0.0">
+  <meta name="treinoapp-build" content="2026.12.24.3">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1041,7 +1041,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Fotos de evolução • Crie poses e percorra a linha do tempo. Em Comparar, sincronize o zoom em Ajustar fotos e abra Evolução do período para conferir medidas, treinos, alimentação e recuperação.</p></div>
+      <p>Nova montagem de fichas • Selecione exercícios em lote. Toque num exercício e abra cada série para definir tipo, repetições, descanso e RIR alvo. Use Selecionar para criar grupos e Opções para conferir a prévia e o volume da semana.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2282,7 +2282,7 @@
 
 <section id="oneHandWorkout" class="one-hand-bar" aria-label="Controles da série atual" hidden>
   <div class="onehand-heading"><div><strong id="oneHandSetNumber"></strong><span id="oneHandExercise"></span></div><button type="button" class="btn btn-ghost" onclick="abrirOpcoesUmaMao()" aria-label="Opções, pausa e ferramentas do treino">⋯</button></div>
-  <p id="oneHandStateLabel" class="onehand-phase"></p>
+  <div id="goal18" hidden></div><p id="oneHandStateLabel" class="onehand-phase"></p>
   <div id="oneHandReceipt" class="onehand-receipt" hidden><span id="oneHandReceiptText" role="status"></span><button type="button" class="btn btn-ghost" onclick="desfazerUltimaSerie()">Desfazer</button></div>
   <div id="oneHandFields" class="onehand-fields"><label for="oneHandWeight"><span id="oneHandWeightLabel">Carga (kg)</span><input id="oneHandWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="kg"></label><label for="oneHandReps">Repetições<input id="oneHandReps" type="number" min="0" step="1" inputmode="numeric" placeholder="reps"></label></div>
   <div class="onehand-rest" id="oneHandRestControls" hidden><button class="btn btn-ghost" type="button" onclick="adicionarTempoTimer(-15)">−15 s</button><span>Descanso <b id="oneHandRestTime">0:00</b></span><button class="btn btn-ghost" type="button" onclick="adicionarTempoTimer(15)">+15 s</button></div>
@@ -2307,16 +2307,16 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '17.7.0';
-const APP_BUILD = '2026.12.24.2';
+const APP_VERSION = '18.0.0';
+const APP_BUILD = '2026.12.24.3';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v17.7.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v18.0.0-202612189';
 
-const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
+const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
 function setTypeLabel(v){return SET_TYPES[normalizarSetType(v)]||SET_TYPES.workset;}
 function setTypeOptionsHtml(selected='workset'){selected=normalizarSetType(selected);return Object.entries(SET_TYPES).map(([v,l])=>`<option value="${v}"${v===selected?' selected':''}>${l}</option>`).join('');}
@@ -2895,15 +2895,17 @@ function selecionarTreino(template, btnEl) {
     card.dataset.sessionOrigin='planned';card.dataset.group=grupoDoExercicio(ex);card.dataset.rest=String(Number(template.restMap?.[ex])||getDescansoPadrao());card.dataset.increment=String(Number(template.incrementMap?.[ex])||2.5);card.dataset.repRange=template.repRangeMap?.[ex]||'livre';
     let seriesHTML = '';
     for(let i=1; i<=exSeries; i++) {
-      const prev = ultimo?.mapa?.[ex]?.[i];
+      const plan=template.plan18?.[ex],goal=plan?.sets?.[i-1]||plan?.sets?.at(-1);
+      const lastEntry=ultimo?.mapa?.[ex]?.[i];
+      const prev=(!goal||!lastEntry||(normalizarSetType(lastEntry.setType)===goal.type&&tipoCargaRegistro(lastEntry)===(plan.mode||tipoCargaExercicio(ex))))?lastEntry:null;
       const prevTxt = prev
         ? `<span>${esc(textoCargaRegistro(prev))}</span>${prev.reps ? `<span style="font-size:.7em">${prev.reps}r</span>` : ''}`
         : '<span style="color:var(--border)">—</span>';
       const incremento=Number(template.incrementMap?.[ex])||2.5;
       const descanso=Number(template.restMap?.[ex])||getDescansoPadrao();
-      const repRange=template.repRangeMap?.[ex]||'livre';
+      const repRange=goal?.reps||template.repRangeMap?.[ex]||'livre';
       let sugHtml='';
-      if(i===1 && prev?.carga && repRange!=='livre' && !['assistance','plates'].includes(tipoCargaExercicio(ex))){
+      if(!goal && i===1 && prev?.carga && repRange!=='livre' && !['assistance','plates'].includes(tipoCargaExercicio(ex))){
         const maxRep=parseInt(String(repRange).split('-').pop())||0;
         const prevSeries=Object.values(ultimo?.mapa?.[ex]||{});
         const bateuMeta=maxRep>0 && prevSeries.length>0 && prevSeries.every(s=>Number(s.reps)>=maxRep);
@@ -2925,6 +2927,7 @@ function selecionarTreino(template, btnEl) {
     }
     const faixa=template.repRangeMap?.[ex];
     card.innerHTML = `<div class="ex-card-header"><span class="ex-name">${esc(ex)}</span><span class="focus-done-mark">Concluído</span><div class="ex-header-actions">${faixa&&faixa!=='livre'?`<span class="badge badge-accent">${esc(faixa)}</span>`:''}<span class="badge badge-primary">${exSeries}s</span><button type="button" class="ex-skip-btn" onclick="toggleHistoricoExercicio(this)">Hist.</button><button type="button" class="ex-skip-btn" onclick="togglePularExercicio(this)">Pular</button></div></div><div class="ex-history-mini"></div><div class="ex-card-body">${seriesHTML}</div>`;
+    window.builder18?.setup(card,template.plan18?.[ex]);
     container.appendChild(card);
   });
   prepararModoAcademiaCards();
@@ -2956,7 +2959,7 @@ function salvarRascunho() {
   document.querySelectorAll('#exerciciosAtivos .serie-row').forEach(row=>{
     const carga=row.querySelector('.ativo-carga'), reps=row.querySelector('.ativo-reps'), chk=row.querySelector('.serie-check');
     if(!carga) return;
-    if(carga.value || reps?.value || chk?.classList.contains('checked') || row.dataset.setStartedAt || row.dataset.skipped==='1') valores.push({exercicio:carga.dataset.ex,serie:parseInt(carga.dataset.serie),pulada:row.dataset.skipped==='1',carga:carga.value,loadSnapshot:capturarTipoCargaSerie(row),reps:reps?.value||'',rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),concluida:!!chk?.classList.contains('checked'),completedAt:Number(row.dataset.completedAt)||null,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value)});
+    if(row.dataset.plan18 || carga.value || reps?.value || chk?.classList.contains('checked') || row.dataset.setStartedAt || row.dataset.skipped==='1') valores.push({plan18:row.dataset.plan18,block18:row.closest('.exercicio-card').dataset.block18,exercicio:carga.dataset.ex,serie:parseInt(carga.dataset.serie),pulada:row.dataset.skipped==='1',carga:carga.value,loadSnapshot:capturarTipoCargaSerie(row),reps:reps?.value||'',rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),concluida:!!chk?.classList.contains('checked'),completedAt:Number(row.dataset.completedAt)||null,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value)});
   });
   const cards=[...document.querySelectorAll('#exerciciosAtivos .exercicio-card')],skippedExs=cards.filter(c=>c.classList.contains('skipped')).map(c=>c.dataset.ex).filter(Boolean);
   const extraExs=cards.filter(c=>c.dataset.sessionOrigin&&c.dataset.sessionOrigin!=='planned').map(c=>({ex:c.dataset.ex,series:c.querySelectorAll('.serie-row').length,group:c.dataset.group||grupoDoExercicio(c.dataset.ex),rest:Number(c.dataset.rest),increment:Number(c.dataset.increment)||2.5,repRange:c.dataset.repRange||'livre',origin:c.dataset.sessionOrigin,replacedEx:c.dataset.replacedEx||'',changeId:c.dataset.changeId||''}));
@@ -2984,7 +2987,7 @@ function restaurarRascunho() {
       rasc.valores.forEach(v=>{
         const carga=[...document.querySelectorAll('.ativo-carga')].find(i=>i.dataset.ex===v.exercicio && parseInt(i.dataset.serie)===v.serie);
         const reps=[...document.querySelectorAll('.ativo-reps')].find(i=>i.dataset.ex===v.exercicio && parseInt(i.dataset.serie)===v.serie);
-        if(carga){ carga.value=v.carga||''; if(reps) reps.value=v.reps||''; const row=carga.closest('.serie-row');atualizarTipoCargaSerie(row,v.loadSnapshot?.mode??capturarTipoCargaSerie(row).mode); const tipo=row?.querySelector('.ativo-tipo'); if(tipo){tipo.value=normalizarSetType(v.setType);atualizarSetTypeVisual(tipo);} const rir=row?.querySelector('.ativo-rir'),rpe=row?.querySelector('.ativo-rpe'); if(rir&&v.rir!==undefined&&v.rir!==null)rir.value=String(v.rir); if(rpe&&v.rpe!==undefined&&v.rpe!==null)rpe.value=String(v.rpe); if(v.setStartedAt)row.dataset.setStartedAt=String(v.setStartedAt);if(v.restBeforeSec!==undefined&&v.restBeforeSec!==null)row.dataset.restBeforeSec=String(v.restBeforeSec);if(v.timingQuality)row.dataset.timingQuality=v.timingQuality; const chk=row?.querySelector('.serie-check'); if(v.concluida&&chk){chk.classList.add('checked');row.classList.add('done');if(v.completedAt)row.dataset.completedAt=String(v.completedAt);} atualizarEstadoTimingSerie(row); restaurados++; }
+        if(carga){ carga.value=v.carga||''; if(reps) reps.value=v.reps||''; const row=carga.closest('.serie-row');if(v.plan18&&!row.dataset.plan18)window.builder18?.attach(row,{block:v.block18?JSON.parse(v.block18):null},JSON.parse(v.plan18));atualizarTipoCargaSerie(row,v.loadSnapshot?.mode??capturarTipoCargaSerie(row).mode); const tipo=row?.querySelector('.ativo-tipo'); if(tipo){tipo.value=normalizarSetType(v.setType);atualizarSetTypeVisual(tipo);} const rir=row?.querySelector('.ativo-rir'),rpe=row?.querySelector('.ativo-rpe'); if(rir&&v.rir!==undefined&&v.rir!==null)rir.value=String(v.rir); if(rpe&&v.rpe!==undefined&&v.rpe!==null)rpe.value=String(v.rpe); if(v.setStartedAt)row.dataset.setStartedAt=String(v.setStartedAt);if(v.restBeforeSec!==undefined&&v.restBeforeSec!==null)row.dataset.restBeforeSec=String(v.restBeforeSec);if(v.timingQuality)row.dataset.timingQuality=v.timingQuality; const chk=row?.querySelector('.serie-check'); if(v.concluida&&chk){chk.classList.add('checked');row.classList.add('done');if(v.completedAt)row.dataset.completedAt=String(v.completedAt);} atualizarEstadoTimingSerie(row); restaurados++; }
       });
       window.TreinoQuickFlow?.restoreSkipped(rasc);
       if(rasc.data) document.getElementById('dataTreinoAtivo').value=rasc.data; if(rasc.startedAt) window._treinoStartedAt=rasc.startedAt;
@@ -3088,7 +3091,7 @@ function salvarTreinoAtivo(sessionContext={sessionRpe:null,contextTags:[],sessio
   usar.forEach((row,idx)=>{
     const inp=row.querySelector('.ativo-carga'); const repsEl=row.querySelector('.ativo-reps');
     const ex=inp.dataset.ex, serie=parseInt(inp.dataset.serie), carga=parseFloat(inp.value), reps=parseInt(repsEl?.value)||0;
-    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,cyclePhase:treinoAtivoTemplate?.cycle174?.phase||'',exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
+    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,cyclePhase:treinoAtivoTemplate?.cycle174?.phase||'',exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,planned18:row.dataset.plan18?JSON.parse(row.dataset.plan18):undefined,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
   });
   window._uxSavingSession=true;
   try { localStorage.setItem('historicoTreinoV3',JSON.stringify(historico)); } catch(e){window._uxSavingSession=false;return toast('Não foi possível salvar. Faça um backup e libere espaço de armazenamento.','error'); }
@@ -3102,6 +3105,7 @@ function salvarTreinoAtivo(sessionContext={sessionRpe:null,contextTags:[],sessio
   const dur=durationSec;
   const resumo=document.getElementById('resumoSessaoContent');
   if(resumo) resumo.innerHTML=`<div style="font-size:.88em;color:var(--text-muted);text-align:center;">${esc(treinoAtivoTemplate?.nome||'Treino')} · ${data.split('-').reverse().join('/')}</div><div class="session-summary-grid"><div class="session-summary-item"><div class="session-summary-val">${usar.length}</div><div class="session-summary-lbl">Séries</div></div><div class="session-summary-item"><div class="session-summary-val">${(volume/1000).toFixed(2)}t</div><div class="session-summary-lbl">Volume registrado</div></div><div class="session-summary-item"><div class="session-summary-val">${Math.floor(dur/60)}min</div><div class="session-summary-lbl">Duração</div></div><div class="session-summary-item"><div class="session-summary-val">${sessionContext.sessionRpe??'—'}</div><div class="session-summary-lbl">RPE sessão</div></div></div>${notaVolumeCarga(historico.filter(r=>getSessionKey(r)===sessionId))}${novos.length?`<div style="font-size:.85em;color:var(--accent);text-align:center;">Novo PR: ${novos.slice(0,3).map(esc).join(', ')}</div>`:''}${sessionContext.contextTags?.length?`<div style="font-size:.8em;color:var(--text-muted);text-align:center;margin-top:8px;">Contexto: ${sessionContext.contextTags.map(contextoLabel).map(esc).join(' · ')}</div>`:''}${sessionContext.sessionNote?`<div style="font-size:.8em;color:var(--text-muted);margin-top:8px;padding:9px;background:var(--surface2);border-radius:9px;">${esc(sessionContext.sessionNote)}</div>`:''}${skippedExs.length?`<div style="font-size:.8em;color:var(--text-muted);text-align:center;margin-top:7px;">Não realizados: ${skippedExs.map(esc).join(', ')}</div>`:''}`;
+  window.builder18?.recap(resumo,historico.filter(r=>getSessionKey(r)===sessionId));
   prepararNovoModeloSessao(novoModelo);
   document.getElementById('modalResumoSessao')?.classList.add('open');
   const nativeSets=usar.map(row=>({id:gerarId('native'),loadMode:capturarTipoCargaSerie(row).mode,exercise:row.querySelector('.ativo-carga')?.dataset.ex||'',setNumber:Number(row.querySelector('.ativo-carga')?.dataset.serie)||0,weight:Number(row.querySelector('.ativo-carga')?.value)||0,reps:Number(row.querySelector('.ativo-reps')?.value)||0,setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),completedAt:Number(row.dataset.completedAt)||finishedAt,startedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only'}));
@@ -5480,7 +5484,7 @@ function toggleSerieCheck(el){
     prepararAcoesDescanso(row);
     focarProximaSerie(row);
     const descanso=row.dataset.rest===''||row.dataset.rest===undefined?getDescansoPadrao():Number(row.dataset.rest);
-    const interval=window.rest153?.(row,descanso)??descanso;if(interval>0)iniciarTimer(interval,{completedRow:row});
+    const interval=window.builder18?.interval(row,proximaSerieDoDescanso())??window.rest153?.(row,descanso)??descanso;if(interval>0)iniciarTimer(interval,{completedRow:row});
   }else{
     delete row.dataset.completedAt;
     row.classList.add('serie-manual');
@@ -5496,7 +5500,7 @@ function focarProximaSerie(atual,rolar=true){
   target.querySelectorAll('.serie-manual').forEach(row=>row.classList.remove('serie-manual'));
   if(rolar&&target===card){
     const cargaAtual=atual.querySelector('.ativo-carga')?.value,cargaProx=prox.querySelector('.ativo-carga');
-    if(cargaAtual&&cargaProx&&!cargaProx.value){cargaProx.value=cargaAtual;cargaProx.dispatchEvent(new Event('input',{bubbles:true}));}
+    if((!prox.dataset.plan18||atual.querySelector('.ativo-tipo')?.value===prox.querySelector('.ativo-tipo')?.value)&&cargaAtual&&cargaProx&&!cargaProx.value){cargaProx.value=cargaAtual;cargaProx.dispatchEvent(new Event('input',{bubbles:true}));}
   }
   focarExercicioCard(target,rolar&&target!==card&&!modoUmaMaoAtivo());
 }
@@ -5913,7 +5917,7 @@ let _nativeReconciling=false;
 async function reconciliarEstadoNativo(){if(!isNativeAndroid()||_nativeReconciling||window._uxCancelling)return;const expectedSession=window._treinoSessionId;_nativeReconciling=true;try{const st=await window.TreinoNativeBridge.getWorkoutState();if(window._uxCancelling||String(window._treinoSessionId||'')!==String(expectedSession||''))return;if(treinoAtivoTemplate&&typeof st?.paused==='boolean'&&st.paused!==!!window._treinoPaused){if(st.paused){window._treinoPaused=true;window._treinoPauseStartedAt=window._treinoPauseStartedAt||Date.now();}else{if(window._treinoPaused&&window._treinoPauseStartedAt)window._treinoTotalPausedMs=(Number(window._treinoTotalPausedMs)||0)+Math.max(0,Date.now()-Number(window._treinoPauseStartedAt));window._treinoPaused=false;window._treinoPauseStartedAt=null;}atualizarEstadoPausaUI();salvarRascunho();}if(treinoAtivoTemplate&&Number(st?.pendingSetStartedAt)>0&&String(st?.pendingSetSession||'')===String(window._treinoSessionId||'')){const row=localizarSeriePendenteNativa(st);if(row){const applied=aplicarInicioSeriePrecisao(row,Number(st.pendingSetStartedAt),'watch');await window.TreinoNativeBridge.acknowledgeSetStart({requestId:st.pendingSetRequestId||'',exercise:st.pendingSetExercise||'',setNumber:Number(st.pendingSetNumber)||0,ordinal:Number(st.pendingSetOrdinal)});if(applied){const d=dadosSerieNativa(row);toast(`Série iniciada pelo relógio · ${d.exercise} ${d.setNumber}`,'success');}}}if(st?.restEndAt&&Number(st.restEndAt)>Date.now()){_timerEndTime=Number(st.restEndAt);_timerFired=false;const restante=Math.max(0,Math.ceil((_timerEndTime-Date.now())/1000));timerRestante=restante;atualizarTimerUI(restante);}else if(st?.restEndAt&&Number(st.restEndAt)<=Date.now()&&timerRestante>0){_v12OriginalStopTimer.call(window);}}catch(e){}finally{_nativeReconciling=false;}}
 async function nativeWorkoutFinishedImpl(summary){try{await window.TreinoNativeBridge.finishWorkout(summary);await window.TreinoNativeBridge.saveWorkoutMirror(summary);setHealthPendente(summary);const match=await processarHealthParaSessao(summary,false,false);if(match?.found&&Number(match.confidence)>=.78)atualizarResumoPosTreinoHealth(summary.sessionId,match);await atualizarWidgetNativo();renderHealthPerformance();}catch(e){console.warn('Finalização nativa',e);}}
 const _v12OriginalProgress=atualizarProgressoTreino;atualizarProgressoTreino=function(){const r=_v12OriginalProgress.apply(this,arguments);agendarUpdateNativo();return r;};
-function proximaSeriePendenteNativa(completedRow){const rows=linhasValidasTreino(),idx=completedRow?rows.indexOf(completedRow):-1,target=rows.slice(Math.max(0,idx+1)).find(r=>!r.querySelector('.serie-check.checked'))||rows.find(r=>!r.querySelector('.serie-check.checked'));return target?{row:target,...dadosSerieNativa(target)}:null;}
+function proximaSeriePendenteNativa(completedRow){const rows=window.builder18?.sorted(linhasValidasTreino())||linhasValidasTreino(),idx=completedRow?rows.indexOf(completedRow):-1,target=rows.slice(Math.max(0,idx+1)).find(r=>!r.querySelector('.serie-check.checked'))||rows.find(r=>!r.querySelector('.serie-check.checked'));return target?{row:target,...dadosSerieNativa(target)}:null;}
 const _v12OriginalTimer=iniciarTimer;iniciarTimer=function(seg,nativeContext=null){
   const result=_v12OriginalTimer.apply(this,arguments);
   if(isNativeAndroid()){
@@ -6779,5 +6783,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./backup17.js"></script>
 <script src="./storage18.js"></script>
 <script src="./tools17.js"></script>
+<script src="./builder18.js"></script>
 </body>
 </html>

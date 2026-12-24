@@ -734,3 +734,50 @@ dialog.panel152:has(.clean176)>div{flex:1;padding:0;justify-content:center}
 .period177 small{display:block;text-align:right}
 .photos175 :is(.compare176,.photoGrid175 button){overflow-wrap:anywhere}
 .photos175 .photoGrid175 button{grid-template-columns:minmax(0,1fr)}
+
+dialog.builder18[open]{display:flex;flex-direction:column;box-sizing:border-box;position:fixed;inset:0;width:min(100vw,680px);height:100dvh;max-height:100dvh;max-width:100vw;background:var(--bg,#10141c);color:var(--text);border:0;padding:max(10px,var(--edge-t,32px)) 14px max(12px,var(--edge-b,24px));margin:auto;overflow:hidden;color-scheme:dark}
+.builder18::backdrop{background:#060913ce}
+dialog.builder18 :is(header,footer,.bline){display:flex;align-items:center;gap:8px;position:static;background:none;flex-shrink:0}
+.builder18 header{border-bottom:1px solid var(--border);padding-bottom:8px}
+.builder18 header strong{font-size:1.12rem}
+.builder18 strong{min-width:0;flex:1;overflow-wrap:anywhere}
+.builder18 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 1px;display:flex;flex-direction:column;gap:10px}
+.builder18 main>*{flex-shrink:0}
+.builder18 footer{padding-top:10px;border-top:1px solid var(--border)}
+.builder18 footer button{flex:1}
+.builder18 :is(button,input,select,summary,section),#goal18 button{box-sizing:border-box;min-width:44px;min-height:44px;max-width:100%;font:inherit;font-size:.91rem;line-height:1.36;background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:10px;border-radius:14px;white-space:normal;overflow-wrap:anywhere}
+.builder18 button{width:auto;font-weight:600;cursor:pointer}
+.builder18 button:active{filter:brightness(1.2)}
+.builder18 button:disabled{opacity:.38}
+.builder18 :is(section,details){background:var(--surface);border-radius:14px}
+.builder18 details[open]{padding:0 8px 10px}
+.builder18 summary{cursor:pointer;font-weight:600}
+.builder18 :is(details,main>div:not(.bline))>*+*{margin-top:8px}
+.builder18 .bline:not([hidden]){display:flex}
+.builder18 [hidden],#goal18[hidden]{display:none!important}
+.builder18 .bline:has(.exercise),.builder18 .bline:has(.chosen){background:var(--surface);border-radius:16px;padding:4px}
+.builder18 .exercise,.builder18 .bline button.chosen{flex:1;min-width:0;text-align:left;background:transparent;border:0}
+.builder18 small,.builder18 p{display:block;font-size:.84rem;line-height:1.45;font-weight:400;color:var(--text-muted);margin:4px 0}
+.builder18 label{display:block;min-width:0;flex:1;color:var(--text-muted);font-size:.82rem}
+.builder18 :is(input,select){display:block;min-width:0;width:100%;margin-top:4px;font-size:16px}
+.builder18 input[type=checkbox]{width:26px;height:26px;accent-color:var(--primary)}
+.builder18 .bline>span{flex:0 0 22%;text-align:right;font-size:.85rem}
+.builder18 .bline:has(>button:nth-child(5)){flex-wrap:wrap}
+.builder18 .bline:has(>button:nth-child(5)) button{flex:1;padding-inline:4px}
+.builder18 .primary{background:var(--primary);color:#0b1731;font-weight:750}
+.builder18 .danger{color:#ff9393}
+.builder18 .chosen,.builder18 .bline button.chosen,.builder18 .drop{box-shadow:inset 0 0 0 2px var(--primary);color:var(--primary)}
+.builder18 .grip{touch-action:none;user-select:none}
+#goal18,.target18{font-size:.81rem;line-height:1.35;color:var(--primary);text-align:center;overflow-wrap:anywhere}
+#goal18 button{padding:2px 8px;margin-left:8px;font-size:.78rem}
+
+.builder18 main>.bline>button:not(:only-child):not(.grip):not(.exercise):not(.chosen):nth-last-child(2):first-child{flex:1}
+.builder18 main>.bline:has(>button+button:last-child)>button:nth-child(2):last-child{flex:1}
+.builder18 main>.bline:has(>input[placeholder])>button:first-child{flex:0 0 48px!important}
+.builder18 .bline input[placeholder]{flex:1;margin:0}
+.builder18 header button{font-size:1.2rem}
+.builder18 footer button{min-height:50px}
+.builder18 main>div:not(.bline)>details>summary{font-weight:500}
+.builder18 .bline:has(>.exercise) button:last-child{width:44px;flex:0 0 44px!important}
+.builder18 main{touch-action:pan-y}
+.builder18 .bline:has(.grip){touch-action:pan-y}

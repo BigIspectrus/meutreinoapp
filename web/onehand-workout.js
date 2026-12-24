@@ -32,6 +32,7 @@ function renderizarTreinoUmaMao(){
   const labels={resume:'Retomar treino',complete:'Concluir série '+serie,start:'Iniciar série '+serie,next:'Ir para '+(state.other?.dataset.ex||'o próximo exercício'),finish:'Finalizar treino'};
   const phase={resume:'Treino pausado',complete:'Em andamento',start:resting?'Próxima série · em descanso':'Pronta para iniciar',next:'Escolha ou avance para outro exercício',finish:'Revise a sessão antes de finalizar'};
   const heading=row?tituloSerieSessao(row):action==='resume'?'Treino pausado':action==='next'?'Exercício concluído':'Fim das séries';
+  window.builder18?.goal(state.row);
   setSessionLabel('oneHandSetNumber',heading);
   setSessionLabel('oneHandExercise',ex);
   setSessionLabel('oneHandStateLabel',phase[action]);
