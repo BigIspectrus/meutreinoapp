@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="18.1.0">
-  <meta name="treinoapp-build" content="2026.12.24.4">
+  <meta name="treinoapp-version" content="18.2.0">
+  <meta name="treinoapp-build" content="2026.12.24.5">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1042,7 +1042,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Treino livre • Escolha o primeiro exercício e faça uma série por vez. Ao concluir, adicione outra série ou passe ao próximo exercício. Salve como ficha somente o que fez, com tipos de série e metas de RIR.</p></div>
+      <p>Use Repetir no histórico para iniciar uma sessão semelhante. Durante o treino, toque em Séries e músculos para conferir o volume e ajustar as séries pendentes. No treino livre, prepare o próximo exercício durante o descanso com sugestões do histórico.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2288,7 +2288,7 @@
   <div id="oneHandFields" class="onehand-fields"><label for="oneHandWeight"><span id="oneHandWeightLabel">Carga (kg)</span><input id="oneHandWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="kg"></label><label for="oneHandReps">Repetições<input id="oneHandReps" type="number" min="0" step="1" inputmode="numeric" placeholder="reps"></label></div>
   <div class="onehand-rest" id="oneHandRestControls" hidden><button class="btn btn-ghost" type="button" onclick="adicionarTempoTimer(-15)">−15 s</button><span>Descanso <b id="oneHandRestTime">0:00</b></span><button class="btn btn-ghost" type="button" onclick="adicionarTempoTimer(15)">+15 s</button></div>
   <p id="oneHandSetError" class="onehand-error" role="alert"></p>
-  <div id="freeActions181" hidden><button type="button" class="btn btn-outline" onclick="TreinoQuickFlow.moreFree()">+ Série</button><button type="button" class="btn btn-outline" onclick="abrirAddExSessao()">+ Exercício</button></div>
+  <div id="freeActions181" hidden><button type="button" class="btn btn-outline" onclick="TreinoQuickFlow.moreFree()">+ Série</button><button id="freeAdd182" type="button" class="btn btn-outline" onclick="abrirAddExSessao()">+ Exercício</button></div>
   <button id="oneHandMainAction" type="button" class="btn btn-primary" onclick="agirTreinoUmaMao()">Iniciar série</button>
 </section>
 <div class="modal-overlay" id="modalRecycleBin"><div class="modal"><div class="modal-title">Lixeira · recuperação por 30 dias</div><p class="nutrition-note">Exclusões novas de séries/sessões, rotinas e alimentos registrados. Restaurar mantém IDs, datas, quantidades e valores originais, sem duplicar itens já presentes. Cópias expiradas são removidas nas próximas exclusões; backups anteriores são independentes. Apagar todos os dados não passa pela lixeira.</p><div id="recycleBinList"></div><div class="modal-footer"><button class="btn btn-ghost" onclick="fecharModal('modalRecycleBin')">Fechar</button><button class="btn btn-outline" onclick="esvaziarLixeira()">Esvaziar lixeira</button></div></div></div>
@@ -2309,14 +2309,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '18.1.0';
-const APP_BUILD = '2026.12.24.4';
+const APP_VERSION = '18.2.0';
+const APP_BUILD = '2026.12.24.5';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v18.1.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v18.2.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2879,7 +2879,7 @@ function selecionarTreino(template, btnEl) {
   const container = document.getElementById('exerciciosAtivos');
   container.innerHTML = '';
 
-  const ultimo = ultimoTreinoDoTemplate(template);
+  const ultimo = template.replay182?null:ultimoTreinoDoTemplate(template);
   const ultimaDataBr = ultimo ? ultimo.data.split('-').reverse().join('/') : null;
 
   if(ultimaDataBr) {
@@ -2989,7 +2989,7 @@ function restaurarRascunho() {
       rasc.valores.forEach(v=>{
         const carga=[...document.querySelectorAll('.ativo-carga')].find(i=>i.dataset.ex===v.exercicio && parseInt(i.dataset.serie)===v.serie);
         const reps=[...document.querySelectorAll('.ativo-reps')].find(i=>i.dataset.ex===v.exercicio && parseInt(i.dataset.serie)===v.serie);
-        if(carga){ carga.value=v.carga||''; if(reps) reps.value=v.reps||''; const row=carga.closest('.serie-row');if(v.plan18&&!row.dataset.plan18)window.builder18?.attach(row,{block:v.block18?JSON.parse(v.block18):null},JSON.parse(v.plan18));atualizarTipoCargaSerie(row,v.loadSnapshot?.mode??capturarTipoCargaSerie(row).mode); const tipo=row?.querySelector('.ativo-tipo'); if(tipo){tipo.value=normalizarSetType(v.setType);atualizarSetTypeVisual(tipo);} const rir=row?.querySelector('.ativo-rir'),rpe=row?.querySelector('.ativo-rpe'); if(rir&&v.rir!==undefined&&v.rir!==null)rir.value=String(v.rir); if(rpe&&v.rpe!==undefined&&v.rpe!==null)rpe.value=String(v.rpe); if(v.setStartedAt)row.dataset.setStartedAt=String(v.setStartedAt);if(v.restBeforeSec!==undefined&&v.restBeforeSec!==null)row.dataset.restBeforeSec=String(v.restBeforeSec);if(v.timingQuality)row.dataset.timingQuality=v.timingQuality; const chk=row?.querySelector('.serie-check'); if(v.concluida&&chk){chk.classList.add('checked');row.classList.add('done');if(v.completedAt)row.dataset.completedAt=String(v.completedAt);} atualizarEstadoTimingSerie(row); restaurados++; }
+        if(carga){ carga.value=v.carga||''; if(reps) reps.value=v.reps||''; const row=carga.closest('.serie-row');if(v.plan18)window.builder18?.attach(row,{block:v.block18?JSON.parse(v.block18):null},JSON.parse(v.plan18));atualizarTipoCargaSerie(row,v.loadSnapshot?.mode??capturarTipoCargaSerie(row).mode); const tipo=row?.querySelector('.ativo-tipo'); if(tipo){tipo.value=normalizarSetType(v.setType);atualizarSetTypeVisual(tipo);} const rir=row?.querySelector('.ativo-rir'),rpe=row?.querySelector('.ativo-rpe'); if(rir&&v.rir!==undefined&&v.rir!==null)rir.value=String(v.rir); if(rpe&&v.rpe!==undefined&&v.rpe!==null)rpe.value=String(v.rpe); if(v.setStartedAt)row.dataset.setStartedAt=String(v.setStartedAt);if(v.restBeforeSec!==undefined&&v.restBeforeSec!==null)row.dataset.restBeforeSec=String(v.restBeforeSec);if(v.timingQuality)row.dataset.timingQuality=v.timingQuality; const chk=row?.querySelector('.serie-check'); if(v.concluida&&chk){chk.classList.add('checked');row.classList.add('done');if(v.completedAt)row.dataset.completedAt=String(v.completedAt);} atualizarEstadoTimingSerie(row); restaurados++; }
       });
       window.TreinoQuickFlow?.restoreSkipped(rasc);
       if(rasc.data) document.getElementById('dataTreinoAtivo').value=rasc.data; if(rasc.startedAt) window._treinoStartedAt=rasc.startedAt;
@@ -5262,6 +5262,7 @@ function abrirAddExSessao(){
   document.querySelector('#modalAddSessaoEx details').open=false;
   preencherOpcoesDoExercicioSessao(treinoAtivoTemplate.isBlank?null:active);
   const free=!!treinoAtivoTemplate.isBlank;
+  document.getElementById('addSessaoQuery').quickSuggestions182=free?window.builder18.suggestions():null;
   document.getElementById('freePlan181').hidden=!free;
   document.getElementById('freeType181').innerHTML=setTypeOptionsHtml('workset');
   document.getElementById('freeRir181').value='';
@@ -5281,7 +5282,9 @@ function atualizarAcaoAddSessao(){
   const note=document.getElementById('addSessaoActionNote'),btn=document.getElementById('btnConfirmAddSessao');
   if(note)note.hidden=!target;
   if(note)note.textContent=replace&&target?`“${target.dataset.ex}” ficará marcado como substituído apenas neste treino.`:`O exercício entrará logo após ${target?'“'+target.dataset.ex+'”':'o último da sessão'}.`;
-  if(btn)btn.textContent=replace?'Substituir':'Adicionar';
+  const preparing=treinoAtivoTemplate?.isBlank&&_timerEndTime>Date.now()&&!replace;
+  if(preparing&&note)note.textContent='O descanso continua. As séries pendentes do exercício atual vêm primeiro.';
+  if(btn)btn.textContent=replace?'Substituir':preparing?'Preparar':'Adicionar';
 }
 function salvarExercicioNovoDaSessao(nome,grupo){
   const chave=chaveExercicioSessao(nome),todos=obterExerciciosSalvos();
@@ -5299,6 +5302,7 @@ function confirmarAddExSessao(){
   if(_addSessaoSource==='new'&&!salvarExercicioNovoDaSessao(ex,grupo))return toast('Já existe um exercício com este nome no catálogo','warn');
   const target=alvoAlteracaoExercicioSessao(),type=document.getElementById('addSessaoAction').value==='replace'&&target&&!exercicioTemSeriesIniciadas(target)?'replace':'add';
   const config={group:grupo,rest:Number(document.getElementById('addSessaoRest').value),increment:Number(document.getElementById('addSessaoIncrement').value)||2.5,repRange:document.getElementById('addSessaoRepRange').value||'livre',origin:type==='replace'?'replacement':'added',replacedEx:type==='replace'?target.dataset.ex:'',changeId:gerarId('session-change'),insertAfter:target};
+  const keepFocus=type==='add'&&treinoAtivoTemplate.isBlank&&_timerEndTime>Date.now()?proximaSerieDoDescanso():null;
   const n=parseInt(document.getElementById('addSessaoSeries').value)||3,card=criarCardExercicioSessao(ex,n,false,config);if(!card)return;
   if(treinoAtivoTemplate.isBlank){
     const type0=document.getElementById('freeType181').value,rir=document.getElementById('freeRir181').value;
@@ -5316,7 +5320,7 @@ function confirmarAddExSessao(){
   const change={id:config.changeId,type,ex,replacedEx:config.replacedEx,group:grupo,series:n,rest:config.rest,increment:config.increment,repRange:config.repRange,createdAt:Date.now()};
   _sessionExerciseChanges.push(change);
   if(type==='replace'){target.dataset.replacedBy=ex;definirExercicioPulado(target,true,{save:false});}
-  atualizarBarraAlteracoesSessao();fecharModal('modalAddSessaoEx');salvarRascunho();atualizarProgressoTreino();focarExercicioCard(card,true);toast(type==='replace'?`${ex} substituiu ${target.dataset.ex} nesta sessão`:`${ex} adicionado à sessão`,'success');
+  atualizarBarraAlteracoesSessao();fecharModal('modalAddSessaoEx');salvarRascunho();atualizarProgressoTreino();focarExercicioCard(keepFocus?.closest('.exercicio-card')||card,true);agendarTreinoUmaMao();toast(type==='replace'?`${ex} substituiu ${target.dataset.ex} nesta sessão`:`${ex} adicionado à sessão`,'success');
 }
 function criarCardExercicioSessao(ex,n=3,restaurando=false,config={}){
   const container=document.getElementById('exerciciosAtivos');if(!container)return null;

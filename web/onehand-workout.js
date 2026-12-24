@@ -35,6 +35,7 @@ function renderizarTreinoUmaMao(){
   const freeActions=document.getElementById('freeActions181');
   freeActions.hidden=!treinoAtivoTemplate?.isBlank||action==='resume'||action==='complete'||!state.card;
   freeActions.firstElementChild.hidden=!!state.row;
+  setSessionLabel('freeAdd182',resting?'Preparar exercício':'+ Exercício');
   window.builder18?.goal(state.row);
   setSessionLabel('oneHandSetNumber',heading);
   setSessionLabel('oneHandExercise',ex);

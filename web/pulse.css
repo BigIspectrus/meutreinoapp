@@ -787,3 +787,14 @@ dialog.builder18 :is(header,footer,.bline){display:flex;align-items:center;gap:8
 #freeActions181[hidden],#freeActions181 button[hidden],#freePlan181[hidden]{display:none!important}
 #freePlan181 label{min-width:0}
 #freePlan181 select{width:100%;max-width:100%}
+
+#pulseTimeline .row182{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
+#pulseTimeline .row182 button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#pulseTimeline .row182 button:last-child{align-content:center;color:var(--primary);max-width:90px;text-align:center}
+#pulseTimeline .volume182{padding:10px;border:1px solid var(--border);border-radius:14px;margin-bottom:10px}
+#pulseTimeline .volume182 summary{font-size:.9rem;line-height:1.6;cursor:pointer}
+.hist-session-actions{flex-wrap:wrap}
+.hist-session-actions .btn:not(.btn-icon){min-width:88px;white-space:normal}
+.hist-session-actions .btn.btn-icon{flex:0 0 44px}
+#prior182{font-size:.8rem;color:var(--text-muted)}
+#freeActions181 button:last-child{flex:1.5}

@@ -286,7 +286,7 @@ for(const id of ['oneHandWeight','oneHandReps']){
 }
 const phase=$('oneHandStateLabel');
 phase.insertAdjacentHTML('afterend','<button type="button" id="pulseTrack"></button>');
-const track=$('pulseTrack');
+const track=$('pulseTrack');track.insertAdjacentHTML('afterend','<small id="prior182" hidden></small>');
 let skipTimer;
 window.showSkipUndo=(row,undo)=>{
  clearTimeout(skipTimer);$('pulseUndo')?.remove();
@@ -315,15 +315,19 @@ function updateTrack(){
   }
  }
  const label=progress();
- const content='<span>'+esc(label)+'</span><small>'+esc(prior||'Ver sequência')+' ›</small>';
+ const content='<span>'+esc(label)+'</span><small>'+esc('Séries e músculos')+' ›</small>';
  if(track.innerHTML!==content)track.innerHTML=content;
+ track.title=prior;
+ const last=$('prior182');
+ if(last&&last.textContent!==prior){last.textContent=prior;last.hidden=!prior}
  window.pulseRest(state.rest);
 }
 const hand=renderizarTreinoUmaMao;
 renderizarTreinoUmaMao=function(){hand();updateTrack()};
 track.onclick=()=>{
  const cards=getExerciseCards();timeline.innerHTML='<p>'+esc(progress())+'</p>'+cards.map((card,i)=>'<button data-index="'+i+'"><strong>'+esc(card.dataset.ex)+'</strong><small>'+[...card.querySelectorAll('.serie-row')].map((r,j)=>(card.classList.contains('skipped')||r.dataset.skipped==='1'?'–':r.querySelector('.serie-check.checked')?'✓':r===_oneHandState?.row?'●':'○')+' '+(j+1)).join('　')+'</small></button>').join('')+'<p>✓ Feita　● Atual　○ Pendente　– Pulada</p>';
- timeline.onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const card=cards[btn.dataset.index];fecharModal('pulseTimeline');if(card?.isConnected)focarExercicioCard(card,false)};
+ window.builder18.overview(timeline,cards);
+ timeline.onclick=e=>{const btn=e.target.closest('button[data-index]');if(!btn)return;const card=cards[btn.dataset.index];fecharModal('pulseTimeline');if(card?.isConnected)focarExercicioCard(card,false)};
  $('pulseTimeline').classList.add('open');
 };
 let restPeak=0,restKey='';

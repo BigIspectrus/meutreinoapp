@@ -137,11 +137,13 @@ function renderizarBuscaExercicioSessao() {
     (exercises||[]).map(ex=>({ex,label,key:chaveExercicioSessao(ex)})));
   const results=found.filter(item=>!occupied.has(item.key)&&(!group||item.label===group)&&
     chaveExercicioSessao(item.ex+' '+item.label).includes(query));
-  results.sort((a,b)=>(free?Number(fav.has(b.ex))-Number(fav.has(a.ex)):0)||(lastUsed.get(b.key)||'').localeCompare(lastUsed.get(a.key)||'')||a.ex.localeCompare(b.ex,'pt-BR'));
+  const suggestions=free&&!query&&!group?field.quickSuggestions182:null;
+  results.sort((a,b)=>((suggestions?.get(b.key)?.rank||0)-(suggestions?.get(a.key)?.rank||0))||(free?Number(fav.has(b.ex))-Number(fav.has(a.ex)):0)||(lastUsed.get(b.key)||'').localeCompare(lastUsed.get(a.key)||'')||a.ex.localeCompare(b.ex,'pt-BR'));
   const host=document.getElementById('addSessaoSearchResults');
   host.replaceChildren();
   const heading=document.getElementById('addSessaoSearchHeading');
   heading.textContent=results.length?query||group?'Exercícios encontrados':free&&fav.has(results[0].ex)?'Favoritos e recentes':lastUsed.has(results[0].key)?'Usados recentemente':'Exercícios do catálogo':'Nenhum exercício encontrado';
+  if(results.some(item=>suggestions?.has(item.key)))heading.textContent='Sugestões para este treino';
   for(const item of results.slice(0,query||group?24:8)){
     const button=document.createElement('button');
     button.type='button';
@@ -152,6 +154,8 @@ function renderizarBuscaExercicioSessao() {
     if(free){
       if(fav.has(item.ex))button.querySelector('strong').prepend('★ ');
       if(prev)button.querySelector('small').textContent='Última · '+textoCargaCurta(prev)+' × '+prev.reps;
+      const match=suggestions?.get(item.key);
+      if(match)button.querySelector('small').textContent=match.reason+(prev?' · '+textoCargaCurta(prev)+' × '+prev.reps:'');
     }
     button.onclick=()=>{
       document.getElementById('addSessaoEx').value=item.ex;

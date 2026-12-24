@@ -430,6 +430,7 @@ function attach(row,x,s){
  if(x.block)card.dataset.block18=JSON.stringify(x.block);
  if(x.note)card.dataset.note18=x.note;
  row.dataset.goal=[x.block?.kind,label(s.type),s.reps==='livre'?'':s.reps+' reps',s.rir!==''?'RIR alvo '+rirText(s.rir):''].filter(Boolean).join(' · ');
+ row.querySelector('.target18')?.remove();
  row.querySelector('.prev-val')?.append(node('small',row.dataset.goal,'target18'))
 }
 function setup(card,x){
@@ -479,5 +480,109 @@ function recap(host,records){
   panel.append(line)
  }
 }
-window.builder18={setup,attach,sorted,interval,goal,recap};
+// A filtered history card may contain just one movement. Always replay the full session.
+function repeatSession(id){
+ if(treinoAtivoTemplate||getRascunhoValido())return toast('Conclua ou retome o treino aberto antes de repetir outro.','info');
+ const records=getHist().filter(r=>String(getSessionKey(r))===String(id)&&r.exercicio);
+ const groups=new Map();
+ for(const r of records){
+  if(!groups.has(r.exercicio))groups.set(r.exercicio,[]);
+  groups.get(r.exercicio).push(r)
+ }
+ if(!groups.size)return toast('Sessão indisponível.','warn');
+ const draft={name:records[0].templateNome||'Treino livre',icon:'',defaults:normal(),items:[]};
+ for(const [name,rows] of groups){
+  rows.sort((a,b)=>a.numSerie-b.numSerie);
+  const mode=tipoCargaRegistro(rows.at(-1)),x=item(name,draft.defaults);
+  x.mode=mode==='legacy'?'':mode;
+  if(mode==='plates')x.inc=1;
+  x.sets=rows.map(r=>{
+   const p=r.planned18;
+   return {type:normalizarSetType(r.setType),reps:validRange(p?.reps)?String(p.reps):(Number.isInteger(+r.reps)&&+r.reps>0?String(+r.reps):'livre'),
+    rir:p?.rir??'',rest:Number.isFinite(p?.rest)?p.rest:getDescansoPadrao()}
+  });
+  draft.items.push(x)
+ }
+ const date=String(records[0].data||'').split('-').reverse().join('/');
+ if(!confirm('Repetir o treino completo de '+date+'?\n'+groups.size+' exercícios · '+records.length+' séries. As cargas e o esforço ficam para preencher.'))return;
+ const t=pack({id:gerarId('treino'),isAdHoc:true,isBlank:true,replay182:true},draft);
+ irParaAba('treinar');selecionarTreino(t)
+}
+function editPending(card){
+ if(!card?.isConnected||!treinoAtivoTemplate||dialog.open)return;
+ const pending=[...card.querySelectorAll('.serie-row')].filter(r=>seriePendenteSessao(r)&&!serieEmAndamento(r));
+ if(!pending.length)return toast('Não há séries pendentes para ajustar.','info');
+ const session=window._treinoSessionId;
+ dialog.showModal();view(card.dataset.ex,()=>dialog.close());
+ hint('Só neste treino. As séries já iniciadas ficam intactas.');
+ if(card.dataset.block18)hint('Nos grupos, o descanso segue os intervalos da rodada.');
+ const updates=pending.map((r,i)=>{
+  const meta=r.dataset.plan18?JSON.parse(r.dataset.plan18):{};
+  const s={type:r.querySelector('.ativo-tipo').value,rir:meta.rir??'',rest:Number(r.dataset.rest??card.dataset.rest),reps:meta.reps||card.dataset.repRange||'livre'};
+  const title=()=>numeroSerieSessao(r)+'. '+desc(s);
+  const panel=more(title());panel.open=i===0;prescription(panel,s,true);
+  panel.onchange=panel.oninput=()=>panel.firstChild.textContent=title();
+  return {r,s,original:JSON.stringify(s)}
+ });
+ primary('Aplicar neste treino',()=>{
+  if(!valid())return;
+  if(session!==window._treinoSessionId||!card.isConnected||card.classList.contains('skipped')||updates.some(({r})=>!r.isConnected||!seriePendenteSessao(r)||serieEmAndamento(r))){
+   dialog.close();return toast('O treino mudou. Confira as séries antes de ajustar.','warn')
+  }
+  for(const {r,s,original} of updates){
+   if(original===JSON.stringify(s))continue;
+   attach(r,{block:card.dataset.block18?JSON.parse(card.dataset.block18):null},s);
+   const field=r.querySelector('.ativo-reps');
+   field.placeholder=s.reps==='livre'?'reps':s.reps+' reps';
+   r.querySelector('.set-target')?.remove()
+  }
+  dialog.close();atualizarFocoSeries(card);agendarTreinoUmaMao();
+  if(!salvarRascunho())toast('Alteração apenas na memória. Mantenha o treino aberto.','warn')
+ })
+}
+// One count per primary muscle per completed training set. Secondary muscles are omitted.
+function muscles(){
+ const totals=new Map(),profiles=new Map();
+ for(const r of linhasValidasTreino()){
+  if(!r.querySelector('.serie-check.checked')||['warmup','feeder'].includes(r.querySelector('.ativo-tipo').value))continue;
+  const card=r.closest('.exercicio-card'),name=card.dataset.ex;
+  if(!profiles.has(name)){
+   const primary=getPerfilExercicio(name).primary;
+   profiles.set(name,primary.length?primary:[card.dataset.group||grupoDoExercicio(name)||'Outros'])
+  }
+  for(const m of profiles.get(name))totals.set(m,(totals.get(m)||0)+1)
+ }
+ return totals
+}
+function overview(host,cards){
+ const totals=muscles();
+ if(totals.size){
+  const recap=node('details','','volume182');
+  recap.append(node('summary','Séries por músculo · '+[...totals].map(([n,c])=>n+' '+c).join(' · ')));
+  hint('Séries concluídas por músculo principal ou grupo cadastrado, sem aquecimento e feeder. Uma série pode atingir mais de um músculo.',recap);
+  host.prepend(recap)
+ }
+ for(const b of host.querySelectorAll('button[data-index]')){
+  const card=cards[+b.dataset.index];
+  if(card.classList.contains('skipped')||![...card.querySelectorAll('.serie-row')].some(r=>seriePendenteSessao(r)&&!serieEmAndamento(r)))continue;
+  const line=box(),edit=btn('Editar séries',e=>{e.stopPropagation();fecharModal('pulseTimeline');editPending(card)});
+  b.before(line);line.classList.add('row182');line.append(b,edit)
+ }
+}
+function suggestions(){
+ const totals=muscles(),scores=new Map();
+ if(!totals.size)return scores;
+ const profiles=new Map(getPerfisExercicios().map(p=>[key(p.exercise),p]));
+ const done=new Set(getExerciseCards().map(c=>key(c.dataset.ex)));
+ const latest=obterUltimaSessao(getHist().filter(r=>done.has(key(r.exercicio))&&r.data<=hoje()))?.[1]?.[0];
+ const same=new Set(latest?getHist().filter(r=>getSessionKey(r)===getSessionKey(latest)).map(r=>key(r.exercicio)):[]);
+ for(const [group,names] of Object.entries(obterExerciciosSalvos()))for(const name of names){
+  const id=key(name),primary=profiles.get(id)?.primary;
+  if(done.has(id))continue;
+  const hits=(primary?.length?primary:[group]).filter(m=>totals.has(m)&&m!=='Outros');
+  if(same.has(id)||hits.length)scores.set(id,{rank:(same.has(id)?10:0)+hits.length,reason:same.has(id)?'Feito junto antes':hits[0]})
+ }
+ return scores
+}
+window.builder18={repeatSession,overview,suggestions,editPending,setup,attach,sorted,interval,goal,recap};
 })();
