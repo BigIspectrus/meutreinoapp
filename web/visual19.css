@@ -239,3 +239,17 @@ body[data-theme=light] .indicators16 .v-tile svg{color:var(--blue19)}
 .calendar20 button{padding:3px 0;min-width:0;min-height:46px;background:var(--surface);color:inherit;border-radius:10px;border:1px solid var(--accent);font-size:14px}
 .calendar20 button:disabled{opacity:.48;border-color:transparent}
 .calendar20 small{display:block;color:var(--accent);font-size:10px}
+
+body.keyboard202 .modal-overlay.open{height:var(--screen202);max-height:var(--screen202);bottom:auto;top:var(--offset202)}
+body.keyboard202 .modal-overlay.open>.modal,body.keyboard202 dialog[open]{max-height:calc(var(--screen202) - 16px)}
+body.keyboard202 :is(input,textarea,select){scroll-margin-block:76px}
+.lab17 .review202{padding:12px 0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.lab17 .review202 summary{font-weight:650;cursor:pointer;padding:6px 0}
+
+.lab17 .bodyMap202{display:grid;grid-template-columns:minmax(0,2fr) minmax(130px,3fr);align-items:center;width:100%;gap:12px;margin:6px auto 18px;max-width:410px}
+.lab17 .bodyMap202 svg{display:block;width:100%;height:auto;max-height:320px}
+.lab17 .bodyMap202>div{display:grid;gap:6px;min-width:0}
+.lab17 .bodyMap202 button.v-row{display:block;width:100%;min-width:0;min-height:44px;text-align:center;padding:8px 4px;margin:0;line-height:1.25;hyphens:none;word-break:normal;overflow-wrap:normal}
+.lab17 .bodyMap202 button.v-row::after{display:none}
+.lab17 .bodyMap202 button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #79a6db;background:#79a6db24}
+@media(max-width:300px){.lab17 .bodyMap202{grid-template-columns:1fr}.lab17 .bodyMap202 svg{max-height:135px}}

@@ -25,6 +25,12 @@ function tratarVoltarApp(source='button'){
     if(!uxQuantidadeAlterada()||confirm('Descartar a alteração de quantidade?'))fecharQuantidadeInlineUX();
     return true;
   }
+  const top=[...document.querySelectorAll('dialog[open]')].reverse().find(d=>d.getClientRects().length);
+  if(top?.oncancel&&!top.matches('.routineMenu16')){
+   const event=new Event('cancel',{cancelable:true});
+   if(top.dispatchEvent(event)&&top.open)top.close();
+   return true
+  }
   const routine=document.querySelector('dialog.routineMenu16[open]');
   if(routine){routine.close();return true;}
   const modal=uxTopModal();if(modal){solicitarFecharJanelaUX(modal.id);return true;}
@@ -110,7 +116,7 @@ function ajustarCargaUmaMaoUX(direction,repetitions=false){
   const input=state.row.querySelector(repetitions?'.ativo-reps':'.ativo-carga'),value=Number(field.value||0),step=repetitions||capturarTipoCargaSerie(state.row).mode==='plates'?1:Number(localStorage.getItem('pulseStep:'+state.card.dataset.ex))||Number(state.row.dataset.inc)||2.5;if(!Number.isFinite(value)||value<0||repetitions&&!Number.isInteger(value))return;
   input.value=String(Math.max(0,Math.round((value+Number(direction)*step)*100)/100));field.value=input.value;input.dispatchEvent(new Event('input',{bubbles:true}));agendarTreinoUmaMao();
 }
-function fecharQuantidadeInlineUX(){document.querySelectorAll('.ux-inline-food-editor').forEach(e=>e.remove());_uxInlineEntry=null;if(_uxMealsPending){_uxMealsPending=false;_uxMealsRender(getRegistrosNutricao().filter(e=>e.date===_nutritionDate));}}
+function fecharQuantidadeInlineUX(){document.querySelectorAll('.ux-inline-food-editor').forEach(e=>e.remove());_uxInlineEntry=null;if(_uxMealsPending){_uxMealsPending=false;_uxMealsRender(getRegistrosNutricao(_nutritionDate));}}
 function uxQuantidadeAlterada(){const state=_uxInlineEntry,input=document.getElementById('uxInlineAmount');return !!state&&!!input&&(input.value!==String(state.reference?state.reference.amount:state.entry.grams)||document.getElementById('uxInlineUnit').value!==(state.reference?'saved':'grams'));}
 function uxAssinaturaRegistro(entry){const {createdAt,updatedAt,...rest}=entry;return JSON.stringify(rest);}
 function abrirQuantidadeInlineUX(id,button){

@@ -21,7 +21,7 @@ window.TreinoCompanionFeatures=(()=>{
     if(query.length>=3){
       const today=hoje(),answer=(label,action)=>commands.unshift([label,query,action]);
       if(/ontem/.test(query)&&/cal|comi|aliment/.test(query)){
-       const rows=getRegistrosNutricao().filter(r=>r.date===dataOffsetNutricao(today,-1));
+       const rows=getRegistrosNutricao(dataOffsetNutricao(today,-1));
        answer(rows.length?'Ontem · '+Math.round(rows.reduce((n,r)=>n+Number(r.kcal||0),0))+' kcal registradas':'Ontem · sem alimentos registrados',()=>irParaAba('nutricao'))
       }
       if(/peso|pesava/.test(query)){

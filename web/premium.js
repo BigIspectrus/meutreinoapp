@@ -151,7 +151,7 @@ const viewChoice=document.querySelector('.diary-choice');
 if(viewChoice)tools.append(viewChoice);$('nutritionMeals').before(tools);
 tools.ontoggle=()=>{
  if(!tools.open)return;
- const items=getRegistrosNutricao().filter(e=>e.date===_nutritionDate),sum=totaisNutricao(items);
+ const items=getRegistrosNutricao(_nutritionDate),sum=totaisNutricao(items);
  proteins.replaceChildren(make('p','Proteína por refeição'));
  for(const m of NUTRITION_MEALS){
  const p=totaisNutricao(items.filter(e=>e.mealType===m.id)).protein,progress=make('progress');progress.max=sum.protein||1;progress.value=p;
@@ -370,13 +370,13 @@ if(today){
   const out=draftRender.apply(this,arguments),draft=TreinoMealBuilder.data();budget.textContent='';foodButton.hidden=!TreinoMealBuilder.selected();
   if(!draft||draft.mode==='planned'||!draft.items.length)return out;
   const goal=getMetasNutricao(draft.date);if(!goal)return out;
-  const totals=totaisNutricao(getRegistrosNutricao().filter(x=>x.date===draft.date).concat(draft.items.map(x=>calcularPorGramasNutricao(x.food,+x.grams||0))));
+  const totals=totaisNutricao(getRegistrosNutricao(draft.date).concat(draft.items.map(x=>calcularPorGramasNutricao(x.food,+x.grams||0))));
   budget.textContent='Restante · '+['kcal','protein','carbs','fat'].map((k,i)=>['','P ','C ','G '][i]+fmt(goal[k]-totals[k])+(i?'g':' kcal')).join(' · ');return out
  };
  const proteinDraw=tools.ontoggle;
  tools.ontoggle=()=>{
   proteinDraw();if(!tools.open)return;
-  const items=getRegistrosNutricao().filter(x=>x.date===_nutritionDate),sum=totaisNutricao(items);
+  const items=getRegistrosNutricao(_nutritionDate),sum=totaisNutricao(items);
   if(!items.length){proteins.replaceChildren(make('p','Registre uma refeição para comparar calorias e proteínas.'));return}
   proteins.append(make('p','Calorias por refeição'));
   for(const m of NUTRITION_MEALS){

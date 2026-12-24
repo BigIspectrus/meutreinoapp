@@ -51,7 +51,11 @@
     if(!/busca|search|filter|filtro|period|query/i.test(input.id)||input.closest('.modal-overlay'))continue;
     fields[input.id]=input.value.slice(0,150)
    }
-   localStorage.setItem(key,JSON.stringify({tab:tab.id.slice(4),fields,y:scrollY,time:Date.now(),period:tab.querySelector('#periodoSel .active')?.dataset.p,session:treinoAtivoTemplate?window._treinoSessionId:null}))
+   localStorage.setItem(key,JSON.stringify({tab:tab.id.slice(4),fields,y:scrollY,
+    meal:document.querySelector('#modalNutritionAdd.open')?window.TreinoMealBuilder?.data()?.id:null,
+    note:document.querySelector('#modalContextoSessao.open #sessionDayNote')?.value,
+    weight:document.querySelector('#modalWeightEntry.open #valorPeso')?.value,
+    weightDate:document.getElementById('dataPeso')?.value,time:Date.now(),period:tab.querySelector('#periodoSel .active')?.dataset.p,session:treinoAtivoTemplate?window._treinoSessionId:null}))
   }catch{}
  }
  for(const e of ['scroll','input','change'])addEventListener(e,()=>{clearTimeout(timer);timer=setTimeout(remember,350)},{passive:true});
@@ -64,6 +68,11 @@
    const root=document.getElementById('aba-'+state.tab);if(!root)return;
    if(state.tab==='treinar'&&state.session&&getRascunhoValido()?.sessionId===state.session&&!treinoAtivoTemplate)continuarTreinoWidget();
    else if(state.tab!=='dashboard')irParaAba(state.tab);
+   if(state.meal&&rascunhoRefeicaoPendente()?.id===state.meal)retomarRascunhoRefeicao();
+   if(state.note&&state.session===window._treinoSessionId&&document.getElementById('sessionDayNote'))document.getElementById('sessionDayNote').value=state.note;
+   if(state.weight&&state.weightDate&&state.weightDate<=hoje()&&!document.querySelector('.modal-overlay.open')&&typeof abrirRegistroPeso==='function'){
+    abrirRegistroPeso(state.weightDate);document.getElementById('valorPeso').value=state.weight
+   }
    if(state.period)for(const b of root.querySelectorAll('#periodoSel [data-p]'))if(b.dataset.p===state.period&&!b.classList.contains('active'))b.click();
    requestAnimationFrame(()=>{
     if(_currentTab!==state.tab)return;
@@ -76,4 +85,22 @@
    })
   }catch{}
  }
+})();
+
+(()=>{
+ const v=window.visualViewport;if(!v)return;
+ let frame;
+ function adapt(){
+  cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+   if(!document.body)return;
+   const focused=document.activeElement,editing=focused?.matches('input,textarea,select,[contenteditable=true]')&&v.scale===1&&innerHeight-v.height>100;
+   document.body.classList.toggle('keyboard202',!!editing);
+   if(!editing)return;
+   document.body.style.setProperty('--screen202',Math.floor(v.height)+'px');
+   document.body.style.setProperty('--offset202',Math.floor(v.offsetTop)+'px');
+   const rect=focused.getBoundingClientRect();
+   if(rect.bottom>v.offsetTop+v.height-72||rect.top<v.offsetTop+58)focused.scrollIntoView({block:'center',behavior:'instant'})
+  })
+ }
+ v.addEventListener('resize',adapt);document.addEventListener('focusin',adapt);document.addEventListener('focusout',adapt)
 })();

@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp</title>
   <script src="./boot20.js"></script>
-  <meta name="treinoapp-version" content="20.1.0">
-  <meta name="treinoapp-build" content="2026.12.24.15">
+  <meta name="treinoapp-version" content="20.2.0">
+  <meta name="treinoapp-build" content="2026.12.24.16">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1045,7 +1045,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Troque o aparelho entre séries, compare os lados e configure os pares de anilhas disponíveis.</p><p>Compare a intensidade do cardio, confira o saldo das sugestões alimentares ou pesquise “média de passos em 14 dias”.</p><p>Mais categorias no histórico de edições e retomada da última aba.</p></div>
+      <p>O diário voltou a mostrar apenas os alimentos, calorias e macros da data selecionada. O mapa de medidas agora destaca cada região sem sobrepor os botões.</p><p>Busque “Resumo mensal” para conferir treino, sono, peso e alimentação. As comparações aparecem conforme a cobertura dos registros.</p><p>Retomada de rascunhos, verificação das cópias locais e opção de desfazer ao salvar o peso ou remover um alimento do diário.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2317,14 +2317,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '20.1.0';
-const APP_BUILD = '2026.12.24.15';
+const APP_VERSION = '20.2.0';
+const APP_BUILD = '2026.12.24.16';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v20.1.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v20.2.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2411,6 +2411,9 @@ function grupoDoExercicio(nome) {
 let swReg = null;
 
 window.onload = async function() {
+  if(window.storage18)try{if(!await storage18.init())return}catch(e){
+   setTimeout(()=>toast('Não foi possível conferir a cópia SQLite. Verifique o armazenamento antes de atualizar.','warn'),1800)
+  }
   const tema = localStorage.getItem('temaPreferido') || 'dark';
   aplicarTema(tema);
   inicializarVersaoUI();
@@ -3457,13 +3460,18 @@ function salvarPeso() {
   const h={...getPeso()};
   const editDate=document.getElementById('modalWeightEntry').dataset.editDate;
   if(data!==editDate&&h[data]!=null&&!confirm('Já existe uma pesagem nesta data. Substituir pelo valor informado?'))return;
+  const oldWeight202=h[data];
   h[data]=peso;
   try{localStorage.setItem('pesoCorporal',JSON.stringify(h));}catch(error){return toast('Não foi possível salvar o peso. Sua pesagem anterior foi mantida.','error');}
   invalidarCache();
   document.getElementById('valorPeso').value='';
   fecharModal('modalWeightEntry');
   renderizarTelaPeso();
-  toast('Peso salvo · '+formatarAtividade(peso,' kg',2),'success');
+  window.undo15('Peso salvo · '+formatarAtividade(peso,' kg',2),()=>{
+   const values={...getPeso()};if(values[data]!==peso)return;
+   if(oldWeight202==null)delete values[data];else values[data]=oldWeight202;
+   localStorage.setItem('pesoCorporal',JSON.stringify(values));invalidarCache();renderizarTelaPeso()
+  });
 }
 
 // ════════════════════════════════════════════════
@@ -6385,9 +6393,13 @@ function buscarAlimentoTextoNutricao(f,search){
 function getRegistrosNutricao(dateFilter=null){
   if(typeof dateFilter!=='string')dateFilter=null;
   const raw=localStorage.getItem(NUTRITION_ENTRIES_KEY)||'[]';
-  if(getRegistrosNutricao.cache19?.raw!==raw)getRegistrosNutricao.cache19={raw,rows:parseDiary19(raw)};
-  const rows=getRegistrosNutricao.cache19.rows;
-  return (dateFilter?rows.filter(r=>r.date===dateFilter):rows).map(r=>({...r,micros:{...r.micros},serving:r.serving?{...r.serving}:r.serving}));
+  if(getRegistrosNutricao.cache19?.raw!==raw){
+    const rows=parseDiary19(raw),days=new Map();
+    for(const r of rows){if(!days.has(r.date))days.set(r.date,[]);days.get(r.date).push(r)}
+    getRegistrosNutricao.cache19={raw,rows,days}
+  }
+  const {rows,days}=getRegistrosNutricao.cache19;
+  return (dateFilter?(days.get(dateFilter)||[]):rows).map(r=>({...r,micros:{...r.micros},serving:r.serving?{...r.serving}:r.serving}));
   function parseDiary19(raw){
   const entries=parseJSONSeguro(raw,[],NUTRITION_ENTRIES_KEY);
   return Array.isArray(entries)?entries.filter(e=>e&&e.id&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')&&e.name).map(e=>({
@@ -6442,7 +6454,7 @@ function renderizarAtalhosNutricao(){
 function renderizarRefeicoesNutricao(entries){
   const quantityFoods=entries.length?new Map(getItensCatalogoPessoalNutricao().map(f=>[f.id,f])):new Map();
   const el=document.getElementById('nutritionMeals');if(!el)return;
-  const yesterday=dataOffsetNutricao(_nutritionDate,-1),all=getRegistrosNutricao();
+  const yesterday=dataOffsetNutricao(_nutritionDate,-1),all=getRegistrosNutricao(yesterday);
   const date=_nutritionDate;
   if(!_uiMealsOpen.has(date))_uiMealsOpen.set(date,new Set([date===hoje()?refeicaoSugeridaNutricao():(entries[0]?.mealType||'breakfast')]));
   const counts=Object.fromEntries(NUTRITION_MEALS.map(meal=>[meal.id,entries.filter(e=>e.mealType===meal.id).length])),prior=_uiMealEntryCounts.get(date);
@@ -6680,7 +6692,13 @@ function copiarDiaAnteriorNutricao(){
 function abrirEdicaoRegistroNutricao(id){const e=getRegistrosNutricao().find(x=>x.id===id);if(!e)return;document.getElementById('nutritionEntryId').value=e.id;document.getElementById('nutritionEntryName').textContent=e.name;document.getElementById('nutritionEntryMeal').value=e.mealType;document.getElementById('nutritionEntryTime').value=e.time||'';prepararEdicaoQuantidadeNutricao(e);atualizarPreviaEdicaoNutricao();document.getElementById('modalNutritionEntry').classList.add('open');}
 function atualizarPreviaEdicaoNutricao(){const e=getRegistrosNutricao().find(x=>x.id===document.getElementById('nutritionEntryId')?.value),el=document.getElementById('nutritionEntryPreview');if(!e||!el)return;const grams=gramasEdicaoRegistroNutricao(),ratio=e.grams>0?grams/e.grams:0;el.innerHTML='<div class="nutrition-note">'+esc(textoQuantidadeRegistroNutricao({...e,grams,serving:porcaoEdicaoRegistroNutricao(grams)}))+'</div><strong>'+formatarNutricao(e.kcal*ratio,0)+' kcal</strong><div class="nutrition-note">P '+formatarNutricao(e.protein*ratio,1)+'g · C '+formatarNutricao(e.carbs*ratio,1)+'g · G '+formatarNutricao(e.fat*ratio,1)+'g</div>';}
 function salvarEdicaoRegistroNutricao(){const entries=getRegistrosNutricao(),e=entries.find(x=>x.id===document.getElementById('nutritionEntryId').value),grams=gramasEdicaoRegistroNutricao();if(!e||grams<=0)return toast('Informe uma quantidade maior que zero.','warn');const ratio=e.grams>0?grams/e.grams:0;['kcal','protein','carbs','fat','fiber','sodium'].forEach(k=>e[k]=arredondarNutricao(e[k]*ratio));e.micros=Object.fromEntries(NUTRITION_MICROS.map(m=>[m.key,arredondarNutricao(numeroNutricao(e.micros?.[m.key])*ratio)]).filter(([,v])=>v>0));e.grams=arredondarNutricao(grams);e.serving=porcaoEdicaoRegistroNutricao(e.grams);e.mealType=document.getElementById('nutritionEntryMeal').value;e.time=document.getElementById('nutritionEntryTime').value;e.updatedAt=Date.now();salvarRegistrosNutricaoLocal(entries);fecharModal('modalNutritionEntry');dadosNutricaoAlterados('Registro atualizado');}
-function excluirRegistroNutricao(){const id=document.getElementById('nutritionEntryId').value,e=getRegistrosNutricao().find(x=>x.id===id);if(!e)return;confirmarAcao('Excluir registro','Remover "'+e.name+'" deste dia?',()=>{salvarRegistrosNutricaoLocal(getRegistrosNutricao().filter(x=>x.id!==id));fecharModal('modalNutritionEntry');dadosNutricaoAlterados('Registro excluído');});}
+function excluirRegistroNutricao(){const id=document.getElementById('nutritionEntryId').value,e=getRegistrosNutricao().find(x=>x.id===id);if(!e)return;const before=getRegistrosNutricao(),pos=before.findIndex(x=>x.id===id);
+ salvarRegistrosNutricaoLocal(before.filter(x=>x.id!==id));fecharModal('modalNutritionEntry');dadosNutricaoAlterados('Registro excluído');
+ window.undo15('Alimento removido',()=>{
+  const list=getRegistrosNutricao().slice();if(list.some(x=>x.id===id))return;
+  list.splice(pos,0,e);salvarRegistrosNutricaoLocal(list);dadosNutricaoAlterados('Registro recuperado')
+ })
+}
 function mediaNutricao(values){const v=values.filter(Number.isFinite);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;}
 function valorRecoveryNutricao(value){const n=Number(value);return Number.isFinite(n)&&n>0?n:NaN;}
 function correlacaoNutricao(pairs){const rows=pairs.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));if(rows.length<5)return null;const mx=mediaNutricao(rows.map(p=>p[0])),my=mediaNutricao(rows.map(p=>p[1])),num=rows.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0),dx=Math.sqrt(rows.reduce((s,p)=>s+(p[0]-mx)**2,0)),dy=Math.sqrt(rows.reduce((s,p)=>s+(p[1]-my)**2,0));if(!dx||!dy)return null;return {r:num/(dx*dy),n:rows.length};}

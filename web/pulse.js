@@ -21,14 +21,6 @@ function time(label,fn){const t=performance.now();try{return fn()}finally{
 $('pulsePerf').ontoggle=()=>{
  $('pulsePerfData').innerHTML='<p>Tempo de processamento local · última / maior duração</p>'+[...metrics].map(([name,m])=>'<div>'+esc(name)+' <b>'+Math.round(m.last)+' / '+Math.round(m.peak)+' ms</b></div>').join('');
 };
-// Copy on read so editors can safely mutate quantities, servings and micronutrients.
-const readDiary=getRegistrosNutricao;
-let cacheRaw=null,cacheRows=[];
-getRegistrosNutricao=function(){
- const raw=localStorage.getItem(NUTRITION_ENTRIES_KEY)||'[]';
- if(raw!==cacheRaw){cacheRows=readDiary();cacheRaw=raw}
- return cacheRows.map(e=>({...e,micros:{...e.micros},serving:e.serving?{...e.serving}:e.serving}));
-};
 const windows=new WeakMap();
 window.renderWindowed=(host,items,render)=>{
  windows.get(host)?.disconnect();host.replaceChildren();
@@ -296,11 +288,18 @@ window.showSkipUndo=(row,undo)=>{
  $('toastContainer').append(button);skipTimer=setTimeout(()=>button.remove(),6000);
 };
 
+let cachedProgress202;
 function progress(){
- const rows=linhasValidasTreino(),done=rows.filter(r=>r.querySelector('.serie-check.checked')).length;
+ const rows=linhasValidasTreino(),finished=rows.filter(r=>r.querySelector('.serie-check.checked')),done=finished.length;
+ const key=[window._treinoSessionId,rows.length,done,window._treinoPaused,Math.floor(Date.now()/15000)].join('/');
+ if(cachedProgress202?.key===key)return cachedProgress202.label;
  const elapsed=(Date.now()-Number(window._treinoStartedAt)-Number(window._treinoTotalPausedMs||0))/1000;
- const estimate=done>=2&&done<rows.length&&!window._treinoPaused&&elapsed>0?new Date(Date.now()+elapsed/done*(rows.length-done)*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
- return done+'/'+rows.length+' séries'+(estimate?' · fim ~'+estimate:'');
+ const times=finished.map(r=>Number(r.dataset.completedAt)).filter(Number.isFinite).sort((a,b)=>a-b);
+ const recent=times.slice(1).map((t,i)=>(t-times[i])/1000).filter(d=>d>5&&d<900).slice(-5).sort((a,b)=>a-b);
+ const pace=recent.length>=2?.65*recent[Math.floor(recent.length/2)]+.35*elapsed/done:elapsed/done;
+ const seconds=Math.max(0,pace*(rows.length-done)-Math.min(pace,Math.max(0,(Date.now()-(times.at(-1)||Date.now()))/1000)));
+ const label=done+'/'+rows.length+' séries'+(done>=2&&done<rows.length&&elapsed>0&&!window._treinoPaused?' · ~'+Math.max(1,Math.round(seconds/60))+' min restantes':'');
+ cachedProgress202={key,label};return label
 }
 function updateTrack(){
  const state=_oneHandState;if(!state||$('oneHandWorkout').hidden)return;
@@ -392,7 +391,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function init(){
   if(!details.open)return;
   activeDate=_nutritionDate;
-  entries=getRegistrosNutricao().filter(e=>e.date===activeDate);
+  entries=getRegistrosNutricao(activeDate);
   total=totaisNutricao(entries);goals=getMetasNutricao(activeDate);
   foods=catalogoTextoRefeicao().sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
   panel.innerHTML='<p>Proteína por refeição · '+n(total.protein)+' g</p>'+NUTRITION_MEALS.map(m=>{

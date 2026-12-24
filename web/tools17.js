@@ -128,7 +128,7 @@ function updates(){
   active=true;check.disabled=true;
   try{
    message.textContent='Guardando cópia de segurança…';
-   await verify197();
+   await verify197();await window.storage18?.verify();
    if(asset){
     message.textContent='Baixando e conferindo o APK do celular…';
     await device.downloadUpdate(asset)
@@ -355,7 +355,7 @@ window.reviewMeals19=entries=>{
  return !flags.length||confirm('Confira antes de registrar\n\n'+flags.slice(0,6).join('\n')+'\n\nSalvar mesmo assim?')
 };
 function nutrition(){
- page('Planejar alimentação');body.append(btn('Ler rótulo pela câmera',go(()=>abrirLeitorRotulo())));link('Completar macros',closeMacros20);link('Cardápio e compras',menu20);link('Balança e rendimento',scale20);
+ page('Planejar alimentação');link('Consumo e porções do mês',()=>report202('food'));body.append(btn('Ler rótulo pela câmera',go(()=>abrirLeitorRotulo())));link('Completar macros',closeMacros20);link('Cardápio e compras',menu20);link('Balança e rendimento',scale20);
  link('Quanto cabe hoje?',portions19);link('Montar refeição por metas',compose19);link('Metas por refeição',mealTargets);link('Nomes aprendidos e abreviações',aliases19);
  link('Refeição habitual do widget',()=>{
   page('Refeição habitual');
@@ -505,7 +505,7 @@ function periodData(){
 const metrics={kg:'Peso (kg)',kcal:'Consumo (kcal)',steps:'Passos',sets:'Séries de trabalho',cardio:'Cardio (min)',sleep:'Sono (h)',hrv:'HRV (ms)',rhr:'FC de repouso',rir:'RIR'};
 function values(rows,k){return rows.map(r=>r?.[k]).filter(Number.isFinite)}
 function reports(){
- page('Comparar períodos');link('Comparar datas livres',customDates20);
+ page('Comparar períodos');link('Resumo mensal',()=>report202('all'));link('Comparar datas livres',customDates20);
  const data=periodData(),end=field('Fim do período principal','date',now()),prior=field('Fim da comparação','date',offset(now(),-30));
  const range=select('Duração',[[30,'30 dias'],[7,'7 dias'],[90,'90 dias'],[365,'365 dias'],[0,'Personalizada']]);
  const custom=field('Dias por período','number',28);custom.parentNode.hidden=true;
@@ -578,12 +578,16 @@ function variation19(){
 function map19(){
  page('Mapa de medidas');
  const wrap=el('div'),out=el('div');body.append(wrap,out);
- wrap.style.cssText='position:relative;height:300px;max-width:330px;margin:auto';
- wrap.innerHTML='<svg viewBox="0 0 150 300" width="46%" height="300" fill="#79a6db" aria-hidden="true"><circle cx="75" cy="24" r="21"/><path d="M62 41L60 50 28 60 17 92 3 165 17 168 40 93 49 127 38 156 50 282 39 295 66 295 75 173 84 295 111 295 100 282 112 156 101 127 110 93 133 168 147 165 133 92 122 60 90 50 88 41Z"/></svg>';
+ wrap.className='bodyMap202';
+ wrap.innerHTML='<svg viewBox="0 0 150 300" width="100%" height="100%" fill="#79a6db" aria-hidden="true"><circle cx="75" cy="24" r="21"/><path d="M62 41L60 50 28 60 17 92 3 165 17 168 40 93 49 127 38 156 50 282 39 295 66 295 75 173 84 295 111 295 100 282 112 156 101 127 110 93 133 168 147 165 133 92 122 60 90 50 88 41Z"/></svg>';
+ const controls=el('div'),marker=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ marker.setAttribute('r','10');marker.setAttribute('stroke','#133752');marker.setAttribute('stroke-width','3');marker.setAttribute('fill','#70f4ca');
+ wrap.querySelector('svg').append(marker);wrap.append(controls);
  const picks=[];
  for(const [kind,y] of [['Peito',76],['Braço',103],['Cintura',119],['Abdômen',136],['Quadril',158],['Coxa',196]]){
   const b=btn(kind,()=>{
-   picks.forEach(x=>x.style.boxShadow=x===b?'inset 0 0 0 2px #79a6db':'none');
+   picks.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+   marker.setAttribute('cx',kind==='Braço'?126:kind==='Coxa'?94:75);marker.setAttribute('cy',y);
    out.replaceChildren();section(kind,out);
    const records=(read().milestones||[]).filter(x=>x.kind===kind).sort((a,b)=>b.date.localeCompare(a.date));
    for(const r of records.slice(0,6))note(day(r.date)+' · '+r.text+(/^\d+([.,]\d+)?$/.test(r.text)?' cm':''),out);
@@ -594,10 +598,7 @@ function map19(){
     if(save({milestones:[...(read().milestones||[]),{id:gerarId('marco'),kind,date:date.value,text:cm.value}]}))b.click()
    }))
   });
-  const i=picks.length;b.style.cssText='position:absolute;left:49%;width:50%;top:'+i*49+'px;min-height:44px';
-  const line=el('span');line.style.cssText='position:absolute;border-top:2px solid #5182bc;left:'+(i===1?36:22)+'%;right:51%;top:'+y+'px;transform-origin:right;cursor:pointer';
-  line.style.transform='translateY('+(i*49+22-y)+'px) rotate('+Math.atan2(i*49+22-y,(i===1?38:80))+'rad)';
-  line.onclick=()=>b.click();wrap.append(line,b);picks.push(b)
+  controls.append(b);picks.push(b)
  }
  picks[2].click();link('Todos os registros',log)
 }
@@ -634,12 +635,12 @@ function scenario19(n,estimate,weight,se){
  inputs.forEach(i=>i.oninput=draw)
 }
 function energy(){
- page('Peso e gasto estimado');
- const data=periodData(),end=offset(now(),-1);
+ page('Peso e gasto estimado');link('Conferir previsões e pesagens',()=>report202('food'));
+ const data=periodData(),end=offset(now(),-1);let shown=0;
  for(const n of [28,56,84]){
   const rows=dates(end,n).map(d=>data.get(d)),weights=rows.flatMap((r,i)=>r?.kg?[{i,w:r.kg}]:[]),food=values(rows,'kcal');
-  section(n+' dias até ontem');note(weights.length+' pesagens · '+food.length+' dias de alimentação completos');
-  if(weights.length<8||weights.at(-1).i-weights[0].i<n*.75||food.length<n*.85){note('Cobertura insuficiente para estimar.');continue}
+  if(weights.length<8||weights.at(-1).i-weights[0].i<n*.75||food.length<n*.85)continue;
+  shown++;section(n+' dias até ontem');note(weights.length+' pesagens · '+food.length+' dias de alimentação completos');
   const x=avg(weights.map(r=>r.i)),y=avg(weights.map(r=>r.w)),ss=sum(weights.map(r=>(r.i-x)**2));
   const slope=sum(weights.map(r=>(r.i-x)*(r.w-y)))/ss,se=Math.sqrt(sum(weights.map(r=>(r.w-y-slope*(r.i-x))**2))/(weights.length-2)/ss);
   const estimate=avg(food)-7700*slope;
@@ -650,10 +651,11 @@ function energy(){
   }
   note('Em 30 dias, mantendo o ritmo · '+fmt(y+slope*(n+29-x))+' kg. Variação pelo erro da inclinação ± '+fmt(se*60,2)+' kg.')
  }
+ if(!shown)return note('Para estimar o gasto em 28 dias, registre pelo menos 8 pesagens distribuídas em três semanas e 24 dias completos de alimentação.');
  note('Modelo exploratório. Média consumida menos a tendência diária de peso × 7.700 kcal/kg. Água, composição corporal e registros incompletos podem distorcer o resultado. A margem cobre apenas a inclinação. Nenhuma meta é ajustada.')
 }
 function recovery(){
- page('Recuperação e desempenho');link('Regularidade do sono',sleep20);link('Linha do tempo da sessão',session20);link('Estímulo por músculo',stimulus20);link('Desempenho por exercício',coach19);link('Cobertura dos registros',quality19);
+ page('Recuperação e desempenho');link('Resumo mensal integrado',()=>report202('all'));link('Regularidade do sono',sleep20);link('Linha do tempo da sessão',session20);link('Estímulo por músculo',stimulus20);link('Desempenho por exercício',coach19);link('Cobertura dos registros',quality19);
  const data=periodData(),recent=dates(now(),7).map(d=>data.get(d)),base=dates(offset(now(),-7),28).map(d=>data.get(d));
  for(const k of ['sleep','hrv','rhr','rir','sets']){
   const x=values(recent,k),y=values(base,k);
@@ -969,7 +971,7 @@ function compare19(){
 }
 
 function training(){
- page('Planejar treino');body.append(btn('Calculadora de anilhas',go(()=>abrirModalAnilhas())),btn('Versões das fichas',changes));link('Linha do tempo da sessão',session20);link('Treinos que cabem no meu tempo',sessionsByTime20);link('Estímulo por músculo',stimulus20);link('Histórico por lado',bilateral20);link('Desempenho por exercício',coach19);link('Trocas frequentes',swaps19);
+ page('Planejar treino');link('Análise das séries',()=>report202('train'));body.append(btn('Calculadora de anilhas',go(()=>abrirModalAnilhas())),btn('Versões das fichas',changes));link('Linha do tempo da sessão',session20);link('Treinos que cabem no meu tempo',sessionsByTime20);link('Estímulo por músculo',stimulus20);link('Histórico por lado',bilateral20);link('Desempenho por exercício',coach19);link('Trocas frequentes',swaps19);
  link('Evolução por aparelho',exercise);
  link('Treino com tempo limitado',shortSession);
  link('Planejar ciclos',cycles);
@@ -1660,7 +1662,14 @@ for(const [label,fn,tags] of shortcuts){
  search?.addEventListener('input',()=>{const term=normalizarBuscaNutricao(search.value);b.hidden=!!term&&!normalizarBuscaNutricao(label+' '+tags).includes(term)})
 }
 // Uma observação por série e sessão. Evita misturar aparelhos, modos e ordens.
+let cache202;
 function pairs197(){
+ const records=getHist(),fingerprint=localStorage.getItem('historicoTreinoV3');
+ if(cache202?.records===records&&cache202.fingerprint===fingerprint&&cache202.length===records.length)return cache202.out;
+ const out=makePairs202();
+ cache202={records,fingerprint,length:records.length,out};return out
+}
+function makePairs202(){
  const prev=new Map(),out=[],rank=new Map();
  for(const session of ordered19(getHist().filter(work19))){
   session.sort((a,b)=>(+a.completedAt||0)-(+b.completedAt||0));
@@ -1882,6 +1891,135 @@ function diagnostic197(){
  body.append(btn('Testar cópia e leitura local',async()=>{try{feedback.textContent='Cópia conferida · '+await verify197()}catch(e){feedback.textContent=e.message}}),feedback);
  link('Revisar dados locais',integrity19)
 }
+function report202(tab='all'){
+ page('Resumo mensal');
+ const month=field('Mês','month',now().slice(0,7)),out=el('div');
+ month.max=now().slice(0,7);body.append(out);
+ function draw(){
+  out.replaceChildren();
+  if(!month.value||month.value>month.max)return;
+  const start=month.value+'-01',end=month.value===month.max?now():offset(new Date(Date.UTC(+start.slice(0,4),+start.slice(5,7),1)).toISOString().slice(0,10),-1);
+  const within=d=>d>=start&&d<=end;
+  const history=getHist().filter(r=>r.data<=end&&r.data>=offset(start,-90)&&work19(r)),sessions=ordered19(history),current=sessions.filter(s=>within(s[0].data));
+  const data=periodData(),days=[...data.values()].filter(r=>within(r.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  const stats=days.filter(d=>Number.isFinite(d.kcal)),weights=days.filter(d=>d.kg>0);
+  const food=getRegistrosNutricao().filter(r=>within(r.date)),all=group(food,r=>r.date);
+  const summary=[current.length?current.length+' treinos · '+sum(current.map(g=>g.length))+' séries de trabalho':'',stats.length?stats.length+' dias completos · '+fmt(avg(stats.map(x=>x.kcal)),0)+' kcal/dia':'',weights.length>1?fmt(weights[0].kg)+' → '+fmt(weights.at(-1).kg)+' kg':''].filter(Boolean);
+  if(summary.length)note(summary.join(' · '),out);
+  const panels=new Map();
+  function line(title,text){
+   if(!panels.has(title)){
+    const box=el('details','','review202');box.append(el('summary',title));out.append(box);panels.set(title,box)
+   }
+   note(text,panels.get(title))
+  }
+  if(tab!=='train'){
+   const buckets=group(food,r=>r.foodId||r.name);
+   for(const key of ['protein','carbs','fat']){
+    const rank=[...buckets.values()].map(g=>({name:g[0].name,n:sum(g.map(x=>x[key]))})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+    if(!rank.length)continue;
+    const total=sum(rank.map(x=>x.n));
+    line('Principais fontes de macros',({protein:'Proteínas',carbs:'Carboidratos',fat:'Gorduras'})[key]+' · '+rank.slice(0,4).map(x=>x.name+' '+fmt(x.n,0)+' g ('+fmt(x.n*100/total,0)+'%)').join(' · '))
+   }
+   for(const rows of buckets.values()){
+    const sizes=rows.map(r=>r.grams).filter(x=>x>0).sort((a,b)=>a-b),median=sizes[Math.floor(sizes.length/2)],seen=new Set();
+    for(const r of rows){
+     const k=[r.date,r.time,r.mealType,r.grams].join('/');
+     const reason=seen.has(k)&&r.time?'possível duplicata':sizes.length>=5&&r.grams>median*4?'porção acima de 4× a habitual':null;
+     if(reason)line('Conferir no diário',day(r.date)+' · '+r.name+' · '+fmt(r.grams)+' g · '+reason);
+     seen.add(k)
+    }
+   }
+   const changes=[[],[]];
+   for(let i=1;i<weights.length;i++){
+    const x=weights[i],prev=weights[i-1];if(offset(prev.date,1)!==x.date)continue;
+    changes[+[0,6].includes(new Date(prev.date+'T12:00:00').getDay())].push(x.kg-prev.kg)
+   }
+   if(changes.every(x=>x.length>=3))line('Peso e rotina','Variação média até a manhã seguinte · dias úteis '+fmt(avg(changes[0]),2)+' kg · fim de semana '+fmt(avg(changes[1]),2)+' kg. Inclui oscilações de líquidos.');
+   const hist=getPesosParaTendencia(),stored=read().predictions202||[];
+   for(const v of stored.filter(v=>within(v.target)&&hist[v.target]?.kg).slice(-6)){
+    line('Previsões anteriores',day(v.date)+' → '+day(v.target)+' · previsto '+fmt(v.kg,2)+' kg · medido '+fmt(hist[v.target].kg,2)+' kg · erro absoluto '+fmt(Math.abs(hist[v.target].kg-v.kg),2)+' kg')
+   }
+   if(weights.length>=4){
+    const target=weights.at(-1).date,past=offset(target,-7);
+    const fit=TreinoWeightProjection.model(Object.fromEntries(Object.entries(hist).filter(([d])=>d<=past)),past,30);
+    if(fit.ready){
+     const estimate=TreinoWeightProjection.estimate(fit,target,past);
+     if(estimate.ready)line('Precisão da tendência','Simulação retrospectiva sem os últimos 7 dias · '+fmt(estimate.kg,2)+' kg previstos em '+day(target)+' · real '+fmt(hist[target].kg,2)+' kg.')
+    }
+    const gaps=weights.slice(1).map((d,i)=>(Date.parse(d.date)-Date.parse(weights[i].date))/864e5);
+    line('Cobertura das estimativas',weights.length+' pesagens · maior intervalo '+Math.max(...gaps)+' dias. '+(weights.length<8||Math.max(...gaps)>5?'Projeção sensível às lacunas.':'Pesagens distribuídas no período observado.')+' Alimentação completa em '+stats.length+' de '+Number(end.slice(-2))+' dias. Dias incompletos ficam fora do gasto estimado.')
+   }
+   if(stats.length>=20)link('Gasto estimado e projeção atual',energy,out)
+  }
+  if(tab!=='food'){
+   const cardio=getAtividadeHealth().sessions||[],points=[],carbs=new Map(),pairList=pairs197().filter(p=>within(p.r.data)&&p.comparable);
+   for(const g of sessions){
+    const order=[...new Set(g.map(r=>r.exercicio))],startMs=boundsSessao(g).startMs;
+    for(const r of g){
+     if(r.rir==null||r.rir===''||['legacy','assistance'].includes(tipoCargaRegistro(r))||r.cyclePhase==='light')continue;
+     const index=order.indexOf(r.exercicio),id=getSessionKey(r),key=seriesKey19(r),prev=offset(r.data,-1);
+     if(!carbs.has(prev)&&Number.isFinite(data.get(prev)?.kcal))carbs.set(prev,totaisNutricao(getRegistrosNutricao(prev)).carbs);
+     const movement=cardio.filter(a=>a.date===r.data&&a.minutes>=5);
+     const before=movement.some(a=>a.endMs<=startMs&&startMs-a.endMs<=7200000);
+     points.push({r,index,id,key,eff:+r.reps+Number(r.rir),sleep:data.get(r.data)?.sleep,carbs:carbs.get(prev),cardio:before?1:movement.length||!startMs?null:0})
+    }
+   }
+   for(const groupRows of group(points,p=>p.key).values()){
+    const last=groupRows.at(-1);if(!within(last.r.data))continue;
+    const label=[last.r.exercicio,last.r.machine17].filter(Boolean).join(' · ');
+    const bySession=[...group(groupRows,p=>p.id).values()];
+    for(const g of bySession){
+     const first=g[0],tail=g.at(-1);
+     if(within(first.r.data)&&g.length>=2&&first.r.carga===tail.r.carga&&tail.eff<=first.eff*.7&&first.eff-tail.eff>=3)line('Queda dentro da sessão',label+' · '+day(first.r.data)+' · '+first.r.reps+' → '+tail.r.reps+' reps, RIR '+first.r.rir+' → '+tail.r.rir+' com a mesma carga.')
+    }
+    const recent=bySession.slice(-4).map(g=>g[0]);
+    if(recent.length===4&&recent.every(x=>x.r.templateId===last.r.templateId&&x.r.carga===last.r.carga&&x.r.numSerie===recent[0].r.numSerie)&&Math.max(...recent.map(x=>x.eff))<=recent[0].eff)
+      line('Sem avanço em quatro sessões',label+' · mesma carga, sem aumento de repetições somadas ao RIR na primeira série de trabalho.');
+    const groups=[...group(groupRows,p=>JSON.stringify([p.r.carga,p.r.numSerie])).values()].filter(g=>g.some(x=>within(x.r.data))).sort((a,b)=>b.length-a.length);
+    const base=groups[0];if(!base||base.length<4)continue;
+    const compare=(title,rows,category,min=2)=>{
+     const sets=[...group(rows,category)].filter(([k,g])=>k!=null&&new Set(g.map(x=>x.id)).size>=min).map(([k,g])=>({k,n:g.length,v:avg(g.map(x=>x.eff))})).sort((a,b)=>b.v-a.v);
+     if(sets.length<2)return;
+     line(title,label+' · S'+base[0].r.numSerie+' · '+base[0].r.carga+' '+unit19(base[0].r)+' · '+sets.slice(0,4).map(x=>x.k+' '+fmt(x.v)+' ('+x.n+'×)').join(' · '))
+    };
+    compare('Mesma carga em fichas diferentes',base,x=>x.r.templateNome||null);
+    const same=[...group(base,x=>x.r.templateId)].filter(([,g])=>g.some(x=>within(x.r.data))).sort((a,b)=>b[1].length-a[1].length)[0][1];
+    compare('Posição no treino',same,x=>x.index<2?'Início':'A partir do 3º');
+    compare('Intervalos por desempenho',same,x=>x.r.restBeforeSec>0?Math.floor(x.r.restBeforeSec/30)*30+'–'+(Math.floor(x.r.restBeforeSec/30)*30+29)+' s':null);
+    compare('Cardio nas duas horas anteriores',same,x=>x.cardio==null?null:x.cardio?'Com cardio':'Sem cardio registrado',3);
+    for(const k of ['sleep','carbs']){
+     const rows=same.filter(x=>Number.isFinite(x[k])),mid=avg(rows.map(x=>x[k]));if(rows.length<6)continue;
+     const pivot=fmt(mid)+(k==='sleep'?' h':' g');
+     compare(k==='sleep'?'Sono e rendimento':'Carboidratos do dia anterior',rows,x=>x[k]>=mid?'A partir de '+pivot:'Abaixo de '+pivot,3)
+    }
+   }
+   for(const p of pairList.filter(p=>p.trade&&(p.r.reps<=p.a.reps*.75||p.a.rir-p.r.rir>=2)).slice(-12))
+    line('Aumento de carga a revisar',p.r.exercicio+' · '+day(p.r.data)+' · '+p.a.carga+' → '+p.r.carga+' '+unit19(p.r)+' · '+p.a.reps+' → '+p.r.reps+' reps · RIR '+p.a.rir+' → '+p.r.rir);
+   if(weights.length>=6&&pairList.length>=3){
+    const change=avg(weights.slice(-3).map(d=>d.kg))-avg(weights.slice(0,3).map(d=>d.kg));
+    line('Peso e desempenho','Variação entre as três primeiras e últimas pesagens · '+fmt(change,2)+' kg · '+trend197(pairList));
+    if(change<0){
+     const muscle=new Map();
+     for(const p of pairList)for(const m of (p.r.muscleSnapshot||getPerfilExercicio(p.r.exercicio)).primary||[]){
+      if(!muscle.has(m))muscle.set(m,[]);muscle.get(m).push(p)
+     }
+     for(const [m,list] of muscle)if(list.length>=3)line('Músculos durante a perda de peso',m+' · '+trend197(list))
+    }
+   }
+   if(panels.size)note('Comparações por exercício · média de reps + RIR com a mesma carga e número de série. Inclui até 90 dias anteriores como referência. Associações não provam causa nem confirmam déficit calórico.',out);
+   link('Detalhar um exercício',coach19,out)
+  }
+  if(!panels.size)note('Os detalhes aparecem quando houver registros suficientes para comparar.',out)
+ }
+ month.onchange=draw;draw()
+}
+window.prediction202=(date,target,kg)=>{
+ if(!(target>date&&kg>0))return;
+ const list=read().predictions202||[];
+ if(list.some(r=>r.date===date&&r.target===target))return;
+ save({predictions202:[...list,{date,target,kg}].slice(-100)})
+};
 function query201(q){
  const range=q.match(/([0-9]{1,3}) (dias?|semanas?)/),month=q.includes('mes'),week=q.includes('semana');
  if(!range&&!week&&!month)return [];
@@ -2339,10 +2477,11 @@ window.hide19=()=>privacy19();
 if(localStorage.getItem('mask19'))privacy19();
 const oldBack19=window.back15;
 window.back15=()=>curtain.open||oldBack19?.();
-window.features18={query201,switch201,plates201,sides20,progress20,session20,sessionsByTime20,stimulus20,bilateral20,cut20,composition20,calendarBody20,closeMacros20,menu20,scale20,sleep20,customDates20,speed20,sunday197,diagnostic197,compareFood197,week197,weight197,quality19,integrity19,map19,phases19,variation19,coach19,swaps19,compare19,compose19,portions19,mealTargets,aliases19,daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
+window.features18={report202,query201,switch201,plates201,sides20,progress20,session20,sessionsByTime20,stimulus20,bilateral20,cut20,composition20,calendarBody20,closeMacros20,menu20,scale20,sleep20,customDates20,speed20,sunday197,diagnostic197,compareFood197,week197,weight197,quality19,integrity19,map19,phases19,variation19,coach19,swaps19,compare19,compose19,portions19,mealTargets,aliases19,daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
  page('Corpo');link('Projeção por fase',cut20);link('Composição corporal',composition20);link('Calendário de fotos',calendarBody20);link('Peso e desempenho',weight197);link('Mapa de medidas',map19);link('Fases corporais',phases19);link('Oscilações de peso',variation19);link('Gasto estimado',energy);link('Medidas e marcos',log);link('Fotos de evolução',()=>photos())
 }};
 window.find18=[
+ ['Resumo mensal','relatório desempenho fadiga sono ordem estagnação projeções macros carboidratos',()=>report202()],
 ['Linha do tempo da sessão','session20',session20],
 ['Treinos que cabem no meu tempo','sessionsByTime20',sessionsByTime20],
 ['Estímulo por músculo','stimulus20',stimulus20],
