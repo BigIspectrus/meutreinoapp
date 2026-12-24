@@ -36,6 +36,19 @@ class WidgetModesTest {
         for (name in listOf("treino_widget_state", "treino_widget_configuration", WorkoutForegroundService.PREFS))
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
     }
+    @Test fun ambientBackgroundCanBeDisabledPerWidget() {
+        val fixed = WidgetOptions(WidgetMode.NUTRITION, ambient = false)
+        assertTrue(WidgetConfiguration.save(context, 85, fixed))
+        assertFalse(WidgetConfiguration.load(context, 85).ambient)
+        assertTrue(WidgetConfiguration.load(context, 86).ambient)
+        val widget = TreinoAppWidgetProvider.buildViewsForSize(context, 85, fixed, 480, 340)
+        assertEquals(R.layout.widget_dashboard, widget.layoutId)
+        val animated = android.widget.RemoteViews(context.packageName, R.layout.widget_ambient)
+            .apply(context, android.widget.FrameLayout(context))
+        assertNotNull(animated.findViewById<View>(R.id.widgetRoot))
+        assertNotNull(animated.findViewById<View>(R.id.widgetWaterButton))
+    }
+
     private fun build(mode: WidgetMode, id: Int = 1, height: Int = 400, macros: Boolean = true,
         compact: Boolean = false, width: Int = 275, action: WidgetAction = WidgetAction.TEXT_MEAL): View =
         TreinoAppWidgetProvider.buildViewsForSize(context, id, WidgetOptions(mode, compact, macros, action), height, width).apply(context, null)

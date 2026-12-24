@@ -19,16 +19,24 @@ internal object WidgetNutritionGraphics {
         lastBitmap?.takeIf { key == lastKey }?.let { return it }
         val bitmap = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val bounds = RectF(18f, 18f, 174f, 174f)
+        val bounds = RectF(13f, 13f, 179f, 179f)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = 14f; strokeCap = Paint.Cap.ROUND
-            color = Color.parseColor("#2B4057")
+            style = Paint.Style.STROKE; strokeWidth = 16f; strokeCap = Paint.Cap.ROUND
+            color = Color.parseColor("#354862")
         }
         canvas.drawOval(bounds, paint)
         if (key > 0) {
             paint.shader = LinearGradient(25f, 25f, 167f, 167f,
-                Color.parseColor("#A9CCFF"), Color.parseColor("#8EDBD2"), Shader.TileMode.CLAMP)
+                Color.parseColor("#65EDBB"), Color.parseColor("#75BBFF"), Shader.TileMode.CLAMP)
             canvas.drawArc(bounds, -90f, key * .36f, false, paint)
+        }
+        // Quatro referências discretas, fora da faixa preenchida.
+        paint.shader = null
+        paint.style = Paint.Style.FILL
+        paint.color = Color.parseColor("#91C8E3FB")
+        repeat(4) {
+            canvas.drawCircle(96f, 28f, 2.3f, paint)
+            canvas.rotate(90f, 96f, 96f)
         }
         // Não reciclar a imagem anterior: outro RemoteViews ainda pode referenciá-la.
         lastKey = key; lastBitmap = bitmap

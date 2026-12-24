@@ -216,8 +216,13 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
         }
 
         internal fun buildViewsForSize(context: Context, id: Int, settings: WidgetOptions, height: Int, width: Int = 275): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_dashboard)
-            views.setInt(R.id.widgetRoot, "setBackgroundResource", if (settings.translucent) R.drawable.widget_translucent else R.drawable.widget_background)
+            // Only the launcher animates the tint. No service or extra widget updates.
+            val ambient = settings.ambient && android.animation.ValueAnimator.areAnimatorsEnabled() &&
+                context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode != true
+            val views = RemoteViews(context.packageName, if (ambient) R.layout.widget_ambient else R.layout.widget_dashboard)
+            val background = if (settings.translucent) R.drawable.widget_translucent else R.drawable.widget_background
+            views.setInt(if (ambient) R.id.widgetAmbientRoot else R.id.widgetRoot, "setBackgroundResource", background)
+            if (ambient) views.setInt(R.id.widgetRoot, "setBackgroundResource", 0)
             val prefs = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
             val workout = context.getSharedPreferences(WorkoutForegroundService.PREFS, Context.MODE_PRIVATE)
             val combined = settings.mode == WidgetMode.COMBINED
@@ -390,6 +395,15 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.vitalWalk, openMovement)
                 views.setOnClickPendingIntent(R.id.vitalSleep, pending("sleep", "progresso", "openSleep"))
                 views.setOnClickPendingIntent(R.id.vitalBurn, pending("sessions", "historico"))
+            }
+            if (dashboard && width / scale >= 300 && (height - 165) / scale >= 295) {
+                size(R.id.widgetTitle, 16f)
+                if (food) size(R.id.widgetNutritionKcal, 30f)
+                size(R.id.vitalWalkValue, 17f)
+                size(R.id.vitalSleepValue, 17f)
+                size(R.id.vitalBurnValue, 17f)
+                views.setViewPadding(R.id.widgetMacros, 0, dp(6), 0, dp(4))
+                views.setViewPadding(R.id.widgetHydration, 0, dp(4), 0, 0)
             }
             text(R.id.widgetTitle, if (dashboard) "Hoje · Visão geral" else if (combined) "Resumo do dia" else settings.mode.title)
             visible(R.id.widgetStatusChip, !narrow)

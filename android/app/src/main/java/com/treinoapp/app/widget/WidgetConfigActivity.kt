@@ -39,7 +39,7 @@ class WidgetConfigActivity : AppCompatActivity() {
             if (!validId(widgetId)) { finish(); return }
             selected = savedInstanceState?.let {
                 WidgetOptions(WidgetMode.fromKey(it.getString("mode")), it.getBoolean("compact"), it.getBoolean("macros", true),
-                    WidgetAction.fromKey(it.getString("action")), it.getBoolean("translucent"))
+                    WidgetAction.fromKey(it.getString("action")), it.getBoolean("translucent"), it.getBoolean("ambient", true))
             }
                 ?: optionsFor(widgetId)
             showConfiguration()
@@ -51,6 +51,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         out.putString("mode", selected.mode.key); out.putBoolean("compact", selected.compact); out.putBoolean("macros", selected.showMacros)
         out.putString("action", selected.primaryAction.key)
         out.putBoolean("translucent", selected.translucent)
+        out.putBoolean("ambient", selected.ambient)
         super.onSaveInstanceState(out)
     }
 
@@ -148,6 +149,13 @@ class WidgetConfigActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             minHeight = dp(56)
             setOnCheckedChangeListener { _, enabled -> selected = selected.copy(translucent = enabled) }
+        })
+        content.addView(Switch(this).apply {
+            text = "Transição suave de cores"
+            isChecked = selected.ambient
+            setTextColor(Color.WHITE)
+            minHeight = dp(56)
+            setOnCheckedChangeListener { _, enabled -> selected = selected.copy(ambient = enabled) }
         })
         val actionLabel = label("Botão principal do Combinado", 14, "#DCE8FF")
         val actions = RadioGroup(this)

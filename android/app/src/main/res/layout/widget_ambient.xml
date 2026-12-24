@@ -1,0 +1,11 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetAmbientRoot" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ViewFlipper android:layout_width="match_parent" android:layout_height="match_parent"
+        android:autoStart="true" android:flipInterval="24000" android:importantForAccessibility="noHideDescendants"
+        android:animateFirstView="false" android:inAnimation="@anim/widget_fade_in" android:outAnimation="@anim/widget_fade_out">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_aura_jade" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_aura_sky" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_aura_lilac" />
+    </ViewFlipper>
+    <include layout="@layout/widget_dashboard" />
+</FrameLayout>
