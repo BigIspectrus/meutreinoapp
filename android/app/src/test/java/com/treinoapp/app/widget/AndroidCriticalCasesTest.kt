@@ -169,6 +169,24 @@ class AndroidCriticalCasesTest {
             org.junit.Assert.assertEquals(big,history.restore(last).getString("hist"))
             history.writableDatabase.execSQL("DELETE FROM parts WHERE seq=1")
             org.junit.Assert.assertTrue(runCatching { history.restore(last) }.isFailure)
+            org.junit.Assert.assertTrue(runCatching { history.commit(initial,false,true) }.isFailure)
+            val mirror = org.json.JSONObject().put("hist",big).put("weight","15")
+            history.commit(mirror,false,true)
+            org.junit.Assert.assertEquals(big,history.restore(last).getString("hist"))
+            org.junit.Assert.assertEquals("15",history.restore(last).getString("weight"))
+            history.commit(org.json.JSONObject().put("weight",org.json.JSONObject.NULL),false)
+            val cleared = history.list().getJSONObject(0).getLong("id")
+            org.junit.Assert.assertFalse(history.restore(cleared).has("weight"))
+            org.junit.Assert.assertEquals(big,history.restore(cleared).getString("hist"))
+            val k="nutritionEntriesV125"
+            for(rows in listOf("[1,2]","[1,3,4]","[1,3]","[]")){
+                history.commit(org.json.JSONObject().put(k,rows),false)
+                history.readableDatabase.rawQuery("SELECT payload FROM fields201 WHERE area=? ORDER BY slot",arrayOf(k)).use { cursor ->
+                    val list=mutableListOf<String>()
+                    while(cursor.moveToNext()) list.add(cursor.getString(0))
+                    org.junit.Assert.assertEquals(rows,list.joinToString(",","[","]"))
+                }
+            }
             history.commit(null,true)
             org.junit.Assert.assertEquals(0,history.list().length())
         } finally { history.close() }

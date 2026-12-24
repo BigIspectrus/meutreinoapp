@@ -505,7 +505,7 @@ function periodData(){
 const metrics={kg:'Peso (kg)',kcal:'Consumo (kcal)',steps:'Passos',sets:'Séries de trabalho',cardio:'Cardio (min)',sleep:'Sono (h)',hrv:'HRV (ms)',rhr:'FC de repouso',rir:'RIR'};
 function values(rows,k){return rows.map(r=>r?.[k]).filter(Number.isFinite)}
 function reports(){
- page('Comparar períodos');link('Resumo mensal',()=>report202('all'));link('Comparar datas livres',customDates20);
+ page('Comparar períodos');link('Comparar datas livres',customDates20);
  const data=periodData(),end=field('Fim do período principal','date',now()),prior=field('Fim da comparação','date',offset(now(),-30));
  const range=select('Duração',[[30,'30 dias'],[7,'7 dias'],[90,'90 dias'],[365,'365 dias'],[0,'Personalizada']]);
  const custom=field('Dias por período','number',28);custom.parentNode.hidden=true;
@@ -731,6 +731,8 @@ async function copies(){
  const out=el('div');body.append(btn('Exportar backup',go(exportarBackup)),out);
  try{
  const {items,failed}=await storage18.list();
+ const state=storage18.status();
+ if(state.mounted)note(state.pending?'Salvando alterações no banco local…':'SQLite · revisão '+state.revision+' · alterações salvas',out);
  if(failed)note('A cópia mais recente falhou. Verifique o espaço disponível.',out);
  if(!items.length)note('Nenhuma versão anterior disponível.',out);
  for(const v of items){
@@ -1903,7 +1905,7 @@ function report202(tab='all'){
   const history=getHist().filter(r=>r.data<=end&&r.data>=offset(start,-90)&&work19(r)),sessions=ordered19(history),current=sessions.filter(s=>within(s[0].data));
   const data=periodData(),days=[...data.values()].filter(r=>within(r.date)).sort((a,b)=>a.date.localeCompare(b.date));
   const stats=days.filter(d=>Number.isFinite(d.kcal)),weights=days.filter(d=>d.kg>0);
-  const food=getRegistrosNutricao().filter(r=>within(r.date)),all=group(food,r=>r.date);
+  const food=dates(end,Number(end.slice(-2))).flatMap(d=>getRegistrosNutricao(d));
   const summary=[current.length?current.length+' treinos · '+sum(current.map(g=>g.length))+' séries de trabalho':'',stats.length?stats.length+' dias completos · '+fmt(avg(stats.map(x=>x.kcal)),0)+' kcal/dia':'',weights.length>1?fmt(weights[0].kg)+' → '+fmt(weights.at(-1).kg)+' kg':''].filter(Boolean);
   if(summary.length)note(summary.join(' · '),out);
   const panels=new Map();
@@ -1948,21 +1950,25 @@ function report202(tab='all'){
      if(estimate.ready)line('Precisão da tendência','Simulação retrospectiva sem os últimos 7 dias · '+fmt(estimate.kg,2)+' kg previstos em '+day(target)+' · real '+fmt(hist[target].kg,2)+' kg.')
     }
     const gaps=weights.slice(1).map((d,i)=>(Date.parse(d.date)-Date.parse(weights[i].date))/864e5);
-    line('Cobertura das estimativas',weights.length+' pesagens · maior intervalo '+Math.max(...gaps)+' dias. '+(weights.length<8||Math.max(...gaps)>5?'Projeção sensível às lacunas.':'Pesagens distribuídas no período observado.')+' Alimentação completa em '+stats.length+' de '+Number(end.slice(-2))+' dias. Dias incompletos ficam fora do gasto estimado.')
+    const maxGap=Math.max(...gaps,(Date.parse(weights[0].date)-Date.parse(start))/864e5,(Date.parse(end)-Date.parse(weights.at(-1).date))/864e5);
+    const poor=weights.length<8||maxGap>5;
+    line('Cobertura das estimativas',weights.length+' pesagens · maior intervalo '+maxGap+' dias. '+(poor?'Projeção sensível às lacunas.':'Pesagens distribuídas no período observado.')+' Alimentação completa em '+stats.length+' de '+Number(end.slice(-2))+' dias. Dias incompletos ficam fora do gasto estimado.')
    }
    if(stats.length>=20)link('Gasto estimado e projeção atual',energy,out)
   }
   if(tab!=='food'){
-   const cardio=getAtividadeHealth().sessions||[],points=[],carbs=new Map(),pairList=pairs197().filter(p=>within(p.r.data)&&p.comparable);
+   const cardio=group(getAtividadeHealth().sessions||[],x=>x.date),points=[],carbs=new Map(),pairList=pairs197().filter(p=>within(p.r.data)&&p.comparable);
    for(const g of sessions){
     const order=[...new Set(g.map(r=>r.exercicio))],startMs=boundsSessao(g).startMs;
+    const workoutDate=g[0].data,priorDay=offset(workoutDate,-1);
+    const movement=[...(cardio.get(priorDay)||[]),...(cardio.get(workoutDate)||[])].filter(a=>a.minutes>=5&&a.endMs<=startMs&&startMs-a.endMs<=7200000);
+    const before=movement.length>0;
     for(const r of g){
      if(r.rir==null||r.rir===''||['legacy','assistance'].includes(tipoCargaRegistro(r))||r.cyclePhase==='light')continue;
      const index=order.indexOf(r.exercicio),id=getSessionKey(r),key=seriesKey19(r),prev=offset(r.data,-1);
      if(!carbs.has(prev)&&Number.isFinite(data.get(prev)?.kcal))carbs.set(prev,totaisNutricao(getRegistrosNutricao(prev)).carbs);
-     const movement=cardio.filter(a=>a.date===r.data&&a.minutes>=5);
-     const before=movement.some(a=>a.endMs<=startMs&&startMs-a.endMs<=7200000);
-     points.push({r,index,id,key,eff:+r.reps+Number(r.rir),sleep:data.get(r.data)?.sleep,carbs:carbs.get(prev),cardio:before?1:movement.length||!startMs?null:0})
+
+     points.push({r,index,id,key,eff:+r.reps+Number(r.rir),sleep:data.get(r.data)?.sleep,carbs:carbs.get(prev),cardio:before?1:!startMs?null:0})
     }
    }
    for(const groupRows of group(points,p=>p.key).values()){
@@ -2000,11 +2006,16 @@ function report202(tab='all'){
     const change=avg(weights.slice(-3).map(d=>d.kg))-avg(weights.slice(0,3).map(d=>d.kg));
     line('Peso e desempenho','Variação entre as três primeiras e últimas pesagens · '+fmt(change,2)+' kg · '+trend197(pairList));
     if(change<0){
+     const early=weights.slice(0,3),late=weights.slice(-3);
+     const lossDays=(avg(late.map(x=>Date.parse(x.date)))-avg(early.map(x=>Date.parse(x.date))))/864e5;
+     const coverage=stats.length/Number(end.slice(-2));
+     const reliable=coverage>=.85&&lossDays>=14&&weights.length>=8;
+     if(reliable)line('Balanço energético estimado','Perda média entre pesagens compatível com déficit de cerca de '+fmt(-change*7700/lossDays,0)+' kcal/dia. A variação de água pode alterar a estimativa.');
      const muscle=new Map();
      for(const p of pairList)for(const m of (p.r.muscleSnapshot||getPerfilExercicio(p.r.exercicio)).primary||[]){
       if(!muscle.has(m))muscle.set(m,[]);muscle.get(m).push(p)
      }
-     for(const [m,list] of muscle)if(list.length>=3)line('Músculos durante a perda de peso',m+' · '+trend197(list))
+     for(const [m,list] of muscle)if(list.length>=3)line(reliable?'Músculos em possível déficit':'Músculos durante a perda de peso',m+' · '+trend197(list))
     }
    }
    if(panels.size)note('Comparações por exercício · média de reps + RIR com a mesma carga e número de série. Inclui até 90 dias anteriores como referência. Associações não provam causa nem confirmam déficit calórico.',out);

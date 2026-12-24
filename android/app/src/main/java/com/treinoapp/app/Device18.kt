@@ -63,7 +63,7 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
         return a
     }
 
-    fun commit(payload: JSONObject?, clear: Boolean) {
+    fun commit(payload: JSONObject?, clear: Boolean, repair: Boolean = false) {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -82,7 +82,16 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
                     if(it.moveToFirst()) it.getString(0) else "{}"
                 }
                 val manifest = JSONObject(old)
+                if(repair) {
+                    // A repair may only rebuild bytes belonging to the existing snapshot.
+                    for(k in manifest.keys()) {
+                        require(!payload.isNull(k) && hash(payload.getString(k).toByteArray())==manifest.getString(k)) {
+                            "O espelho não corresponde à revisão do banco."
+                        }
+                    }
+                }
                 for(k in payload.keys()) {
+                    if(repair && !manifest.has(k)) continue
                     if(payload.isNull(k)){
                         manifest.remove(k)
                         db.delete("fields201","area=?",arrayOf(k))
@@ -94,12 +103,21 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
                     val value = text.toByteArray()
                     val ref = hash(value)
                     val current = db.rawQuery("SELECT hash FROM indexed201 WHERE area=?",arrayOf(k)).use {it.moveToFirst() && it.getString(0)==ref}
-                    if(!current){
+                    if(repair || !current){
                         val rows = runCatching { org.json.JSONTokener(text).nextValue() }.getOrNull()
-                        db.delete("fields201","area=?",arrayOf(k))
+                        val incremental = !repair && rows is org.json.JSONArray &&
+                            k in setOf("historicoTreinoV3","nutritionEntriesV125","nutritionFoodsV125")
+                        if(incremental){
+                            db.delete("fields201","area=? AND CAST(slot AS INTEGER)>=?",arrayOf(k,(rows as org.json.JSONArray).length().toString()))
+                        } else {
+                            db.delete("fields201","area=?",arrayOf(k))
+                        }
                         if(k=="pesoCorporal") db.delete("weight_index20",null,null)
                         var count=0
-                        db.compileStatement("INSERT INTO fields201(area,slot,payload) VALUES(?,?,?)").use { insert ->
+                        val sql=if(incremental)
+                            "INSERT OR REPLACE INTO fields201(area,slot,payload) SELECT ?1,?2,?3 WHERE NOT EXISTS (SELECT 1 FROM fields201 WHERE area=?1 AND slot=?2 AND payload=?3)"
+                        else "INSERT INTO fields201(area,slot,payload) VALUES(?,?,?)"
+                        db.compileStatement(sql).use { insert ->
                             fun add(slot:String, item:String){
                                 insert.bindString(1,k)
                                 insert.bindString(2,slot)
@@ -117,7 +135,8 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
                         db.rawQuery("SELECT COUNT(*) FROM fields201 WHERE area=?",arrayOf(k)).use {check(it.moveToFirst() && it.getInt(0)==count)}
                         db.execSQL("INSERT OR REPLACE INTO indexed201(area,hash) VALUES(?,?)",arrayOf(k,ref))
                     }
-                    if(manifest.optString(k)==ref) continue
+                    if(!repair && manifest.optString(k)==ref) continue
+                    if(repair) db.delete("parts","hash=?",arrayOf(ref))
                     val size = 256*1024
                     for(i in 0 until maxOf(1,value.size) step size) {
                         db.execSQL("INSERT OR IGNORE INTO parts VALUES(?,?,?)",
@@ -168,7 +187,10 @@ class Device18 : Plugin() {
                     "list" -> result.put("items",store.list())
                     "read" -> result.put("data",store.restore(call.getInt("revision")?.toLong() ?: -1L))
                     "clear" -> store.commit(null,true)
-                    "save" -> store.commit(JSONObject(call.getString("json") ?: error("Sem dados")),false)
+                    "save", "repair" -> {
+                        store.commit(JSONObject(call.getString("json") ?: error("Sem dados")),false,call.getString("action")=="repair")
+                        result.put("revision",store.list().optJSONObject(0)?.optLong("id") ?: 0L)
+                    }
                     else -> error("Ação desconhecida")
                 }
                 call.resolve(result)

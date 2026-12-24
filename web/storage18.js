@@ -2,10 +2,46 @@
 (()=>{
 'use strict';
 if(!isNativeAndroid())return;
-const plugin=window.Capacitor?.Plugins?.Device18;
+const plugin=window.TreinoNativeBridge?.historyStore?{history:window.TreinoNativeBridge.historyStore}:window.Capacitor?.Plugins?.Device18;
 if(!plugin)return;
 const keys=[...new Set([...window.restoreKeys17,'personal17','nutritionDayStatusV1285'])];
-const dirty=new Set(keys);
+// SQLite owns the committed snapshot. The synchronous WebView mirror also
+// serves as a write-ahead journal for interrupted or offline bridge calls.
+const dirty=new Set(),tracked=new Set(keys),cache=new Map();
+const marker='sqlite203',journal='sqlitePending203';
+const proto=Storage.prototype,read=proto.getItem,set=proto.setItem,remove=proto.removeItem;
+const raw=k=>read.call(localStorage,k);
+let mounted=false,recovery=false,revision=0;
+const pending=new Set();
+try{for(const k of JSON.parse(raw(journal)||'[]'))if(tracked.has(k))pending.add(k)}catch{keys.forEach(k=>pending.add(k))}
+function mark(k){
+ if(pending.has(k))return;
+ set.call(localStorage,journal,JSON.stringify([...pending,k]));pending.add(k)
+}
+function acknowledge(names){
+ for(const k of names)if(!dirty.has(k))pending.delete(k);
+ if(pending.size)set.call(localStorage,journal,JSON.stringify([...pending]));
+ else remove.call(localStorage,journal)
+}
+proto.getItem=function(k){
+ if(mounted&&this===localStorage&&tracked.has(k))return cache.get(k)??null;
+ return read.call(this,k)
+};
+for(const [method,original] of [['setItem',set],['removeItem',remove]])proto[method]=function(k,...args){
+ if(stopped||this!==localStorage||!tracked.has(k))return original.call(this,k,...args);
+ const previous=raw(k),next=method==='removeItem'?null:String(args[0]);
+ if(previous===next&&(!mounted||cache.get(k)===next))return;
+ mark(k);
+ const result=original.call(this,k,...args);
+ if(mounted)cache.set(k,next);
+ schedule(k);
+ return result
+};
+function mount(data){
+ for(const k of keys)cache.set(k,pending.has(k)?raw(k):data[k]??null);
+ mounted=true;invalidarCache()
+}
+
 let initialized=false,timer,stopped=false,queue=Promise.resolve(),failed=false;
 const commands=(action,extra={})=>plugin.history({action,...extra});
 function save(force=false){
@@ -18,7 +54,10 @@ function save(force=false){
   const values=Object.fromEntries(batch.map(k=>[k,localStorage.getItem(k)]));
   if(invalid(values).length){batch.forEach(k=>dirty.add(k));failed=true;throw Error('Dados inconsistentes. Cópia anterior protegida.')}
   const json=JSON.stringify(values);
-  try{await commands('save',{json});failed=false}
+  try{
+   const result=await commands('save',{json});revision=result?.revision||revision;
+   acknowledge(batch);failed=false
+  }
   catch(e){batch.forEach(k=>dirty.add(k));failed=true;throw e}
  };
  queue=queue.catch(()=>{}).then(task);
@@ -27,7 +66,7 @@ function save(force=false){
 function schedule(k){
  if(stopped||!keys.includes(k))return;
  dirty.add(k);clearTimeout(timer);
- timer=setTimeout(()=>save().catch(()=>{}),1200)
+ timer=setTimeout(()=>save().catch(()=>{}),350)
 }
 async function restore(revision){
  if(treinoAtivoTemplate||getRascunhoValido()||rascunhoRefeicaoPendente())throw Error('Conclua ou guarde os registros em aberto antes de restaurar.');
@@ -65,9 +104,11 @@ async function verify(){
  if(!initialized)throw Error('Verificação do armazenamento pendente.');
  const snapshot=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));
  await save(true);
- const latest=(await commands('list')).items[0];if(!latest&&Object.values(snapshot).every(x=>x==null))return;
+ const latest=(await commands('list')).items[0];if(!latest&&Object.values(snapshot).every(x=>x==null)){mount({});return}
  const {data}=await commands('read',{revision:latest.id});
  if(keys.some(k=>(data[k]??null)!==snapshot[k]))throw Error('Os dados mudaram durante a verificação. Tente novamente.');
+ revision=latest.id;
+ if(!mounted)mount(data);
  localStorage.setItem('verified202',APP_VERSION)
 }
 async function guardarOriginais202(values){
@@ -83,7 +124,39 @@ async function guardarOriginais202(values){
   }
  })
 }
-async function init(){
+async function initialize(){
+ const current=raw(marker);
+ if(current){
+  recovery=true;
+  const {items}=await commands('list');
+  const latest=items[0];
+  if(latest){
+   let copy;
+   try{copy=(await commands('read',{revision:latest.id})).data}
+   catch{
+    // The last verified browser mirror is retained independently of SQLite.
+    const mirror=Object.fromEntries(keys.map(k=>[k,raw(k)]));
+    if(invalid(mirror).length||!Object.values(mirror).some(x=>x!=null))throw Error('Cópia incompleta');
+    await commands('repair',{json:JSON.stringify(mirror)});
+    copy=(await commands('read',{revision:(await commands('list')).items[0].id})).data
+   }
+   if(invalid(copy).length)throw Error('Dados inválidos no banco');
+   const changed=[];
+   for(const k of keys){
+    if(pending.has(k)){dirty.add(k);continue}
+    const value=copy[k]??null;
+    if(value===raw(k))continue;
+    if(raw(k)==null&&value!=null)set.call(localStorage,k,value);
+    else changed.push(k)
+   }
+   // A prior APK or local import may have written directly to the mirror.
+   for(const k of changed){mark(k);dirty.add(k)}
+   revision=latest.id;
+   mount(copy);
+  }else keys.forEach(k=>dirty.add(k));
+  recovery=false
+ }else keys.forEach(k=>dirty.add(k));
+
  const snap=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),bad=invalid(snap);
  if(bad.length){
   const pending=new Set(bad);
@@ -102,15 +175,21 @@ async function init(){
   setTimeout(()=>toast('Dados inválidos recuperados da última cópia íntegra disponível. Confira os registros recentes.','info'),1300)
  }
  initialized=true;
- if(localStorage.getItem('verified202')!==APP_VERSION)await verify();
- else setTimeout(()=>save().catch(()=>{}),1700);
+ if(!mounted||localStorage.getItem('verified202')!==APP_VERSION){
+  await verify();
+  set.call(localStorage,marker,'1')
+ }else await save();
  return true
 }
-window.storage18={schedule,save,restore,verify,init,list:async()=>{
+let starting;
+function init(){return starting??=initialize().catch(e=>{failed=true;throw e})}
+window.storage18={schedule,save,restore,verify,init,requiresRecovery:()=>recovery,
+ status:()=>({mounted,revision,pending:pending.size,failed}),list:async()=>{
  await save().catch(()=>{});
  const result=await commands('list');return {...result,failed}
 },clear:async()=>{
- stopped=true;clearTimeout(timer);indexedDB.deleteDatabase('TreinoAppRecovery202');await queue.catch(()=>{});try{await commands('clear')}catch(e){stopped=false;throw e}
+ stopped=true;clearTimeout(timer);indexedDB.deleteDatabase('TreinoAppRecovery202');await queue.catch(()=>{});try{await commands('clear');mounted=false;cache.clear();remove.call(localStorage,marker);remove.call(localStorage,journal)}catch(e){stopped=false;throw e}
 }};
+window.addEventListener('pagehide',()=>save().catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save().catch(()=>{})});
 })();

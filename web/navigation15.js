@@ -80,7 +80,7 @@ function displayStats(){
  const exportBtn=button('Exportar',()=>window.openPerformance154('export'),'export16');
  const header=el('div','head16');header.append(el('strong','','Resumo do período'),exportBtn);
  const reports197=el('div','extras18');
- reports197.append(feature('Resumo semanal','week197'),feature('Comparar períodos','reports'));
+ reports197.append(feature('Resumo semanal','week197'),feature('Resumo mensal','report202'),feature('Comparar períodos','reports'));
  hub.append(header,toolbar,reports197,categories,top);
  const more=el('details','section155');
  more.append(el('summary','','Ferramentas de treino'));

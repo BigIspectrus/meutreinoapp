@@ -69,9 +69,42 @@ await p.evaluate(async code=>{
   if(action==='read')return {data:copies[revision]};
   if(action==='save')copies.push(JSON.parse(json));
  }};
+ window.TreinoNativeBridge.historyStore=plugin.history;
  new Function('isNativeAndroid','window',code)(()=>true,Object.assign(window,{Capacitor:{Plugins:{Device18:plugin}}}));
  if(!await storage18.init()||localStorage.getItem('nutritionEntriesV125')!==original||localStorage.getItem('pesoCorporal')!==weight)throw Error('Recuperação seletiva');
  await storage18.verify();
 },fs.readFileSync('web/storage18.js','utf8'));
-assert.deepEqual(errors,[]);console.log("OK 20.2");
+const database=[];
+p.setDefaultTimeout(6000);await p.exposeFunction('nativeDb203',async ({action,json,revision})=>{
+ if(action==='list')return {items:database.map((_,id)=>({id:id+1})).reverse()};
+ if(action==='read')return {data:database[revision-1]};
+ if(action==='save'){
+  const next={...database.at(-1),...JSON.parse(json)};
+  database.push(next);return {revision:database.length}
+ }
+ if(action==='clear'){database.length=0;return {}}
+ throw Error(action)
+});
+await p.route('**/native-bridge.js',r=>r.fulfill({contentType:'text/javascript',body:`
+window.TreinoNativeBridge={isNative:()=>document.currentScript?.src?.endsWith('/storage18.js')||false,historyStore:window.nativeDb203}
+`}));
+await p.evaluate(()=>localStorage.clear());
+await p.reload();await p.waitForFunction(()=>window.storage18?.status().mounted);
+await p.evaluate(async()=>{
+ localStorage.setItem('pesoCorporal','{"2026-01-02":78}');
+ await storage18.verify()
+});
+assert.equal(database.at(-1).pesoCorporal,'{"2026-01-02":78}');
+await p.evaluate(()=>{delete localStorage.pesoCorporal});
+await p.reload();await p.waitForFunction(()=>window.storage18?.status().mounted);
+assert.equal(await p.evaluate(()=>localStorage.getItem('pesoCorporal')),'{"2026-01-02":78}');
+await p.evaluate(async()=>{
+ localStorage.setItem('pesoCorporal','{"2026-01-02":77}');
+ await storage18.save();
+ localStorage.removeItem('pesoCorporal');await storage18.save()
+});
+assert.equal(database.at(-1).pesoCorporal,null);
+await p.reload();await p.waitForFunction(()=>window.storage18?.status().mounted);
+assert.equal(await p.evaluate(()=>localStorage.getItem('pesoCorporal')),null);
+assert.deepEqual(errors,[]);console.log("OK 20.3");
 }finally{await b.close()}})()

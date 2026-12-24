@@ -42,7 +42,7 @@ window.TreinoLanSync=(()=>{
       P.validate(remote.snapshot);await persist('before-initial:'+stateKey(),local,{at:Date.now(),snapshot:local});apply(remote.snapshot);await persist(stateKey(),remote.snapshot);localStorage.setItem(flag,'1');initialized=true;location.reload();
     }catch(error){message=error.message;render();}};automatic=setInterval(attempt,10000);await showPair();await attempt();
   }
-  async function start(){if(desktop){document.body.classList.add('desktop-companion');}if(desktop){try{await initializeDesktop();}catch(error){panel().classList.add('open');message=error.message;render();}}else initialized=true;
+  async function start(){if(window.storage18)try{if(!await storage18.init())return}catch{return}if(desktop){document.body.classList.add('desktop-companion');}if(desktop){try{await initializeDesktop();}catch(error){panel().classList.add('open');message=error.message;render();}}else initialized=true;
     if(initialized){setTimeout(()=>sync(true),2500);setInterval(()=>{if(!document.hidden)sync(true);},45000);}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&initialized)sync(true);});
   }
   const resetBeforeLan=resetarDados;resetarDados=async function(){if(desktop)return toast('A limpeza deste PC deve ser feita com o servidor encerrado. Os dados compartilhados não foram apagados.','info');resetting=true;try{await status();if(connection?.connected){await TreinoNativeBridge.localNetwork('forget');await complete(stateKey(),{});}connection=null;initialized=false;return resetBeforeLan.apply(this,arguments);}catch(error){resetting=false;toast('Não foi possível desconectar o PC antes de limpar. Nenhum dado foi apagado.','warn');}};

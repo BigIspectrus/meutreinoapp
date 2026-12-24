@@ -253,3 +253,7 @@ body.keyboard202 :is(input,textarea,select){scroll-margin-block:76px}
 .lab17 .bodyMap202 button.v-row::after{display:none}
 .lab17 .bodyMap202 button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #79a6db;background:#79a6db24}
 @media(max-width:300px){.lab17 .bodyMap202{grid-template-columns:1fr}.lab17 .bodyMap202 svg{max-height:135px}}
+
+#sub-central .extras18:has(>.action18:nth-child(3):last-child){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#sub-central .extras18:has(>.action18:nth-child(3):last-child) .action18{font-size:.82rem;min-width:0;line-height:1.3;min-height:48px;padding:9px 4px;hyphens:none}
+@media(max-width:340px){#sub-central .extras18:has(>.action18:nth-child(3):last-child){grid-template-columns:1fr}}

@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin, SystemBars } from '@capacitor/core';
 
 const Native = registerPlugin('TreinoNative');
+const DeviceStore = registerPlugin('Device18');
 const BarcodeScanner = registerPlugin('CapacitorBarcodeScanner');
 const FoodLabel = registerPlugin('FoodLabel');
 const LocalNetwork = registerPlugin('LocalNetwork');
@@ -12,6 +13,7 @@ function call(method, payload = {}) {
 }
 
 window.TreinoNativeBridge = {
+  historyStore: payload => DeviceStore.history(payload),
   isNative: native,
   localNetwork: (method,data={}) => native() ? LocalNetwork[method](data) : Promise.resolve({connected:false}),
   scanLocalPair: () => native() ? BarcodeScanner.scanBarcode({hint:17,scanInstructions:'Leia o QR Code do TreinoApp PC',scanButton:false,cameraDirection:1,scanOrientation:1,cancelButtonAccessibilityLabel:'Cancelar pareamento',android:{scanningLibrary:'mlkit'}}) : Promise.resolve({}),

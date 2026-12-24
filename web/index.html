@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp</title>
   <script src="./boot20.js"></script>
-  <meta name="treinoapp-version" content="20.2.0">
-  <meta name="treinoapp-build" content="2026.12.24.16">
+  <meta name="treinoapp-version" content="20.3.0">
+  <meta name="treinoapp-build" content="2026.12.24.17">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1045,7 +1045,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>O diário voltou a mostrar apenas os alimentos, calorias e macros da data selecionada. O mapa de medidas agora destaca cada região sem sobrepor os botões.</p><p>Busque “Resumo mensal” para conferir treino, sono, peso e alimentação. As comparações aparecem conforme a cobertura dos registros.</p><p>Retomada de rascunhos, verificação das cópias locais e opção de desfazer ao salvar o peso ou remover um alimento do diário.</p></div>
+      <p>Em Evolução, abra Resumo mensal para comparar o desempenho, as refeições e o peso. A projeção indica quando as pesagens estão muito espaçadas.</p><p>As anotações de encerramento ficam vinculadas à sessão. No Android, o banco SQLite confere os dados na abertura e mantém uma cópia de segurança local.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2317,14 +2317,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '20.2.0';
-const APP_BUILD = '2026.12.24.16';
+const APP_VERSION = '20.3.0';
+const APP_BUILD = '2026.12.24.17';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v20.2.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v20.3.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2412,6 +2412,7 @@ let swReg = null;
 
 window.onload = async function() {
   if(window.storage18)try{if(!await storage18.init())return}catch(e){
+   if(storage18.requiresRecovery()){location.replace('./rescue20.html');return}
    setTimeout(()=>toast('Não foi possível conferir a cópia SQLite. Verifique o armazenamento antes de atualizar.','warn'),1800)
   }
   const tema = localStorage.getItem('temaPreferido') || 'dark';
@@ -3027,7 +3028,7 @@ function restaurarRascunho() {
   finally{window._restaurandoRascunhoCarga=false;}
 }
 window.addEventListener('pagehide',()=>{if(treinoAtivoTemplate&&!window._uxCancelling)salvarRascunho()});
-function limparRascunho() { localStorage.removeItem('_rascunhoTreino'); }
+function limparRascunho() { localStorage.removeItem('sessionContext203');localStorage.removeItem('_rascunhoTreino'); }
 
 // Auto-save rascunho a cada mudança
 let _draftSaveTimer=null;
@@ -3042,13 +3043,33 @@ document.addEventListener('input', e=>{
 let _histDebounceTimer=null;
 function debouncedHistorico(){clearTimeout(_histDebounceTimer);_histDebounceTimer=setTimeout(()=>renderizarHistorico(),180);}
 
-function selecionarSessionRpe(btn){document.querySelectorAll('#sessionRpeGrid .session-rpe-btn').forEach(x=>x.classList.toggle('active',x===btn));}
-function toggleSessionContext(btn){btn?.classList.toggle('active');}
+function guardarContexto203(){
+ if(!window._treinoSessionId)return;
+ try{
+  localStorage.setItem('sessionContext203',JSON.stringify({
+   id:window._treinoSessionId,
+   note:document.getElementById('sessionDayNote').value.slice(0,500),
+   effort:document.querySelector('#sessionRpeGrid .active')?.dataset.rpe,
+   tags:[...document.querySelectorAll('#sessionContextChips .active')].map(b=>b.dataset.context)
+  }))
+ }catch{}
+}
+document.getElementById('sessionDayNote').addEventListener('input',guardarContexto203);
+function selecionarSessionRpe(btn){document.querySelectorAll('#sessionRpeGrid .session-rpe-btn').forEach(x=>x.classList.toggle('active',x===btn));guardarContexto203()}
+function toggleSessionContext(btn){btn?.classList.toggle('active');guardarContexto203()}
 function abrirEncerramentoTreino(){
   const concluidas=linhasValidasTreino().filter(r=>r.querySelector('.serie-check')?.classList.contains('checked'));
   if(!concluidas.length)return toast('Marque pelo menos uma série como concluída antes de finalizar o treino','warn');
   document.querySelectorAll('#sessionRpeGrid .session-rpe-btn,#sessionContextChips .context-chip').forEach(x=>x.classList.remove('active'));
   const note=document.getElementById('sessionDayNote');if(note)note.value='';
+  try{
+   const saved=JSON.parse(localStorage.getItem('sessionContext203'));
+   if(saved&&saved.id===window._treinoSessionId){
+    note.value=saved.note||'';
+    for(const b of document.querySelectorAll('#sessionRpeGrid [data-rpe]'))b.classList.toggle('active',b.dataset.rpe===saved.effort);
+    for(const b of document.querySelectorAll('#sessionContextChips [data-context]'))b.classList.toggle('active',saved.tags.includes(b.dataset.context))
+   }
+  }catch{}
   document.getElementById('modalContextoSessao')?.classList.add('open');
 }
 function confirmarEncerramentoTreino(){
@@ -4029,7 +4050,7 @@ function importarBackup(event) {
   };
   reader.readAsText(file);
 }
-async function resetarDados() { try{await window.storage18?.clear()}catch{return toast('Não foi possível limpar o histórico local.','error')} indexedDB.deleteDatabase('TreinoPhotos17');const keys=['personal17','nutritionMealDraftV1290','nutritionUsualPortionsV1290','nutritionPlansV1290','exerciseProfilesV1290','muscleGoalsV1291','recycleBinV12100','oneHandModeV12100','homeLayoutV1288','historicoTreinoV3','pesoCorporal','exerciciosCustomizadosV3','treinosTemplates','temaPreferido','userProfile','treinoMetas','conquistasDesbloqueadas','perfilPublico','treinoScores','timerSom','restVibration','restNotificationSound','backupConfig','descansoPadrao','effortMode','settingsCategory','_rascunhoTreino','_onboardingV9','_onboardingV10','_onboardingV11','_lastSeenVersion','_lastSnapshotDay','_restTimerEndAt','wakeLockEnabled','academiaModeEnabled','plateBarWeight','platePreset','healthLinksV12','healthPendingV12','healthHrMax','healthAutoSync','healthWriteEnabled','weeklyPlanV12','healthRecoveryCacheV12','healthActivityCacheV128','activityPreferencesV1283','movementGoalsV1286','nutritionGoalsV125','nutritionFoodsV125','nutritionEntriesV125','hydrationV1219','nutritionDayStatusV1285','nutritionRecipesV1251','nutritionMealTemplatesV1251','nutritionCatalogCacheV1251','nutritionCatalogCacheV1252','nutritionUsdaKeyV1251','nutritionHealthEnabledV1252','nutritionHealthSyncV1252','_nativeNutritionSyncV125','_nativeNutritionSyncV1251','_nativeNutritionSyncV1252','_appErrors']; keys.forEach(k=>localStorage.removeItem(k)); invalidarCache(); toast('Dados do TreinoApp apagados. Recarregando...','info'); setTimeout(()=>location.reload(),1000); }
+async function resetarDados() { try{await window.storage18?.clear()}catch{return toast('Não foi possível limpar o histórico local.','error')} indexedDB.deleteDatabase('TreinoPhotos17');localStorage.removeItem('sessionContext203');localStorage.removeItem('resume201');const keys=['personal17','nutritionMealDraftV1290','nutritionUsualPortionsV1290','nutritionPlansV1290','exerciseProfilesV1290','muscleGoalsV1291','recycleBinV12100','oneHandModeV12100','homeLayoutV1288','historicoTreinoV3','pesoCorporal','exerciciosCustomizadosV3','treinosTemplates','temaPreferido','userProfile','treinoMetas','conquistasDesbloqueadas','perfilPublico','treinoScores','timerSom','restVibration','restNotificationSound','backupConfig','descansoPadrao','effortMode','settingsCategory','_rascunhoTreino','_onboardingV9','_onboardingV10','_onboardingV11','_lastSeenVersion','_lastSnapshotDay','_restTimerEndAt','wakeLockEnabled','academiaModeEnabled','plateBarWeight','platePreset','healthLinksV12','healthPendingV12','healthHrMax','healthAutoSync','healthWriteEnabled','weeklyPlanV12','healthRecoveryCacheV12','healthActivityCacheV128','activityPreferencesV1283','movementGoalsV1286','nutritionGoalsV125','nutritionFoodsV125','nutritionEntriesV125','hydrationV1219','nutritionDayStatusV1285','nutritionRecipesV1251','nutritionMealTemplatesV1251','nutritionCatalogCacheV1251','nutritionCatalogCacheV1252','nutritionUsdaKeyV1251','nutritionHealthEnabledV1252','nutritionHealthSyncV1252','_nativeNutritionSyncV125','_nativeNutritionSyncV1251','_nativeNutritionSyncV1252','_appErrors']; keys.forEach(k=>localStorage.removeItem(k)); invalidarCache(); toast('Dados do TreinoApp apagados. Recarregando...','info'); setTimeout(()=>location.reload(),1000); }
 
 
 // ════════════════════════════════════════════════
@@ -6892,7 +6913,7 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./premium.js"></script>
 <script src="./performance.js"></script>
 <script src="./backup17.js"></script>
-<script src="./storage18.js"></script>
+<script defer src="./storage18.js"></script>
 <script src="./tools17.js"></script>
 <script src="./builder18.js"></script>
 <script src="./focus183.js"></script>
