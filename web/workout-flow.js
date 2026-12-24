@@ -119,7 +119,24 @@
   const originalSkipExercise=definirExercicioPulado;definirExercicioPulado=function(card,skipped){if(skipped&&card&&!card.querySelector('.serie-check.checked'))stopAffectedRest(card);return originalSkipExercise.apply(this,arguments);};
   const originalUndo=executarDesfazerAlteracaoSessao;executarDesfazerAlteracaoSessao=function(change,added){if(added){stopAffectedRest(added);if(_ultimaSerieConcluida?.closest('.exercicio-card')===added)limparConfirmacaoSerie();}if(change.remainingReplacement){const original=getExerciseCards().find(c=>c.dataset.ex===change.replacedEx);for(const row of rows(original))if(change.skippedSeries?.includes(number(row))&&!done(row))setSkipped(row,false,{restore:true});}const result=originalUndo.apply(this,arguments);changed();return result;};
   const originalProposal=capturarPropostaTemplateSessao;capturarPropostaTemplateSessao=function(){if(_sessionExerciseChanges.some(change=>change.remainingReplacement))return null;return originalProposal.apply(this,arguments);};
-  window.TreinoQuickFlow={restoreRow:row=>setSkipped(row,false,{restore:true}),tableMode,restoreCounts,restoreSkipped};
+  function moreFree(){
+    const card=estadoTreinoUmaMao()?.card;
+    if(!canEdit()||!treinoAtivoTemplate.isBlank||!card?.isConnected||card.classList.contains('skipped'))return;
+    const all=rows(card);
+    if(all.some(seriePendenteSessao))return;
+    if(all.length>=30)return toast('Limite de 30 séries neste exercício.','warn');
+    const prev=all.filter(done).at(-1);
+    const next=createSet(card,Math.max(0,...all.map(number))+1);
+    const plan=prev?.dataset.plan18?JSON.parse(prev.dataset.plan18):null;
+    const work=prev?.querySelector('.ativo-tipo').value==='workset';
+    if(!work){
+      next.querySelector('.ativo-carga').value=capturarTipoCargaSerie(next).mode==='body'?'0':'';
+      next.querySelector('.ativo-reps').value='';
+    }
+    window.builder18.attach(next,{},{type:'workset',rir:work?plan?.rir??'':'',reps:plan?.reps||card.dataset.repRange||'livre',rest:Number(card.dataset.rest)});
+    changed();focarExercicioCard(card,false)
+  }
+  window.TreinoQuickFlow={moreFree,restoreRow:row=>setSkipped(row,false,{restore:true}),tableMode,restoreCounts,restoreSkipped};
   const holder=document.createElement('div');holder.innerHTML='<div class="modal-overlay" id="modalExerciseActionsFlow"><div class="modal flow-action-sheet"><div class="modal-title" id="flowExerciseTitle">Ações do exercício</div><div id="flowExerciseMain"></div><div id="flowExerciseSwap" hidden><label for="flowSwapQuery">Buscar substituto</label><input type="search" id="flowSwapQuery" placeholder="Nome ou grupo muscular…" autocomplete="off"><div id="flowSwapResults"></div><button type="button" class="btn btn-ghost" data-flow-new-exercise>＋ Criar exercício</button><button type="button" class="btn btn-primary" id="flowSwapApply" data-flow-swap-apply disabled>Escolha o substituto</button><button type="button" class="btn btn-ghost" data-flow-swap-back>Voltar às ações</button></div><div class="modal-footer"><button type="button" class="btn btn-ghost" onclick="fecharModal(\'modalExerciseActionsFlow\')">Fechar</button></div></div></div>';document.body.append(...holder.children);
   document.getElementById('flowSwapQuery').addEventListener('input',()=>{document.getElementById('flowNewExerciseFields').hidden=true;document.getElementById('flowSwapResults').hidden=false;document.getElementById('flowSwapApply').hidden=false;renderSwap();});
   document.getElementById('flowSwapApply').insertAdjacentHTML('beforebegin','<div id="flowNewExerciseFields" class="flow-new-exercise" hidden><label for="flowNewExerciseName">Nome do novo exercício</label><input id="flowNewExerciseName" type="text" maxlength="80" autocomplete="off"><label for="flowNewExerciseGroup">Grupo muscular</label><select id="flowNewExerciseGroup"></select><button type="button" class="btn btn-outline" data-flow-create-swap>Criar e substituir as pendentes</button></div>');

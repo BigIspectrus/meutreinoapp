@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="18.0.0">
-  <meta name="treinoapp-build" content="2026.12.24.3">
+  <meta name="treinoapp-version" content="18.1.0">
+  <meta name="treinoapp-build" content="2026.12.24.4">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1003,6 +1003,7 @@
       <div class="form-group col"><label>Séries</label><select id="addSessaoSeries"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
       <div class="form-group col"><label>Faixa de repetições</label><select id="addSessaoRepRange"><option value="livre">Livre</option><option value="4-6">4–6</option><option value="6-8">6–8</option><option value="8-10">8–10</option><option value="8-12">8–12</option><option value="10-12">10–12</option><option value="12-15">12–15</option><option value="15-20">15–20</option></select></div>
     </div>
+    <div id="freePlan181" hidden><div class="row"><label class="form-group col">Tipo inicial<select id="freeType181"></select></label><label class="form-group col">RIR alvo<select id="freeRir181"><option value="">Sem meta</option><option>0</option><option>1</option><option>2</option><option>3</option><option value="4">4+</option></select></label></div></div>
     <details class="session-ex-advanced"><summary>Descanso e incremento</summary><div class="session-ex-advanced-body"><div class="row">
       <div class="form-group col"><label>Descanso</label><select id="addSessaoRest"><option value="60">1 min</option><option value="90" selected>1 min 30 s</option><option value="120">2 min</option><option value="150">2 min 30 s</option><option value="180">3 min</option><option value="240">4 min</option></select></div>
       <div class="form-group col"><label>Incremento de carga</label><select id="addSessaoIncrement"><option value="0.5">0,5 kg</option><option value="1">1 kg</option><option value="2.5" selected>2,5 kg</option><option value="5">5 kg</option><option value="10">10 kg</option></select></div>
@@ -1041,7 +1042,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Nova montagem de fichas • Selecione exercícios em lote. Toque num exercício e abra cada série para definir tipo, repetições, descanso e RIR alvo. Use Selecionar para criar grupos e Opções para conferir a prévia e o volume da semana.</p></div>
+      <p>Treino livre • Escolha o primeiro exercício e faça uma série por vez. Ao concluir, adicione outra série ou passe ao próximo exercício. Salve como ficha somente o que fez, com tipos de série e metas de RIR.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -1476,7 +1477,7 @@
     <div class="workout-launch-copy"><h2 id="workoutLaunchTitle">Comece seu treino</h2><p id="workoutLaunchNote"></p></div>
     <div class="workout-launch-actions">
       <button type="button" id="workoutLaunchStart" class="btn btn-primary" onclick="iniciarSugestaoDashboardUI()" hidden>Iniciar treino</button>
-      <button type="button" id="workoutLaunchBlank" class="btn btn-outline" onclick="iniciarTreinoEmBranco()">+ Treino em branco</button>
+      <button type="button" id="workoutLaunchBlank" class="btn btn-outline" onclick="iniciarTreinoEmBranco()">+ Treino livre</button>
     </div>
   </section>
   <!-- selecionar treino -->
@@ -1526,7 +1527,7 @@
   <!-- treino rápido -->
   <div class="card">
     <div class="card-title" style="cursor:pointer;justify-content:space-between;" onclick="toggleTreinoRapido()">
-      <span>⚡ Treino Rápido</span>
+      <span>Registrar treino já feito</span>
       <span id="trRapidoChevron" style="color:var(--text-muted);font-size:.85em;">▼</span>
     </div>
     <div id="treinoRapidoContent" style="display:none;">
@@ -2287,6 +2288,7 @@
   <div id="oneHandFields" class="onehand-fields"><label for="oneHandWeight"><span id="oneHandWeightLabel">Carga (kg)</span><input id="oneHandWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="kg"></label><label for="oneHandReps">Repetições<input id="oneHandReps" type="number" min="0" step="1" inputmode="numeric" placeholder="reps"></label></div>
   <div class="onehand-rest" id="oneHandRestControls" hidden><button class="btn btn-ghost" type="button" onclick="adicionarTempoTimer(-15)">−15 s</button><span>Descanso <b id="oneHandRestTime">0:00</b></span><button class="btn btn-ghost" type="button" onclick="adicionarTempoTimer(15)">+15 s</button></div>
   <p id="oneHandSetError" class="onehand-error" role="alert"></p>
+  <div id="freeActions181" hidden><button type="button" class="btn btn-outline" onclick="TreinoQuickFlow.moreFree()">+ Série</button><button type="button" class="btn btn-outline" onclick="abrirAddExSessao()">+ Exercício</button></div>
   <button id="oneHandMainAction" type="button" class="btn btn-primary" onclick="agirTreinoUmaMao()">Iniciar série</button>
 </section>
 <div class="modal-overlay" id="modalRecycleBin"><div class="modal"><div class="modal-title">Lixeira · recuperação por 30 dias</div><p class="nutrition-note">Exclusões novas de séries/sessões, rotinas e alimentos registrados. Restaurar mantém IDs, datas, quantidades e valores originais, sem duplicar itens já presentes. Cópias expiradas são removidas nas próximas exclusões; backups anteriores são independentes. Apagar todos os dados não passa pela lixeira.</p><div id="recycleBinList"></div><div class="modal-footer"><button class="btn btn-ghost" onclick="fecharModal('modalRecycleBin')">Fechar</button><button class="btn btn-outline" onclick="esvaziarLixeira()">Esvaziar lixeira</button></div></div></div>
@@ -2307,14 +2309,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '18.0.0';
-const APP_BUILD = '2026.12.24.3';
+const APP_VERSION = '18.1.0';
+const APP_BUILD = '2026.12.24.4';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v18.0.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v18.1.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -5258,7 +5260,12 @@ function abrirAddExSessao(){
   document.getElementById('addSessaoNovoGrupo').value='';document.getElementById('addSessaoNovoNome').value='';
   document.getElementById('addSessaoAction').value='add';
   document.querySelector('#modalAddSessaoEx details').open=false;
-  preencherOpcoesDoExercicioSessao(active);
+  preencherOpcoesDoExercicioSessao(treinoAtivoTemplate.isBlank?null:active);
+  const free=!!treinoAtivoTemplate.isBlank;
+  document.getElementById('freePlan181').hidden=!free;
+  document.getElementById('freeType181').innerHTML=setTypeOptionsHtml('workset');
+  document.getElementById('freeRir181').value='';
+  if(free)document.getElementById('addSessaoSeries').value='1';
   selecionarFonteAddSessao('existing');
   limparEscolhaExercicioSessao();
   atualizarAcaoAddSessao();
@@ -5293,6 +5300,19 @@ function confirmarAddExSessao(){
   const target=alvoAlteracaoExercicioSessao(),type=document.getElementById('addSessaoAction').value==='replace'&&target&&!exercicioTemSeriesIniciadas(target)?'replace':'add';
   const config={group:grupo,rest:Number(document.getElementById('addSessaoRest').value),increment:Number(document.getElementById('addSessaoIncrement').value)||2.5,repRange:document.getElementById('addSessaoRepRange').value||'livre',origin:type==='replace'?'replacement':'added',replacedEx:type==='replace'?target.dataset.ex:'',changeId:gerarId('session-change'),insertAfter:target};
   const n=parseInt(document.getElementById('addSessaoSeries').value)||3,card=criarCardExercicioSessao(ex,n,false,config);if(!card)return;
+  if(treinoAtivoTemplate.isBlank){
+    const type0=document.getElementById('freeType181').value,rir=document.getElementById('freeRir181').value;
+    const mode=tipoCargaExercicio(ex);
+    card.querySelectorAll('.serie-row').forEach((r,i)=>{
+      const type=i&&['warmup','feeder'].includes(type0)?'workset':type0;
+      if(type!=='workset'){
+        r.querySelector('.ativo-carga').value='';r.querySelector('.ativo-reps').value='';
+      }
+      if(mode==='body')r.querySelector('.ativo-carga').value='0';
+      window.builder18.attach(r,{},{type,rir,reps:config.repRange,rest:config.rest});
+    });
+    if(_ultimaSerieConcluida?.isConnected)prepararAcoesDescanso(_ultimaSerieConcluida);
+  }
   const change={id:config.changeId,type,ex,replacedEx:config.replacedEx,group:grupo,series:n,rest:config.rest,increment:config.increment,repRange:config.repRange,createdAt:Date.now()};
   _sessionExerciseChanges.push(change);
   if(type==='replace'){target.dataset.replacedBy=ex;definirExercicioPulado(target,true,{save:false});}

@@ -781,3 +781,9 @@ dialog.builder18 :is(header,footer,.bline){display:flex;align-items:center;gap:8
 .builder18 .bline:has(>.exercise) button:last-child{width:44px;flex:0 0 44px!important}
 .builder18 main{touch-action:pan-y}
 .builder18 .bline:has(.grip){touch-action:pan-y}
+
+#freeActions181:not([hidden]){display:flex;gap:8px}
+#freeActions181 button{flex:1;min-height:44px;font-size:.9rem;padding:8px}
+#freeActions181[hidden],#freeActions181 button[hidden],#freePlan181[hidden]{display:none!important}
+#freePlan181 label{min-width:0}
+#freePlan181 select{width:100%;max-width:100%}
