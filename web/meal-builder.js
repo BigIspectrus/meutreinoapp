@@ -97,6 +97,7 @@ function salvarMontagemRefeicaoNutricao(){
   const now=Date.now(),rows=draft.items.slice(),entries=rows.map(row=>({id:'draft:'+draft.id+':'+row.key,date:draft.date,time,mealType:NUTRITION_MEALS.some(m=>m.id===row.mealType)?row.mealType:mealType,foodId:row.food.id,name:row.food.name,
     grams:arredondarNutricao(row.grams),serving:capturarPorcaoNutricao(row.food,row.amount,row.unit,row.grams),...calcularPorGramasNutricao(row.food,row.grams),createdAt:now,updatedAt:now}));
   try{
+    if(window.reviewMeals19&&!window.reviewMeals19(entries)){draft.saving=false;renderizarMontagemRefeicaoNutricao();return}
     // Um único setItem para o conjunto inteiro. Se falhar, o rascunho permanece.
     const existing=getRegistrosNutricao(),ids=new Set(existing.map(e=>e.id));salvarRegistrosNutricaoLocal(existing.concat(entries.filter(e=>!ids.has(e.id))));
   }catch(error){draft.saving=false;renderizarMontagemRefeicaoNutricao();console.warn('Falha ao registrar refeição',error);return toast('Não foi possível salvar. Sua refeição continua em montagem; tente novamente.','error');}

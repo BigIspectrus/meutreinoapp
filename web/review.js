@@ -11,10 +11,14 @@ voice.onclick=async()=>{
  try{
   const result=await TreinoNativeBridge.dictateMeal();
   if(!result.text||draft!==TreinoMealBuilder.data()||!modoTextoRefeicao())return;
-  const text=result.text.trim().replace(/\s+(?:e\s+)?(?=\d+(?:[.,]\d+)?\s*(?:g\b|kg\b|ml\b|gramas?\b|mililitros?\b|unidades?\b))/gi,', ').replace(/,\s*,/g,',');
+  const text=result.text.trim()
+   .replace(/^(café da manhã|almoço|jantar|ceia|lanche)\s*[,.:\-]?\s*(?=\d)/i,'$1 - ')
+   .replace(/(\d)\s+vírgula\s+(\d)/gi,'$1,$2')
+   .replace(/([^\s,\-])\s+(?:e\s+)?(?=\d+(?:[.,]\d+)?\s*(?:g\b|kg\b|ml\b|gramas?\b|mililitros?\b|unidades?\b))/gi,'$1, ')
+   .replace(/,\s*,/g,',');
   const next=[field.value.trim(),text.replace(/^,\s*/,'')].filter(Boolean).join('\n');
   if(next.length>=6000)return toast('O ditado não cabe neste rascunho. Divida em duas partes.','warn');
-  field.value=next;alterarTextoRefeicao();$('mealTextStatus').textContent='Confira o ditado e as quantidades antes de ver a prévia.';
+  field.value=next;alterarTextoRefeicao();prepararTextoRefeicao();
  }catch{toast('Ditado indisponível. Use o microfone do teclado.','info')}
  finally{voice.disabled=false}
 };

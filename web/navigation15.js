@@ -75,7 +75,7 @@ function displayStats(){
  const feature=(title,id)=>button(title,()=>window.features18[id](),'action18');
  const groups18=categories.children;
  groups18[0].append(feature('Medidas, fotos e gasto estimado','body'));
- groups18[1].append(feature('Recuperação e rendimento','recovery'));
+ groups18[1].append(feature('Recuperação e rendimento','recovery'),feature('Desempenho por exercício','coach19'));
  groups18[2].append(feature('Modalidades e percursos','cardio'));
  const exportBtn=button('Exportar',()=>window.openPerformance154('export'),'export16');
  const header=el('div','head16');header.append(el('strong','','Resumo do período'),exportBtn);
@@ -227,7 +227,7 @@ manage.append(el('summary','','Importar e revisar duplicados'),importFood,duplic
 library.replaceChildren(mine,recipes,el('h3','label155','Adicionar à biblioteca'),create,catalog,barcode,manage);
 analytics.append(button('Metas e micronutrientes',()=>abrirMetasNutricao()),button('Relatório mensal',()=>abrirRelatorioMensalNutricao()),$('nutritionWeekly'));
 if(planner){planner.textContent='Planejar refeições';plan.append(planner)}
-plan.prepend(button('Simular, copiar ou calcular porções',()=>window.features18.nutrition()));
+plan.prepend(button('Quanto cabe hoje?',()=>window.features18.portions19()),button('Montar refeição por metas',()=>window.features18.compose19()),button('Metas, preparo e outras ferramentas',()=>window.features18.nutrition()));
 plan.append($('coachFood'));
 q('summary',$('coachFood')).textContent='Compras e substituições';
 analytics.append($('pulseFoodTools'));

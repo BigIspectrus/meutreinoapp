@@ -93,6 +93,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
         fun updateAll(context: Context) { MiniWidget.refresh(context); WidgetConfiguration.installed(context).forEach { updateOne(context, it) } }
 
         fun updateOne(context: Context, id: Int) {
+            if (privateWidget19(context, id)) return
             val manager = AppWidgetManager.getInstance(context)
             val provider = manager.getAppWidgetInfo(id)?.provider ?: return
             if (provider.className !in WidgetConfiguration.providers.map { it.name }) return
@@ -599,3 +600,13 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
 class TreinoNutritionWidgetProvider : TreinoAppWidgetProvider()
 class TreinoWorkoutWidgetProvider : TreinoAppWidgetProvider()
 class TreinoMovementWidgetProvider : TreinoAppWidgetProvider()
+
+internal fun privateWidget19(ctx: Context, id: Int): Boolean {
+    if (!ctx.getSharedPreferences("privacy19", Context.MODE_PRIVATE).getBoolean("hidden", false)) return false
+    val views = android.widget.RemoteViews(ctx.packageName, com.treinoapp.app.R.layout.widget_private19)
+    val intent = android.content.Intent(ctx, com.treinoapp.app.MainActivity::class.java)
+    val open = android.app.PendingIntent.getActivity(ctx, id, intent, android.app.PendingIntent.FLAG_IMMUTABLE)
+    views.setOnClickPendingIntent(com.treinoapp.app.R.id.private19, open)
+    android.appwidget.AppWidgetManager.getInstance(ctx).updateAppWidget(id, views)
+    return true
+}

@@ -29,6 +29,7 @@ open class MiniWidget : AppWidgetProvider() {
             }
         }
         private fun render(ctx: Context, manager: AppWidgetManager, id: Int, water: Boolean) {
+            if (privateWidget19(ctx, id)) return
             val p = ctx.getSharedPreferences("treino_widget_state", Context.MODE_PRIVATE)
             val views = RemoteViews(ctx.packageName,R.layout.mini_widget)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

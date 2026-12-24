@@ -907,3 +907,24 @@ body #oneHandWorkout[data-focus] #vSetDots button{min-height:44px}
  body #oneHandWorkout[data-focus] .history183 .quick183{font-size:.75rem;gap:3px}
  body #oneHandWorkout[data-focus] #pulseTrack{min-height:32px}
 }
+
+.lab17 .grid19{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lab17 .row19{display:flex;align-items:center;gap:10px;padding-block:7px}
+.lab17 .row19 label{flex:1;min-width:0}
+.lab17 .row19 button{width:auto;flex:0 0 auto}
+.lab17 .plan19,.goal19{padding:10px 12px;background:var(--surface2);border-radius:14px}
+#nutritionSummary .day19{background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 10%,var(--surface)),var(--surface) 72%);border:1px solid var(--border);font-variant-numeric:tabular-nums}
+#nutritionSummary .day19 .nutrition-kcal-head{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center}
+.day19 .ring19{grid-row:1/3;display:grid;place-items:center;font-weight:750;font-size:.95rem;width:74px;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--surface) 81%,transparent 84%),conic-gradient(var(--primary),var(--pulse-mint) var(--p),var(--border) 0)}
+#nutritionSummary .day19 .nutrition-kcal-state{text-align:left;display:flex;gap:5px;flex-wrap:wrap;font-size:.78rem}
+#nutritionSummary .day19 .nutrition-kcal-state strong:before{content:'Meta '}
+#nutritionMeals .goal19{font-size:.8rem;line-height:1.5;color:var(--primary)}
+
+.indicators16 .v-tile[data-size19=wide]{grid-column:1/-1;background:var(--bg-card);padding:12px}
+.indicators16 .v-tile[data-size19=wide] strong{font-size:1.16rem}
+.indicators16 .v-tile[data-size19=small]{min-height:40px;padding:2px;gap:1px}
+.indicators16 .v-tile[data-size19=small] span{font-size:.73rem}
+dialog.private19[open]{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;display:grid;align-content:center;gap:18px;padding:8%;text-align:center;color:white;background:#101826;border:0}
+.private19::backdrop{background:#101826}
+#oneHandWorkout .history183{flex-wrap:wrap}
+#oneHandWorkout .history183 button:last-child{width:auto;padding:6px 10px}

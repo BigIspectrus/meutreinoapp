@@ -239,6 +239,7 @@ pref.append(btn('Salvar barra',()=>{
 pref.id='bar155';$('appearance155').append(pref);
 const pages=btn('☰',()=>{
  const grid=make('div','','pages154');
+ grid.append(btn('Ocultar dados e widgets',()=>{dialog.close();window.hide19()}));
  grid.append(...names.map((n,i)=>btn(n,()=>{dialog.close();routes[i]()})));
  open('Páginas',grid)
 });
@@ -248,22 +249,26 @@ window.report152=report;
 const today=document.querySelector('.v-today');
 function organize(grid){
  const cards=all('.v-tile',grid),labels=cards.map(c=>c.firstChild.textContent);
- const hidden=get('hide',[]),order=get('order',[]);
+ const hidden=get('hide',[]),order=get('order',[]),sizes=get('sizes19',{});
  const hour=new Date().getHours(),after=hour>=17;
  const empty=n=>cards[labels.indexOf(n)]?.lastChild.textContent.startsWith('0 ');
  const priority=treinoAtivoTemplate?'Treino':hour<10?'Sono':empty('Água')?'Água':empty('Alimentação')?'Alimentação':after?'Passos':'Treino';
  const rank=n=>order.includes(n)?order.indexOf(n):n===priority?-1:100;
- cards.forEach((c,i)=>{c.style.order=rank(labels[i]);c.classList.toggle('hide152',hidden.includes(labels[i]))});
+ cards.forEach((c,i)=>{c.dataset.size19=sizes[labels[i]]||'';c.style.order=rank(labels[i]);c.classList.toggle('hide152',hidden.includes(labels[i]))});
  const edit=btn('Organizar',()=>{
  const list=reorder([...labels].sort((a,b)=>rank(a)-rank(b)),n=>{
  const label=make('label',n),check=make('input');check.type='checkbox';check.checked=!hidden.includes(n);
- check.onchange=()=>{if(check.checked)hidden.splice(hidden.indexOf(n),1);else hidden.push(n);put('hide',hidden);cards[labels.indexOf(n)].classList.toggle('hide152',!check.checked)};label.prepend(check);return label
+ check.onchange=()=>{if(check.checked)hidden.splice(hidden.indexOf(n),1);else hidden.push(n);put('hide',hidden);cards[labels.indexOf(n)].classList.toggle('hide152',!check.checked)};label.prepend(check);
+ const size=make('select');size.setAttribute('aria-label','Tamanho de '+n);
+ for(const [k,v] of [['','Normal'],['small','Compacto'],['wide','Amplo']])size.add(new Option(v,k));
+ size.value=sizes[n]||'';size.onchange=()=>{cards[labels.indexOf(n)].dataset.size19=sizes[n]=size.value;put('sizes19',sizes)};
+ const box=make('div');box.append(label,size);return box
  },arr=>{put('order',arr);cards.forEach((c,i)=>c.style.order=arr.indexOf(labels[i]))});
- open('Cartões do Início',list,btn('Restaurar automático',()=>{put('hide',[]);put('order',[]);dialog.close();renderizarDashboard()}))
+ open('Cartões do Início',list,btn('Restaurar automático',()=>{put('sizes19',{});put('hide',[]);put('order',[]);dialog.close();renderizarDashboard()}))
  });
  const row=make('div','','organize155');
  edit.textContent='Organizar cartões';
- row.append(edit);
+ window.organize19=()=>edit.click();row.append(edit,btn('Ocultar dados e widgets',()=>window.hide19()));
  document.querySelector('#appearance155 .organize155')?.remove();$('appearance155').append(row)
 }
 if(today){

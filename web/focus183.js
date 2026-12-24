@@ -27,7 +27,9 @@ const meter=make('div','meter183'),fill=make('div');meter.append(fill);bar.prepe
 const caption=make('span','caption183'),history=make('div','history183');
 $('oneHandExercise').after(caption);
 const mode=button('Tipo de carga','tune',()=>{if(_oneHandState?.card)abrirEscolhaCarga(_oneHandState.card)});
-const prior=make('span');history.append(prior,mode);$('goal18').after(history);
+const prior=make('span');let offer19;
+const apply19=make('button');apply19.type='button';apply19.hidden=true;
+history.append(prior,mode,apply19);$('goal18').after(history);
 const ring=make('button','ring183');ring.type='button';ring.setAttribute('aria-label','Ajustar tempo de descanso');
 const original=make('small'),seconds=$('oneHandRestTime'),old=seconds.parentElement;
 ring.append(make('small','','Descanso'),seconds,original);old.replaceWith(ring);
@@ -126,6 +128,7 @@ function render(state){
  const ref=[state.sessionId,state.token,load,kind,source].join('|');
  if(priorKey!==ref){
   priorKey=ref;baseline=null;
+  offer19=window.suggestion19?.(state);
   if(row){
    const earlier=getHist().filter(r=>r.exercicio===ex&&tipoCargaRegistro(r)===load&&r.data<=hoje()&&(r.machine17||'')===source);
    baseline=obterUltimaSessao(earlier)?.[1]?.find(r=>Number(r.numSerie)===num&&normalizarSetType(r.setType)===kind)
@@ -151,7 +154,16 @@ function render(state){
    if(dw&&!dr)text+=' · '+(dw>0?'+':'')+Number(dw.toFixed(2)).toLocaleString('pt-BR')+(load==='plates'?' placas':' kg')
   }
  }
- set(prior,text);history.hidden=mode.hidden&&prior.hidden;
+ const input=row?.querySelector('.ativo-carga');
+ apply19.hidden=!offer19||paused||running||resting||!input||!!row.dataset.editedweight||+input.value!==offer19.base;
+ if(!apply19.hidden){
+  apply19.textContent='Testar '+offer19.value+' '+offer19.unit;
+  apply19.onclick=()=>{
+   if(!row.isConnected||+input.value!==offer19.base||!confirm(offer19.reason+' Aplicar '+offer19.value+' '+offer19.unit+'?'))return;
+   input.value=offer19.value;row.dataset.editedweight='1';input.dispatchEvent(new Event('input',{bubbles:true}));apply19.hidden=true
+  }
+ }
+ set(prior,text);history.hidden=mode.hidden&&prior.hidden&&apply19.hidden;
  const prev=_ultimaSerieConcluida?.isConnected?_ultimaSerieConcluida:null;
  const id=prev?.dataset.completedAt||'';
  if(id!==receiptKey){receiptKey=id;expire=Number(id)+8500}
@@ -163,7 +175,7 @@ function render(state){
   const prevMode=capturarTipoCargaSerie(prev).mode;
   const weight=prev.querySelector('.ativo-carga').value;
   const result=prevMode==='body'?prev.querySelector('.ativo-reps').value+' reps':weight+(prevMode==='plates'?' placas':' kg')+' × '+prev.querySelector('.ativo-reps').value;
-  set($('oneHandReceiptText'),'✓ '+title+' · '+result)
+  set($('oneHandReceiptText'),'✓ '+title+' · '+result+[window.fatigue19?.(prev)].filter(Boolean).map(v=>' · '+v).join(''))
  }
  const time=running?Math.max(0,Math.floor((Date.now()-Number(row.dataset.setStartedAt))/1000)):0;
  set($('oneHandStateLabel'),running?'Em andamento · '+clock(time):paused?'Treino pausado':resting?'Próxima série':bar.dataset.stage==='ready'?'Descanso concluído':row?'Pronta para iniciar':'');

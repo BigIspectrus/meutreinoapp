@@ -111,6 +111,14 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
 
 @CapacitorPlugin(name="Device18")
 class Device18 : Plugin() {
+    @PluginMethod
+    fun privacy19(call: PluginCall) {
+        val hidden = call.getBoolean("hidden", true) ?: true
+        context.getSharedPreferences("privacy19", Context.MODE_PRIVATE).edit().putBoolean("hidden", hidden).apply()
+        com.treinoapp.app.widget.TreinoAppWidgetProvider.updateAll(context)
+        call.resolve()
+    }
+
     private val worker = Executors.newSingleThreadExecutor()
     private val store by lazy { HistoryStore(context.applicationContext) }
 
