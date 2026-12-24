@@ -11,6 +11,7 @@ enum class WidgetMode(val key: String, val title: String) {
 }
 enum class WidgetAction(val key: String, val title: String) {
     TEXT_MEAL("text_meal", "Refeição por texto"),
+    USUAL("usual", "Refeição habitual"),
     WORKOUT("workout", "Iniciar ou continuar treino"),
     MOVEMENT("movement", "Ver cardio e passos");
 
@@ -24,6 +25,7 @@ data class WidgetOptions(
     val compact: Boolean = false,
     val showMacros: Boolean = true,
     val primaryAction: WidgetAction = WidgetAction.TEXT_MEAL,
+    val translucent: Boolean = false,
 )
 
 object WidgetConfiguration {
@@ -40,17 +42,17 @@ object WidgetConfiguration {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return WidgetOptions(WidgetMode.fromKey(prefs.getString("$id.mode", default.key)),
             prefs.getBoolean("$id.compact", false), prefs.getBoolean("$id.macros", true),
-            WidgetAction.fromKey(prefs.getString("$id.action", null)))
+            WidgetAction.fromKey(prefs.getString("$id.action", null)), prefs.getBoolean("$id.translucent", false))
     }
     fun save(context: Context, id: Int, options: WidgetOptions): Boolean {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return false
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("$id.mode", options.mode.key).putBoolean("$id.compact", options.compact)
-            .putBoolean("$id.macros", options.showMacros).putString("$id.action", options.primaryAction.key).commit()
+            .putBoolean("$id.translucent",options.translucent).putBoolean("$id.macros", options.showMacros).putString("$id.action", options.primaryAction.key).commit()
     }
     fun remove(context: Context, ids: IntArray) {
         val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-        ids.forEach { edit.remove("$it.mode").remove("$it.compact").remove("$it.macros").remove("$it.action") }; edit.apply()
+        ids.forEach { edit.remove("$it.mode").remove("$it.compact").remove("$it.macros").remove("$it.action").remove("$it.translucent") }; edit.apply()
     }
     fun installed(context: Context): List<Int> {
         val manager = AppWidgetManager.getInstance(context)

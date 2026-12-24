@@ -399,6 +399,13 @@ function launch(mode='view'){
   const back=el('button',mode==='view'?'‹ Voltar':'Fechar');back.onclick=()=>mode==='view'?show():dialog.close();
   box.append(back,el('h1',exporting?'Relatório para personal':'Dados da central'));
   const inputs={};
+  if(exporting){
+   const preset=el('select');preset.setAttribute('aria-label','Perfil do relatório');
+   for(const name of ['Escolher campos','Treinador','Nutricionista','Resumo de atividades'])preset.add(new Option(name,name));
+   const profiles=[[],['training','effort','rest','hr','move','sleep'],['food','water','weight','move'],['training','move']];
+   preset.onchange=()=>{if(!preset.selectedIndex)return;for(const k of Object.keys(fields))inputs[k].checked=profiles[preset.selectedIndex].includes(k);adapt()};
+   box.append(preset);
+  }
   for(const [label,v] of [['De',start],['Até',end]]){
    const l=el('label',label),input=el('input');input.type='date';input.value=v;input.max=now;input.min='1900-01-01';l.append(input);box.append(l);inputs[label]=input
   }

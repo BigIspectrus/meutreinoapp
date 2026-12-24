@@ -15,13 +15,15 @@ function candidatosTextoRefeicao(query,foods=catalogoTextoRefeicao(),meal=docume
   const q=mealTextNorm(query),tokens=q.split(' ').filter(Boolean);if(!tokens.length)return [];
   const frequency=mealPass?.freq.get(meal)||new Map(atalhosAlimentaresDaRefeicao(meal,mealPass?.byId).map(s=>[s.foodId,s.days.size]));
   mealPass?.freq.set(meal,frequency);
+  const chosen=window.choice17?.(q);
   return foods.map(food=>{const names=mealPass?.names.get(food)||[food.name,...(Array.isArray(food.aliases)?food.aliases:[]),food.name+' '+(food.brand||'')].map(mealTextNorm);
     mealPass?.names.set(food,names);
     const matches=names.some(name=>tokens.every(t=>(' '+name+' ').includes(' '+t+' ')));
-    return {food,score:matches?(names.includes(q)?100:80):0,frequency:frequency.get(food.id)||0};
+    return {food,score:chosen===food.id?120:matches?(names.includes(q)?100:80):0,frequency:frequency.get(food.id)||0};
   }).filter(c=>c.score).sort((a,b)=>b.score-a.score||b.frequency-a.frequency||Number(b.food.favorite)-Number(a.food.favorite)||a.food.name.localeCompare(b.food.name,'pt-BR'));
 }
 function analisarItemTextoRefeicao(raw){
+  raw=raw.trim().replace(/^(?:eu +)?(?:comi|tomei|bebi|consumi) +/i,'').replace(/^([^0-9]+?) +([0-9]+(?:[.,][0-9]+)? *(?:kg|g|ml|l|unidades?))$/i,'$2 de $1');
   const row={raw,name:raw,amount:null,requestedUnit:'',foodId:'',unit:'',query:'',excluded:false};
   const prefix=raw.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/u);if(!prefix){row.error='Informe a quantidade antes do alimento, por exemplo: 70g de banana.';return row;}
   if(/^\d+[.,]\d{3}$/.test(prefix[1]))row.error='Quantidade com três casas: confira se é decimal ou milhar e digite o valor abaixo sem separador de milhar.';
@@ -120,7 +122,7 @@ function prepararTextoRefeicaoAgora(){
     const candidates=candidatosTextoRefeicao(row.name,foods,part.mealType);
     const best=candidates[0],next=candidates[1];
     const usual=best&&next&&best.frequency>=3&&best.frequency>=next.frequency+2&&best.score===next.score;
-    if(candidates.length===1||usual){row.foodId=best.food.id;row.usual=!!usual;sugerirUnidadeTextoRefeicao(row,best.food);}
+    if(candidates.length===1||usual||best?.score===120){row.foodId=best.food.id;row.usual=!!usual;sugerirUnidadeTextoRefeicao(row,best.food);}
     return row;
   });
   _mealTextSource=input;renderizarRevisaoTextoRefeicao();return true;
@@ -160,7 +162,7 @@ function revisarProximoAlimento(){
   if(row){row.open=true;row.scrollIntoView({block:'start'});}
 }
 function buscarItemTextoRefeicao(index,query){const row=_mealTextRows?.[index];if(!row)return;row.query=query;document.getElementById('mealTextFood'+index).innerHTML=opcoesAlimentoTexto(row);}
-function escolherAlimentoTextoRefeicao(index,id){const row=_mealTextRows?.[index],food=catalogoTextoRefeicao().find(f=>f.id===id);if(!row)return;row.foodId=food?.id||'';row.usual=false;row.unit='';if(food)sugerirUnidadeTextoRefeicao(row,food);renderizarRevisaoTextoRefeicao();}
+function escolherAlimentoTextoRefeicao(index,id){const row=_mealTextRows?.[index],food=catalogoTextoRefeicao().find(f=>f.id===id);if(!row)return;row.foodId=food?.id||'';row.explicit17=true;row.usual=false;row.unit='';if(food)sugerirUnidadeTextoRefeicao(row,food);renderizarRevisaoTextoRefeicao();}
 function ajustarQuantidadeTextoRefeicao(index,value){const row=_mealTextRows?.[index];if(!row)return;row.amount=/^\d+(?:[.,]\d+)?$/.test(value.trim())?Number(value.trim().replace(',','.')):null;row.error='';renderizarRevisaoTextoRefeicao();}
 function ajustarUnidadeTextoRefeicao(index,value){const row=_mealTextRows?.[index];if(row){row.unit=value;renderizarRevisaoTextoRefeicao();}}
 function removerItemTextoRefeicao(index,excluded){if(_mealTextRows?.[index]){_mealTextRows[index].excluded=excluded;renderizarRevisaoTextoRefeicao();}}
@@ -209,7 +211,7 @@ function registrarTextoConferido(){
   try{
     const batch=rows.map(row=>{const value=valorItemTextoRefeicao(row);return value?{...value,mealType:row.mealType||draft.mealType}:null;});
     if(batch.some(v=>!v))throw new Error('O catálogo mudou; revise os alimentos.');
-    builder.appendBatch(batch);_mealTextRows=null;_mealTextSource='';document.getElementById('mealTextInput').value='';limparSelecaoMontagemNutricao();renderizarMontagemRefeicaoNutricao();salvarMontagemRefeicaoNutricao();
+    builder.appendBatch(batch);for(const row of rows)if(row.explicit17&&row.foodId)window.learn17?.(mealTextNorm(row.name),row.foodId);_mealTextRows=null;_mealTextSource='';document.getElementById('mealTextInput').value='';limparSelecaoMontagemNutricao();renderizarMontagemRefeicaoNutricao();salvarMontagemRefeicaoNutricao();
   }
   catch(error){console.warn('Registro por texto',error);toast('Não foi possível concluir. Confira a montagem antes de tentar novamente.','error');}
   finally{_mealTextBusy=false;atualizarAcoesEntradaRefeicao();renderizarRascunhoRefeicaoPendente();}

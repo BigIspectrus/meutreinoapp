@@ -53,7 +53,7 @@ setInterval(()=>{
  const mode=capturarTipoCargaSerie(s.row).mode;
  if(lastToken!==s.token+mode){
  lastToken=s.token+mode;
- const prev=obterUltimaSessao(getHist().filter(r=>r.exercicio===s.card.dataset.ex&&tipoCargaRegistro(r)===mode))?.[1]||[];
+ const prev=obterUltimaSessao(getHist().filter(r=>r.exercicio===s.card.dataset.ex&&(r.machine17||'')===(window.machineName17?.(s.card.dataset.ex)||'')&&tipoCargaRegistro(r)===mode))?.[1]||[];
  prior=prev[all('.serie-row',s.card).indexOf(s.row)];
  }
  const weight=Number($('oneHandWeight').value),delta=prior?.carga>0&&weight>0?(weight/prior.carga-1)*100:null;
@@ -363,7 +363,7 @@ if(today){
    signature=key;
    progress.replaceChildren(...positions.map(k=>make('i','',k)));
    progress.setAttribute('aria-label','Série '+(rows.indexOf(row)+1)+' de '+rows.length);
-   const prev=s.rest>0?obterUltimaSessao(getHist().filter(e=>e.exercicio===name&&tipoCargaRegistro(e)===capturarTipoCargaSerie(row).mode))?.[1]?.[rows.indexOf(row)]:null;
+   const prev=s.rest>0?obterUltimaSessao(getHist().filter(e=>e.exercicio===name&&(e.machine17||'')===(window.machineName17?.(name)||'')&&tipoCargaRegistro(e)===capturarTipoCargaSerie(row).mode))?.[1]?.[rows.indexOf(row)]:null;
    note.textContent=[config,prev?'Última vez · '+textoCargaCurta(prev)+' × '+prev.reps:''].filter(Boolean).join(' · ');
    note.onclick=setup
   }

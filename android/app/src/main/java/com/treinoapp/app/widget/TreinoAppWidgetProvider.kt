@@ -216,6 +216,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
 
         internal fun buildViewsForSize(context: Context, id: Int, settings: WidgetOptions, height: Int, width: Int = 275): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_dashboard)
+            views.setInt(R.id.widgetRoot, "setBackgroundResource", if (settings.translucent) R.drawable.widget_translucent else R.drawable.widget_background)
             val prefs = context.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
             val workout = context.getSharedPreferences(WorkoutForegroundService.PREFS, Context.MODE_PRIVATE)
             val combined = settings.mode == WidgetMode.COMBINED
@@ -560,6 +561,7 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             if (combined) {
                 val (label, action) = when (settings.primaryAction) {
                     WidgetAction.TEXT_MEAL -> "Refeição por texto" to openText
+                    WidgetAction.USUAL -> "Refeição habitual" to pending("usual", "nutricao", "openUsual17")
                     WidgetAction.WORKOUT -> trainingAction to goTraining
                     WidgetAction.MOVEMENT -> "Ver cardio e passos" to openMovement
                 }

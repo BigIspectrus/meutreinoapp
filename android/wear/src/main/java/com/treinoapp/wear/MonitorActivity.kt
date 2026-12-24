@@ -44,6 +44,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 class MonitorActivity : ComponentActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var refresh: Job? = null
+    private var economy = false
+    private var lastReceipt = 0L
     private var resumed = false
     private var startAfterPermission = false
     private var externalSession: String? = null
@@ -83,6 +85,7 @@ class MonitorActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        economy = getPreferences(MODE_PRIVATE).getBoolean("economy", false)
         startAfterPermission = savedInstanceState?.getBoolean("startSensors") ?: false
         detailsOpen = savedInstanceState?.getBoolean("details") ?: false
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -161,6 +164,13 @@ class MonitorActivity : ComponentActivity() {
         sensorStatus = content.line(11f, MUTED, margin = 12)
         lastHeart = content.line(11f, MUTED, margin = 6)
         connection = content.line(11f, BLUE, margin = 6)
+        content.action("Economia de bateria") {
+            economy = !economy
+            getPreferences(MODE_PRIVATE).edit().putBoolean("economy", economy).apply()
+            android.widget.Toast.makeText(this@MonitorActivity,
+                if (economy) "Economia ativa · relógio a cada segundo" else "Economia desativada",
+                android.widget.Toast.LENGTH_SHORT).show()
+        }
         sensorButton = content.action("Medir FC e kcal") { requestSensors() }
         shortcutButton = content.action("Ativar atalho no mostrador") {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), SHORTCUT_ACCESS)
@@ -247,12 +257,25 @@ class MonitorActivity : ComponentActivity() {
         super.onStart()
         PhoneWorkout.attach(this)
         refresh = scope.launch {
-            launch { PhoneWorkout.snapshot.collect { WatchShortcut.update(this@MonitorActivity, it); render() } }
+            launch { PhoneWorkout.snapshot.collect { WatchShortcut.update(this@MonitorActivity, it)
+                render()
+                val now = System.currentTimeMillis()
+                if (it != null && it.active && it.isFresh(now) && now - lastReceipt >= 30_000L) {
+                    lastReceipt = now
+                    com.google.android.gms.wearable.Wearable.getNodeClient(this@MonitorActivity).connectedNodes
+                        .addOnSuccessListener { nodes ->
+                            for (node in nodes) {
+                                com.google.android.gms.wearable.Wearable.getMessageClient(this@MonitorActivity)
+                                    .sendMessage(node.id, "/treinoapp/seen17", byteArrayOf(1))
+                            }
+                        }
+                }
+             } }
             launch { WatchHealthService.readings.collect { render() } }
             launch { refreshExerciseOwner() }
             while (true) {
                 if (ambient == null) render()
-                delay(if (ambient == null) 250L else 5_000L)
+                delay(when { ambient != null -> 5_000L; economy -> 1_000L; else -> 250L })
             }
         }
     }

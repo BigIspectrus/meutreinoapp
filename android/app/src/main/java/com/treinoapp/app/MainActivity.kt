@@ -82,8 +82,64 @@ class MainActivity : BridgeActivity() {
         pendingNutritionCall = null
     }
 
+
+    private var locked17 = true
+    private var showing17 = false
+    private val privacyPrefs get() = getSharedPreferences("privacy17", MODE_PRIVATE)
+    private val authenticators17 = androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+    fun privacyEnabled() = privacyPrefs.getBoolean("lock", false)
+    fun changePrivacy(enabled: Boolean, call: PluginCall) {
+        if (enabled && androidx.biometric.BiometricManager.from(this).canAuthenticate(authenticators17) !=
+            androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS) {
+            call.reject("Bloqueio indisponível")
+            return
+        }
+        if (!privacyPrefs.edit().putBoolean("lock", enabled).commit()) {
+            call.reject("Não foi possível salvar")
+            return
+        }
+        locked17 = false
+        if (enabled) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        call.resolve()
+    }
+
+    override fun onStop() {
+        if (privacyEnabled() && !showing17) {
+            locked17 = true
+            window.decorView.findViewById<android.view.View>(android.R.id.content)?.visibility = android.view.View.INVISIBLE
+        }
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!privacyEnabled() || !locked17 || showing17) return
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        val panel = window.decorView.findViewById<android.view.View>(android.R.id.content)
+        panel.visibility = android.view.View.INVISIBLE
+        showing17 = true
+        val prompt = androidx.biometric.BiometricPrompt(this, androidx.core.content.ContextCompat.getMainExecutor(this),
+            object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: androidx.biometric.BiometricPrompt.AuthenticationResult) {
+                    showing17 = false
+                    locked17 = false
+                    panel.visibility = android.view.View.VISIBLE
+                }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    showing17 = false
+                    finish()
+                }
+            })
+        prompt.authenticate(androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Desbloquear TreinoApp").setAllowedAuthenticators(authenticators17).build())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         healthRepository = HealthConnectRepository(this)
+        registerPlugin(Privacy17::class.java)
         registerPlugin(TreinoNativePlugin::class.java)
         registerPlugin(FoodLabelPlugin::class.java)
         registerPlugin(com.treinoapp.app.nativebridge.LocalNetworkPlugin::class.java)
@@ -187,6 +243,7 @@ class MainActivity : BridgeActivity() {
                 safe == "progresso" && requested("recordWeight") -> "window.TreinoCompanionFeatures?.openWeight"
                 safe == "progresso" && requested("openSleep") -> "window.abrirSonoWidget"
                 safe == "progresso" && requested("openActivity") -> "window.abrirCardioPassos"
+                safe == "nutricao" && requested("openUsual17") -> "window.openUsual17"
                 safe == "nutricao" && requested("addMealText") -> "window.abrirRefeicaoTextoWidget"
                 safe == "nutricao" && requested("addMeal") -> "window.abrirRefeicaoWidget"
                 safe == "nutricao" && requested("openReadyMeals") -> "window.abrirRefeicoesProntasWidget"

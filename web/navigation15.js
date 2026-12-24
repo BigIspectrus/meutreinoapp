@@ -74,7 +74,7 @@ function displayStats(){
  }
  const exportBtn=button('Exportar',()=>window.openPerformance154('export'),'export16');
  const header=el('div','head16');header.append(el('strong','','Resumo do período'),exportBtn);
- hub.append(header,toolbar,categories,top);
+ hub.append(header,toolbar,categories,top,button('Ferramentas pessoais',()=>window.tools17()));
  const more=el('details','section155');
  more.append(el('summary','','Ferramentas de treino'));
  for(const [id,name] of Object.entries({metas:'Metas de carga e previsões',streak:'Frequência e recordes',rm:'Aquecimento e calculadora de 1RM'}))more.append(button(name,()=>overview(id)));

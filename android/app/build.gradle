@@ -15,8 +15,8 @@ android {
         applicationId 'com.treinoapp.app'
         minSdk 26
         targetSdk 36
-        versionCode 160100
-        versionName '16.1.0'
+        versionCode 170000
+        versionName '17.0.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables { useSupportLibrary true }
         buildConfigField 'String', 'GIT_SHA', '"' + gitSha + '"'
@@ -95,6 +95,7 @@ android {
 
 
 dependencies {
+    implementation 'androidx.biometric:biometric:1.1.0'
     implementation project(':watch-link')
     implementation project(':capacitor-android')
     implementation project(':capacitor-barcode-scanner')

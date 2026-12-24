@@ -39,7 +39,7 @@ class WidgetConfigActivity : AppCompatActivity() {
             if (!validId(widgetId)) { finish(); return }
             selected = savedInstanceState?.let {
                 WidgetOptions(WidgetMode.fromKey(it.getString("mode")), it.getBoolean("compact"), it.getBoolean("macros", true),
-                    WidgetAction.fromKey(it.getString("action")))
+                    WidgetAction.fromKey(it.getString("action")), it.getBoolean("translucent"))
             }
                 ?: optionsFor(widgetId)
             showConfiguration()
@@ -50,6 +50,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         out.putInt("widgetId", widgetId); out.putBoolean("managing", managing)
         out.putString("mode", selected.mode.key); out.putBoolean("compact", selected.compact); out.putBoolean("macros", selected.showMacros)
         out.putString("action", selected.primaryAction.key)
+        out.putBoolean("translucent", selected.translucent)
         super.onSaveInstanceState(out)
     }
 
@@ -141,6 +142,13 @@ class WidgetConfigActivity : AppCompatActivity() {
         val compact = Switch(this).apply { text = "Sempre compacto"; isChecked = selected.compact; setTextColor(Color.WHITE); minHeight = dp(56) }
         val macros = Switch(this).apply { text = "Mostrar macros"; isChecked = selected.showMacros; setTextColor(Color.WHITE); minHeight = dp(56) }
         content.addView(compact); content.addView(macros)
+        content.addView(Switch(this).apply {
+            text = "Fundo translúcido"
+            isChecked = selected.translucent
+            setTextColor(Color.WHITE)
+            minHeight = dp(56)
+            setOnCheckedChangeListener { _, enabled -> selected = selected.copy(translucent = enabled) }
+        })
         val actionLabel = label("Botão principal do Combinado", 14, "#DCE8FF")
         val actions = RadioGroup(this)
         val actionIds = mutableMapOf<Int, WidgetAction>()

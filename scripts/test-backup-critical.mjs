@@ -20,6 +20,8 @@ const context=vm.createContext({console,Date,APP_VERSION:'12.8.3',APP_BUILD:'tes
   FileReader:class {readAsText(file){this.onload({target:{result:file.content}});}},
   listarSnapshotsSeguro:async()=>[{id:'sample',data:backupForSnapshot}],salvarSnapshotSeguro:async reason=>events.push(reason),
 });
+context.window=context;
+vm.runInContext(readFileSync(new URL('../web/backup17.js',import.meta.url),'utf8'),context);
 for(const name of ['gerarObjetoBackup','importarBackup','restaurarSnapshotSeguro'])vm.runInContext(source(name),context);
 vm.runInContext(readFileSync(new URL('../web/nutrition-days.js',import.meta.url),'utf8'),context);
 const backup=JSON.parse(JSON.stringify(context.gerarObjetoBackup()));backupForSnapshot=backup;
@@ -39,3 +41,10 @@ assert.equal(storage.get('nutritionDayStatusV1285'),'{}','Backup antigo não man
 storage.set('nutritionDayStatusV1285','{"old":{"completed":true}}');backupForSnapshot=legacy;
 await context.restaurarSnapshotSeguro('sample');assert.equal(storage.get('nutritionDayStatusV1285'),'{}','Snapshot antigo também limpa conclusões');
 console.log('OK: exportação/importação/snapshot, consentimento, preferências, metas, RIR zero, cache e horários preservados.');
+
+const saved = [...storage], originalWrite=context.localStorage.setItem;
+let injected=false;
+context.localStorage.setItem=(k,v)=>{if(k==='nutritionEntriesV125'&&!injected){injected=true;throw Error('quota')}originalWrite(k,v)};
+assert.throws(()=>context.restore17({...backup,pesoCorporal:'{}'},context.restoreKeys17),/quota/);
+assert.deepEqual(new Map(storage),new Map(saved));
+assert.throws(()=>context.check17({...backup,nutritionEntriesV125:'broken'}));

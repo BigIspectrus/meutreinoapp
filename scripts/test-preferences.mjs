@@ -46,5 +46,6 @@ second.controls.get('tipoGrafico').value='tabela';second.ctx.alterarGraficoTrein
 const removed=session(['Agachamento']);removed.callbacks.forEach(fn=>fn());assert.equal(removed.controls.get('selectGraficoExercicio').value,'Agachamento','Exercício removido não deixa gráfico inválido');
 storage.set('activityPreferencesV1283','{invalid}');const broken=session();broken.callbacks.forEach(fn=>fn());assert.equal(broken.controls.get('activityKind').value,'all');assert.equal(vm.runInContext('_activityDays',broken.ctx),30);
 const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
-assert.ok(html.includes('activityPreferencesV1283:localStorage.getItem'));assert.ok(html.includes("if(d.activityPreferencesV1283)"));
+assert.ok(html.includes('activityPreferencesV1283:localStorage.getItem'));assert.ok(html.includes('window.restore17(d,window.restoreKeys17)'));
+assert.ok(readFileSync(new URL('../web/backup17.js',import.meta.url),'utf8').includes("'activityPreferencesV1283'"));
 console.log('OK: preferências persistidas ao reabrir, seleções inválidas seguras, grupo/exercício, backup e dados/horários preservados.');

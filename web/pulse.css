@@ -644,3 +644,16 @@ body #nutritionMeals .nutrition-meal summary{min-height:58px;padding-block:12px}
  body:not(.quiet-motion) :is(#oneHandRestControls,#oneHandFields):not([hidden]){animation:reveal161 .15s ease-out}
  @keyframes reveal161{from{opacity:.62}to{opacity:1}}
 }
+
+.lab17 label,.lab17 h3,.lab17 p{display:block;margin:12px 0;line-height:1.45;overflow-wrap:break-word}
+.lab17 h3{font-size:1rem;color:var(--primary)}
+.lab17 p{font-size:.9rem;white-space:pre-line}
+.lab17 :is(input:not([type=checkbox]),select){display:block;width:100%;min-width:0;margin-top:5px;min-height:46px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:8px}
+.lab17 input[type=checkbox]{width:22px;height:22px;float:right}
+.lab17 header button{width:auto;min-width:72px}
+.lab17 a{color:var(--primary)}
+.lab17 .v-row{margin-bottom:7px;text-align:left}
+.gallery17{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gallery17 img{display:block;width:100%;height:auto}
+.gallery17 button{display:block;min-width:0}
+.reduced17 *{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}

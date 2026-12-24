@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toLocaleStri
 const date=d=>d.split('-').reverse().join('/'),sessions=rows=>Object.values(agruparSessoes(rows)).sort((a,b)=>getSessionTimestamp(b)-getSessionTimestamp(a));
 const sec=r=>r.setStartedAt&&r.completedAt>r.setStartedAt?(r.completedAt-r.setStartedAt)/1000:null;
 const work=r=>normalizarSetType(r.setType)==='workset';
-const history=(ex,mode)=>sessions(getHist().filter(r=>r.exercicio===ex&&tipoCargaRegistro(r)===mode&&work(r)&&r.data<=hoje()));
+const history=(ex,mode)=>sessions(getHist().filter(r=>r.exercicio===ex&&(r.machine17||'')===(window.machineName17?.(ex)||'')&&tipoCargaRegistro(r)===mode&&work(r)&&r.data<=hoje()));
 function advice(ex,mode,rows){
  if(!rows?.length)return 'Ainda sem série comparável';
  const template=getTreinosSalvos().find(t=>t.id===rows[0].templateId);
@@ -61,7 +61,7 @@ function sleepAndEffort(){
   const latest=[...days].sort().at(-1),comparisons=[];
   for(const ex of new Set(rows.map(r=>r.exercicio))){
    const last=rows.find(r=>r.exercicio===ex&&r.data===latest);if(!last)continue;
-   const [a,b]=sessions(recent.filter(r=>r.exercicio===ex&&tipoCargaRegistro(r)===tipoCargaRegistro(last)&&Number(r.carga)===Number(last.carga)));
+   const [a,b]=sessions(recent.filter(r=>r.exercicio===ex&&(r.machine17||'')===(window.machineName17?.(ex)||'')&&tipoCargaRegistro(r)===tipoCargaRegistro(last)&&Number(r.carga)===Number(last.carga)));
    if(a&&b&&a[0].data===latest)comparisons.push(avg(a.map(r=>+r.reps))-avg(b.map(r=>+r.reps)));
   }
   const delta=avg(comparisons),hard=rirs.filter(v=>v<=1).length;
@@ -116,7 +116,7 @@ new MutationObserver(()=>{
  const before=groups.find(g=>g!==rows&&rows[0].templateId&&g[0].templateId===rows[0].templateId&&getSessionTimestamp(g)<getSessionTimestamp(rows));
  const cards=[['Sessão',rows.length+' séries',before?'Anterior · '+before.length+' séries':'Primeiro registro comparável']];
  for(const ex of new Set(rows.map(r=>r.exercicio))){
-  const g=rows.filter(r=>r.exercicio===ex),times=g.map(sec).filter(Number.isFinite),prior=before?.filter(r=>r.exercicio===ex&&tipoCargaRegistro(r)===tipoCargaRegistro(g[0]))||[];
+  const g=rows.filter(r=>r.exercicio===ex),times=g.map(sec).filter(Number.isFinite),prior=before?.filter(r=>r.exercicio===ex&&(r.machine17||'')===(window.machineName17?.(ex)||'')&&tipoCargaRegistro(r)===tipoCargaRegistro(g[0]))||[];
   cards.push([ex,times.length?fmt(avg(times))+' s em média':'Tempo indisponível',g.map(r=>sec(r)?fmt(sec(r))+'s':'—').join(' · ')+(prior.length?' | '+prior.length+' séries anteriores':'')]);
  }
  $('coachSummary').innerHTML=cards.map(([a,b,c])=>'<article>'+esc(a)+'<strong>'+esc(b)+'</strong>'+esc(c)+'</article>').join('');
