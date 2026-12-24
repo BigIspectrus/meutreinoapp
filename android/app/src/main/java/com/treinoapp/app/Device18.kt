@@ -67,7 +67,9 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
         val db = writableDatabase
         db.beginTransaction()
         try {
+            db.execSQL("CREATE TABLE IF NOT EXISTS weight_index20(day TEXT PRIMARY KEY, payload TEXT NOT NULL)")
             if(clear) {
+                db.delete("weight_index20",null,null)
                 db.delete("versions",null,null)
                 db.delete("parts",null,null)
             } else {
@@ -77,6 +79,18 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
                 }
                 val manifest = JSONObject(old)
                 for(k in payload.keys()) {
+                    if(k=="pesoCorporal"){
+                        val rows=runCatching { JSONObject(payload.optString(k)) }.getOrNull()
+                        db.delete("weight_index20",null,null)
+                        if(rows!=null){
+                            for(day in rows.keys()){
+                                db.execSQL("INSERT INTO weight_index20(day,payload) VALUES(?,?)", arrayOf(day,rows.get(day).toString()))
+                            }
+                            db.rawQuery("SELECT COUNT(*) FROM weight_index20",null).use {
+                                check(it.moveToFirst() && it.getInt(0)==rows.length())
+                            }
+                        }
+                    }
                     if(payload.isNull(k)){manifest.remove(k);continue}
                     val value = payload.getString(k).toByteArray()
                     val ref = hash(value)

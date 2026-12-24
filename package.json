@@ -1,6 +1,6 @@
 {
   "name": "treinoapp-android",
-  "version": "19.7.1",
+  "version": "20.0.0",
   "private": true,
   "type": "module",
   "scripts": {

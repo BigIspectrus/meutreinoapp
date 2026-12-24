@@ -87,7 +87,10 @@ async function prepararEspelhoBackupExterno(force=false){
 function agendarEspelhoBackupExterno(){if(!_externalMirrorReady||!isNativeAndroid()||!_externalBackupStatus?.enabled)return;clearTimeout(_externalMirrorTimer);_externalMirrorTimer=setTimeout(()=>prepararEspelhoBackupExterno(),2000);}
 function observarDadosParaBackupExterno(){
   if(typeof Storage==='undefined')return;const keys=new Set(Object.keys(gerarObjetoBackup())),set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;
-  for(const [name,original] of [['setItem',set],['removeItem',remove]])Storage.prototype[name]=function(key,...values){const result=original.call(this,key,...values);try{if(this===window.localStorage&&keys.has(String(key))){window.storage18?.schedule(String(key));agendarEspelhoBackupExterno();}}catch(_){ }return result;};
+  for(const [name,original] of [['setItem',set],['removeItem',remove]])Storage.prototype[name]=function(key,...values){
+  const track=this===localStorage&&name==='setItem'&&['pesoCorporal','historicoTreinoV3'].includes(key);
+  const old=track?this.getItem(key):null;
+  const result=original.call(this,key,...values);try{if(old)window.history17?.(key,old,values[0]);if(this===window.localStorage&&keys.has(String(key))){window.storage18?.schedule(String(key));agendarEspelhoBackupExterno();}}catch(_){ }return result;};
 }
 async function inicializarBackupExterno(){if(!isNativeAndroid())return;_externalMirrorReady=true;await atualizarStatusBackupExterno();await prepararEspelhoBackupExterno();}
 

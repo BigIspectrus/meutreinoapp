@@ -27,6 +27,7 @@ data class WidgetOptions(
     val primaryAction: WidgetAction = WidgetAction.TEXT_MEAL,
     val translucent: Boolean = false,
     val ambient: Boolean = true,
+    val indicators: String = "123",
 )
 
 object WidgetConfiguration {
@@ -44,18 +45,18 @@ object WidgetConfiguration {
         return WidgetOptions(WidgetMode.fromKey(prefs.getString("$id.mode", default.key)),
             prefs.getBoolean("$id.compact", false), prefs.getBoolean("$id.macros", true),
             WidgetAction.fromKey(prefs.getString("$id.action", null)), prefs.getBoolean("$id.translucent", false),
-            prefs.getBoolean("$id.ambient", true))
+            prefs.getBoolean("$id.ambient", true), prefs.getString("$id.indicators", "123") ?: "123")
     }
     fun save(context: Context, id: Int, options: WidgetOptions): Boolean {
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return false
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("$id.mode", options.mode.key).putBoolean("$id.compact", options.compact)
-            .putBoolean("$id.ambient", options.ambient)
+            .putString("$id.indicators", options.indicators).putBoolean("$id.ambient", options.ambient)
             .putBoolean("$id.translucent",options.translucent).putBoolean("$id.macros", options.showMacros).putString("$id.action", options.primaryAction.key).commit()
     }
     fun remove(context: Context, ids: IntArray) {
         val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-        ids.forEach { edit.remove("$it.mode").remove("$it.compact").remove("$it.macros").remove("$it.action").remove("$it.translucent").remove("$it.ambient") }; edit.apply()
+        ids.forEach { edit.remove("$it.mode").remove("$it.compact").remove("$it.macros").remove("$it.action").remove("$it.translucent").remove("$it.ambient").remove("$it.indicators") }; edit.apply()
     }
     fun installed(context: Context): List<Int> {
         val manager = AppWidgetManager.getInstance(context)

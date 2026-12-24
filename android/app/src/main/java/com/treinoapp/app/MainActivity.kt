@@ -230,7 +230,8 @@ class MainActivity : BridgeActivity() {
             getSystemService(android.content.pm.ShortcutManager::class.java)?.setDynamicShortcuts(listOf(
                 shortcut("workout", "Meus treinos", "treinar"),
                 shortcut("meal-text", "Refeição por texto", "nutricao", "addMealText"),
-                shortcut("weight", "Registrar peso", "progresso", "recordWeight")
+                shortcut("weight", "Registrar peso", "progresso", "recordWeight"),
+                shortcut("water", "Registrar água", "nutricao", "openWaterToday")
             ))
         } catch (_: Exception) { /* Launcher sem suporte: manter o acesso normal pelo aplicativo. */ }
     }

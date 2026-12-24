@@ -356,7 +356,18 @@ open class TreinoAppWidgetProvider : AppWidgetProvider() {
             fun waterVolume(ml: Int) = if (ml < 1000) "$ml mL" else "${waterFormat.format(ml / 1000.0)} L"
             val waterTotal = waterVolume(water) + if (waterGoal > 0) " / ${waterVolume(waterGoal)}" else ""
             val dashboard = (food || combined) && large && width / scale >= 240 && (height - 165) / scale >= 265
-            visible(R.id.widgetVitals, dashboard)
+            val order = settings.indicators.filter { it in "123" }.toList().distinct()
+            visible(R.id.widgetVitals, dashboard && order.isNotEmpty())
+            if (dashboard) {
+                views.removeAllViews(R.id.widgetVitals)
+                for (code in (order + listOf('1','2','3')).distinct()) {
+                    val layout = when (code) { '1' -> R.layout.vital_walk; '2' -> R.layout.vital_sleep; else -> R.layout.vital_burn }
+                    views.addView(R.id.widgetVitals, RemoteViews(context.packageName, layout))
+                }
+                visible(R.id.vitalWalk, '1' in order)
+                visible(R.id.vitalSleep, '2' in order)
+                visible(R.id.vitalBurn, '3' in order)
+            }
             if (dashboard) {
                 val zone = prefs.getString("movement.zoneId", "").orEmpty()
                 val fresh = (zone.isBlank() || zone == ZoneId.systemDefault().id) &&

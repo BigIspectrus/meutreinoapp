@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/vitalSleep" android:layout_marginHorizontal="2dp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="center" android:paddingVertical="8dp" android:background="@drawable/widget_lilac">
+            <ImageView android:layout_width="19dp" android:layout_height="19dp" android:src="@drawable/widget_sleep" android:importantForAccessibility="no"/>
+            <TextView android:id="@+id/vitalSleepLabel" android:text="Sono" android:textSize="11sp" android:textColor="#C9B7FF"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="2dp"
+                android:includeFontPadding="false" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/vitalSleepValue" android:text="—" android:textSize="15sp" android:textColor="#FAFCFF"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="2dp"
+                android:includeFontPadding="false" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/vitalSleepHint" android:text="Sem leitura" android:textSize="10sp" android:textColor="#C0D2E7"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="2dp"
+                android:includeFontPadding="false" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>

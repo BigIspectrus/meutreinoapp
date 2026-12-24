@@ -13,6 +13,7 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.BodyWaterMassRecord
 import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.records.MealType
 import androidx.health.connect.client.records.NutritionRecord
@@ -55,6 +56,7 @@ class HealthConnectRepository(private val context: Context) {
         HealthPermission.getReadPermission(RestingHeartRateRecord::class),
         HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
         HealthPermission.getReadPermission(BodyFatRecord::class),
+        HealthPermission.getReadPermission(BodyWaterMassRecord::class),
         HealthPermission.getReadPermission(LeanBodyMassRecord::class),
     )
 
@@ -189,6 +191,12 @@ class HealthConnectRepository(private val context: Context) {
     data class RecoveryDay(
         val date: String,
         val sleepMinutes: Double? = null,
+        val sleepStart: Long? = null,
+        val sleepEnd: Long? = null,
+        val fatPct: Double? = null,
+        val leanKg: Double? = null,
+        val waterKg: Double? = null,
+        val origin: String? = null,
         val restingHr: Double? = null,
         val hrvMs: Double? = null,
         val weightKg: Double? = null,
@@ -648,6 +656,13 @@ class HealthConnectRepository(private val context: Context) {
                 pageSize = 1000,
             )).records
         }.getOrDefault(emptyList()) else emptyList()
+        val waterMass = if (has(BodyWaterMassRecord::class)) runCatching {
+            hc.readRecords(ReadRecordsRequest<BodyWaterMassRecord>(
+                timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(365L * 24 * 3600), now.plusSeconds(3600)),
+                ascendingOrder = true,
+                pageSize = 1000,
+            )).records
+        }.getOrDefault(emptyList()) else emptyList()
         val latestWeight = weights.maxByOrNull { it.time }
         val latestFat = bodyFat.maxByOrNull { it.time }
         val latestLean = lean.maxByOrNull { it.time }
@@ -660,11 +675,24 @@ class HealthConnectRepository(private val context: Context) {
             .mapValues { (_, rows) -> rows.map { it.heartRateVariabilityMillis }.average() }
         val weightByDate = weights.groupBy { it.time.atZone(zone).toLocalDate().toString() }
             .mapValues { (_, rows) -> rows.maxByOrNull { it.time }?.weight?.inKilograms }
-        val dailyDates = (sleepByDate.keys + restingByDate.keys + hrvByDate.keys + weightByDate.keys).distinct().sorted()
+        val fatDays = bodyFat.groupBy { it.time.atZone(zone).toLocalDate().toString() }.mapValues { it.value.maxByOrNull { v -> v.time } }
+        val leanDays = lean.groupBy { it.time.atZone(zone).toLocalDate().toString() }.mapValues { it.value.maxByOrNull { v -> v.time } }
+        val waterDays = waterMass.groupBy { it.time.atZone(zone).toLocalDate().toString() }.mapValues { it.value.maxByOrNull { v -> v.time } }
+        val nights = sleepRecords.groupBy { it.endTime.atZone(zone).toLocalDate().toString() }.mapValues {
+            it.value.maxByOrNull { v -> v.endTime.toEpochMilli() - v.startTime.toEpochMilli() }
+        }
+        val dailyDates = (fatDays.keys + leanDays.keys + waterDays.keys + sleepByDate.keys + restingByDate.keys + hrvByDate.keys + weightByDate.keys).distinct().sorted()
         val daily = dailyDates.map { date ->
             RecoveryDay(
                 date = date,
                 sleepMinutes = sleepByDate[date],
+                sleepStart = nights[date]?.startTime?.toEpochMilli(),
+                sleepEnd = nights[date]?.endTime?.toEpochMilli(),
+                fatPct = fatDays[date]?.percentage?.value,
+                leanKg = leanDays[date]?.mass?.inKilograms,
+                waterKg = waterDays[date]?.mass?.inKilograms,
+                origin = listOfNotNull(fatDays[date]?.metadata, leanDays[date]?.metadata, waterDays[date]?.metadata)
+                    .map { sourceLabel(it.dataOrigin.packageName) }.distinct().joinToString(" / "),
                 restingHr = restingByDate[date],
                 hrvMs = hrvByDate[date],
                 weightKg = weightByDate[date],

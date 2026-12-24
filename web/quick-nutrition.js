@@ -23,7 +23,7 @@
     }
     if(foods.length)window.renderWindowed(host,foods,food=>{
       const existing=portions.get(food.id)||[],row=existing[0],snapshot=row?.food||food;
-      return '<div class="flow-food-result" data-food-id="'+esc(food.id)+'"><button type="button" class="flow-food-name" data-flow-details="'+esc(food.id)+'"><strong>'+esc(food.name)+'</strong><small>'+esc([...new Set([food.brand,fonteAlimentoNutricao(food.source)].filter(Boolean))].join(' · '))+' · '+formatarNutricao(food.kcal100)+' kcal/100 g</small></button>'+(existing.length>1?'<small class="flow-food-multiple">'+existing.length+' porções na montagem · ajuste na lista acima</small>':amountMarkup(snapshot,row,'result',food.id))+'<span class="flow-food-added" aria-live="polite">'+(existing.length?'Na montagem':'')+'</span></div>';
+      return '<div class="flow-food-result" data-food-id="'+esc(food.id)+'"><button type="button" class="flow-food-name" data-flow-details="'+esc(food.id)+'"><strong>'+esc(food.name)+'</strong><small>'+esc([...new Set([food.brand,fonteAlimentoNutricao(food.source)].filter(Boolean))].join(' · '))+' · '+formatarNutricao(food.kcal100)+' kcal/100 g'+(Math.abs(food.kcal100-4*food.protein100-4*food.carbs100-9*food.fat100)>Math.max(30,food.kcal100*.22)?' · Conferir rótulo':'')+'</small></button>'+(existing.length>1?'<small class="flow-food-multiple">'+existing.length+' porções na montagem · ajuste na lista acima</small>':amountMarkup(snapshot,row,'result',food.id))+'<span class="flow-food-added" aria-live="polite">'+(existing.length?'Na montagem':'')+'</span></div>';
     });else host.innerHTML='<p class="nutrition-note">Nenhum alimento encontrado. Ajuste a busca ou consulte o catálogo.</p>';
     renderizarAtalhosRefeicao();
   };

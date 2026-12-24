@@ -46,10 +46,12 @@ function recordError(code){
 }
 window.addEventListener('error',e=>recordError((e.error?.name||'Erro')+' · linha '+(e.lineno||0)));
 window.addEventListener('unhandledrejection',()=>recordError('Operação interrompida'));
+const weightRows20=values=>Object.entries(values).map(([id,value])=>({id,value,name:'Peso · '+day(id)}));
 window.history17=(name,previous,next)=>{
  if(!previous||previous===next)return;
  try{
-  const old=JSON.parse(previous),fresh=JSON.parse(next);
+  let old=JSON.parse(previous),fresh=JSON.parse(next);
+  if(name==='pesoCorporal'){old=weightRows20(old);fresh=weightRows20(fresh)}
   if(!Array.isArray(old)||!Array.isArray(fresh))return;
   const byId=new Map(fresh.map(r=>[r.id,r]));
   const changed=old.filter(x=>x.id&&byId.has(x.id)&&JSON.stringify(x)!==JSON.stringify(byId.get(x.id)));
@@ -62,24 +64,35 @@ window.history17=(name,previous,next)=>{
 };
 function changes(){
  page('Versões anteriores');
- note('Até 60 alterações recentes de fichas e alimentos durante 30 dias. Exclusões ficam na lixeira.');
+ note('Até 60 alterações recentes de fichas, séries, peso e alimentos durante 30 dias. Exclusões ficam na lixeira.');
  body.append(btn('Lixeira',go(abrirLixeira)),btn('Cópias locais',go(abrirSnapshots)));
  for(const item of [...(read().changes||[])].reverse()){
   const {row,name,time,after}=item;if(Date.now()-time>=2592e6)continue;
-  body.append(btn(new Date(time).toLocaleString('pt-BR')+' · '+(row.nome||row.name)+(row.grams?' · '+row.grams+' g':''),async()=>{
+  const keys=Object.keys({...row,...after}).filter(k=>JSON.stringify(row[k])!==JSON.stringify(after[k]));
+  const details=el('details');details.append(el('summary','O que mudou · '+(row.nome||row.name||row.exercicio||'Registro')));
+  for(const k of keys)note(k+' · '+JSON.stringify(row[k]??'—').slice(0,200)+' → '+JSON.stringify(after[k]??'—').slice(0,200),details);
+  if(name==='treinosTemplates')details.append(btn('Recuperar ficha como cópia',()=>{
+    if(!confirm('Criar uma ficha separada mantendo a atual?'))return;
+    setTreinosSalvos([...getTreinosSalvos(),{...row,id:gerarId('template'),nome:row.nome+' (cópia)'}]);location.reload()
+  }));
+  body.append(details);
+
+  body.append(btn(new Date(time).toLocaleString('pt-BR')+' · '+(row.nome||row.name||row.exercicio)+(row.grams?' · '+row.grams+' g':''),async()=>{
    if(treinoAtivoTemplate||getRascunhoValido())return toast('Finalize o treino antes de restaurar.','info');
-   if(!['treinosTemplates','nutritionEntriesV125'].includes(name))return;
-   const current=localStorage.getItem(name),a=JSON.parse(current||'[]'),idx=a.findIndex(x=>x.id===row.id);
+   if(!['pesoCorporal','historicoTreinoV3','treinosTemplates','nutritionEntriesV125'].includes(name))return;
+   const current=localStorage.getItem(name),raw=JSON.parse(current||'[]'),a=name==='pesoCorporal'?weightRows20(raw):raw,idx=a.findIndex(x=>x.id===row.id);
    if(idx<0||JSON.stringify(a[idx])!==JSON.stringify(after))return toast('O registro já mudou. Revise a versão mais recente.','info');
    if(!confirm('Restaurar a versão anterior deste registro?'))return;
    if(!await salvarSnapshotSeguro('antes_de_desfazer')||localStorage.getItem(name)!==current)return toast('Não foi possível restaurar com segurança.','error');
-   a[idx]=row;if(name==='treinosTemplates')setTreinosSalvos(a);else salvarRegistrosNutricaoLocal(a);
+   a[idx]=row;if(name==='treinosTemplates')setTreinosSalvos(a);else if(name==='pesoCorporal')localStorage.setItem(name,JSON.stringify({...raw,[row.id]:row.value}));
+   else if(name==='historicoTreinoV3')localStorage.setItem(name,JSON.stringify(a));
+   else salvarRegistrosNutricaoLocal(a);
    location.reload()
   }))
  }
 }
 async function audit(){
- page('Cópias e restauração');link('Diagnóstico de sincronização',diagnostic197);link('Conferir inconsistências',integrity19);
+ page('Cópias e restauração');body.append(btn('Backup automático em pasta',go(()=>abrirDadosBackupExterno())));link('Desempenho do aplicativo',speed20);link('Diagnóstico de sincronização',diagnostic197);link('Conferir inconsistências',integrity19);
  if(window.storage18)link('Cópias incrementais',copies);
  link('Edições e lixeira',changes);
  body.append(btn('Exportar backup',go(exportarBackup)),btn('Importar, configurar e compartilhar',go(()=>{irParaAba('config');abrirCategoriaConfig('dados')})));
@@ -342,7 +355,7 @@ window.reviewMeals19=entries=>{
  return !flags.length||confirm('Confira antes de registrar\n\n'+flags.slice(0,6).join('\n')+'\n\nSalvar mesmo assim?')
 };
 function nutrition(){
- page('Planejar alimentação');
+ page('Planejar alimentação');body.append(btn('Ler rótulo pela câmera',go(()=>abrirLeitorRotulo())));link('Completar macros',closeMacros20);link('Cardápio e compras',menu20);link('Balança e rendimento',scale20);
  link('Quanto cabe hoje?',portions19);link('Montar refeição por metas',compose19);link('Metas por refeição',mealTargets);link('Nomes aprendidos e abreviações',aliases19);
  link('Refeição habitual do widget',()=>{
   page('Refeição habitual');
@@ -492,7 +505,7 @@ function periodData(){
 const metrics={kg:'Peso (kg)',kcal:'Consumo (kcal)',steps:'Passos',sets:'Séries de trabalho',cardio:'Cardio (min)',sleep:'Sono (h)',hrv:'HRV (ms)',rhr:'FC de repouso',rir:'RIR'};
 function values(rows,k){return rows.map(r=>r?.[k]).filter(Number.isFinite)}
 function reports(){
- page('Comparar períodos');
+ page('Comparar períodos');link('Comparar datas livres',customDates20);
  const data=periodData(),end=field('Fim do período principal','date',now()),prior=field('Fim da comparação','date',offset(now(),-30));
  const range=select('Duração',[[30,'30 dias'],[7,'7 dias'],[90,'90 dias'],[365,'365 dias'],[0,'Personalizada']]);
  const custom=field('Dias por período','number',28);custom.parentNode.hidden=true;
@@ -640,7 +653,7 @@ function energy(){
  note('Modelo exploratório. Média consumida menos a tendência diária de peso × 7.700 kcal/kg. Água, composição corporal e registros incompletos podem distorcer o resultado. A margem cobre apenas a inclinação. Nenhuma meta é ajustada.')
 }
 function recovery(){
- page('Recuperação e desempenho');link('Desempenho por exercício',coach19);link('Cobertura dos registros',quality19);
+ page('Recuperação e desempenho');link('Regularidade do sono',sleep20);link('Linha do tempo da sessão',session20);link('Estímulo por músculo',stimulus20);link('Desempenho por exercício',coach19);link('Cobertura dos registros',quality19);
  const data=periodData(),recent=dates(now(),7).map(d=>data.get(d)),base=dates(offset(now(),-7),28).map(d=>data.get(d));
  for(const k of ['sleep','hrv','rhr','rir','sets']){
   const x=values(recent,k),y=values(base,k);
@@ -735,6 +748,10 @@ function cardio(){
  for(const [kind,rows] of group(a.sessions||[],r=>r.kind)){
   section(TreinoActivityData.kinds[kind]||kind);
   const valid=rows.filter(r=>r.distanceComplete&&r.distanceMeters>0&&r.minutes>0).sort((a,b)=>b.date.localeCompare(a.date));
+  const cardioHr=valid.filter(r=>r.avgHr>0),first=cardioHr[0],speed=r=>r.distanceMeters*.06/r.minutes;
+  const prior=first&&cardioHr.find(r=>r.date<first.date&&Math.abs(speed(r)/speed(first)-1)<=.05);
+  if(prior)note('Ritmo semelhante · '+fmt(speed(first))+' km/h · FC média de '+fmt(prior.avgHr,0)+' em '+day(prior.date)+' para '+fmt(first.avgHr,0)+' bpm em '+day(first.date)+'. Inclinação e terreno podem variar.');
+
   note(rows.length+' atividades · '+fmt(sum(rows.map(r=>+r.minutes||0)))+' min · '+valid.length+' com distância completa');
   for(const [m,items] of group(valid,r=>Math.round(r.distanceMeters/250)*250)){
    if(!m)continue;
@@ -894,7 +911,7 @@ function compare19(){
 }
 
 function training(){
- page('Planejar treino');link('Desempenho por exercício',coach19);link('Trocas frequentes',swaps19);
+ page('Planejar treino');body.append(btn('Calculadora de anilhas',go(()=>abrirModalAnilhas())),btn('Versões das fichas',changes));link('Linha do tempo da sessão',session20);link('Treinos que cabem no meu tempo',sessionsByTime20);link('Estímulo por músculo',stimulus20);link('Histórico por lado',bilateral20);link('Desempenho por exercício',coach19);link('Trocas frequentes',swaps19);
  link('Evolução por aparelho',exercise);
  link('Treino com tempo limitado',shortSession);
  link('Planejar ciclos',cycles);
@@ -914,6 +931,16 @@ function exercise(){
  }),btn('Perfil e regulagens',go(()=>abrirPerfilExercicio(ex.value))),out);
  function draw(){
  out.replaceChildren();const name=ex.value;machine.value=machineName17(name);
+ const key=JSON.stringify([name,machine.value]);
+ const devices=new Set(hist.filter(r=>r.exercicio===name&&r.machine17).map(r=>r.machine17));
+ for(const d of devices)if(d!==machine.value)out.append(btn('Usar '+d,()=>{
+  if(treinoAtivoTemplate)return toast('Troque antes de iniciar a sessão.','info');
+  if(save({machines:{...read().machines,[name]:d}}))draw()
+ }));
+ if(machine.value){
+ const input=field('Regulagem · '+machine.value,'text',read().machineNotes20?.[key]||'',out);
+ out.append(btn('Salvar regulagem',()=>{if(save({machineNotes20:{...read().machineNotes20,[key]:input.value.trim().slice(0,250)}}))toast('Regulagem salva','success')}))
+ }
  note('O nome identifica as próximas séries. Deixe vazio para usar o histórico sem identificação.',out);
  const rows=hist.filter(r=>r.exercicio===name&&normalizarSetType(r.setType)==='workset'&&r.reps>0);
  for(const [label,items] of group(rows,r=>(r.machine17||'Sem identificação')+' · '+EXERCISE_LOAD_MODES[tipoCargaRegistro(r)].label)){
@@ -1369,6 +1396,10 @@ async function photos(album='Evolução'){
    };
    const marks=read().milestones||[];
    section('Medidas corporais',content);
+   const weights=getPesosParaTendencia(),records=health20();
+   for(const [label,fn,unit] of [['Peso',date=>weights[date]?.kg,' kg'],['Gordura',date=>records.find(r=>r.date===date)?.fatPct,'%']]){
+    const x=fn(a.date),y=fn(b.date);if(x!=null&&y!=null)metric(label,fmt(x)+unit+' → '+fmt(y)+unit)
+   }
    let found=0;
    for(const kind of ['Cintura','Abdômen','Peito','Braço','Coxa','Quadril']){
     const measurements=marks.filter(m=>m.kind===kind).map(m=>{
@@ -1793,6 +1824,356 @@ function diagnostic197(){
  body.append(btn('Testar cópia e leitura local',async()=>{try{feedback.textContent='Cópia conferida · '+await verify197()}catch(e){feedback.textContent=e.message}}),feedback);
  link('Revisar dados locais',integrity19)
 }
+function closeMacros20(){
+ page('Completar metas de hoje');
+ const goals=getMetasNutricao(now()),eaten=totaisNutricao(getRegistrosNutricao(now()));
+ if(!goals)return note('Defina suas metas diárias primeiro.');
+ const left=nutrients.map(k=>goals[k]>0?Math.max(0,goals[k]-eaten[k]):0);
+ note('Restante · '+macros(left));
+ if(!left.some(Boolean)||goals.kcal&&left[0]===0)return note('Meta alcançada. Nenhuma sugestão automática.');
+ const catalog=catalogoTextoRefeicao(),byId=new Map(catalog.map(f=>[f.id,f]));
+ const freq=[...group(getRegistrosNutricao().filter(x=>x.date>=offset(now(),-89)&&x.date<=now()&&x.grams>0&&byId.has(x.foodId)),r=>r.foodId)].sort((a,b)=>b[1].length-a[1].length);
+ const pool=freq.slice(0,18).map(([id,a])=>({f:byId.get(id),limit:Math.min(450,2*a.map(x=>x.grams).sort((a,b)=>a-b)[Math.floor(a.length/2)])}));
+ if(pool.length<2){note('Registre dois alimentos distintos para gerar combinações habituais.');link('Escolher ingredientes',compose19);return}
+ const combos=[];
+ for(let i=0;i<Math.min(24,pool.length*2);i++){
+  const rows=[...new Set([pool[i%pool.length],pool[(i*3+1)%pool.length],pool[(i*5+2)%pool.length]])];
+  const gram=fit19(rows,left),list=rows.map(({f},j)=>({name:f.name,f,grams:gram[j]})).filter(r=>r.grams>0);
+  if(!list.length)continue;
+  const total=nutrients.map((_,j)=>sum(list.map(r=>vector(r.f,r.grams)[j])));
+  const score=sum(left.map((n,j)=>goals[nutrients[j]]>0?Math.abs(total[j]-n)/Math.max(n,[80,8,8,4][j]):0));
+  if(!Number.isFinite(score))continue;
+  combos.push({list,total,score})
+ }
+ const seen=new Set();
+ for(const c of combos.sort((a,b)=>a.score-b.score)){
+  const key=c.list.map(x=>x.f.id).sort().join('|');if(seen.has(key))continue;
+  seen.add(key);section('Opção '+seen.size);note(c.list.map(r=>fmt(r.grams)+' g · '+r.name).join('\n'));note(macros(c.total));
+  note('Diferença para o saldo · '+macros(c.total.map((v,j)=>v-left[j])));
+  body.append(btn('Revisar antes de registrar',()=>sendFood(c.list)));if(seen.size===3)break
+ }
+ note('Estimativas com porções habituais dos últimos 90 dias. Confira as diferenças, inclusive quando um macro já atingiu a meta.');
+ link('Ajustar ingredientes e limites',compose19)
+}
+function scale20(){
+ page('Balança e preparo');
+ const mode=select('Cálculo',[['tare','Peso com recipiente'],['diff','Consumo pela diferença'],['yield','Rendimento cru e preparado']]),out=el('div');body.append(out);
+ function draw(){
+  out.replaceChildren();const yieldMode=mode.value==='yield',tare=mode.value==='tare',items=read().weights20||[];
+  const pick=select(tare?'Recipiente':yieldMode?'Preparo':'Embalagem',[['','Novo'],...items.flatMap((x,i)=>x.mode===mode.value?[[i,x.name]]:[])],out);
+  const a=field(tare?'Peso total (g)':yieldMode?'Peso cru (g)':'Antes (g)','number','',out);
+  const b=field(tare?'Recipiente vazio (g)':yieldMode?'Peso preparado (g)':'Depois (g)','number','',out);
+  const portion=yieldMode?field('Porção preparada (g)','number','',out):null;
+  const result=el('h3');out.append(result);
+  const calc=()=>{const grams=yieldMode?+a.value*portion.value/b.value:a.value-b.value;
+   const ok=a.value&&b.value&&+b.value>=0&&grams>0&&Number.isFinite(grams)&&(!yieldMode||+portion.value<=+b.value);
+   result.textContent=ok?fmt(grams,2)+(yieldMode?' g equivalentes antes do preparo':' g líquidos'):'Confira os pesos';
+   return ok?grams:0};
+  pick.onchange=()=>{const row=items[pick.value];if(row){b.value=row.b;if(yieldMode)a.value=row.a;calc()}};
+  for(const n of [a,b,portion])if(n)n.oninput=calc;
+  if(tare||yieldMode)out.append(btn('Guardar para reutilizar',()=>{
+   if(!(b.valueAsNumber>=0)||yieldMode&&!(a.valueAsNumber>0&&b.valueAsNumber>0))return toast('Confira os pesos','warn');
+   const name=prompt('Nome para reutilizar')?.trim();if(!name)return;
+   if(save({weights20:[{name,mode:mode.value,a:a.value,b:b.value},...items.filter(x=>x.mode!==mode.value||x.name!==name)].slice(0,80)}))draw()
+  }));
+  if(yieldMode)note('Selecione abaixo o alimento cru. A equivalência supõe preparo homogêneo.',out);
+  out.append(btn('Escolher alimento',()=>{
+   const grams=calc();if(!grams)return;
+   const pick=chooseFood('Alimento · '+fmt(grams)+' g',catalogoTextoRefeicao());
+   body.append(btn('Revisar porção de '+fmt(grams)+' g',()=>{const f=pick();if(f)sendFood([{name:f.name,grams}])}))
+  }))
+ }
+ mode.onchange=draw;draw()
+}
+function menu20(){
+ page('Cardápio e compras');
+ const start=field('Semana a partir de','date',now()),out=el('div');body.append(out);
+ function draw(){
+  if(!start.value)return;
+  out.replaceChildren();const all=getPlanosAlimentares(),week=dates(offset(start.value,6),7),basket=new Map();
+  for(const date of week){
+   const list=all.filter(x=>x.date===date),items=list.flatMap(x=>x.items);
+   const box=el('details','','plan19');out.append(box);box.append(el('summary',day(date)+' · '+list.length+' refeições · '+fmt(sum(items.map(x=>+x.kcal)),0)+' kcal'));
+   if(items.length)note(macros(nutrients.map(k=>sum(items.map(x=>+x[k]||0)))),box);
+   for(const plan of list){
+    const pending=estadoConsumoPlano(plan)==='pending';
+    if(pending)for(const f of plan.items){const key=f.foodId||f.name;const prev=basket.get(key)||{name:f.name,grams:0};prev.grams+=+f.grams;basket.set(key,prev)}
+    const title=nomeRefeicaoNutricao(plan.mealType)+' · '+plan.time;
+    note(title+'\n'+plan.items.map(f=>f.name+' '+fmt(f.grams)+' g').join(' · '),box);
+    if(pending)box.append(btn('Editar ou substituir',go(()=>editarPlanoAlimentar(plan.id))));
+    const to=field('Copiar para','date',offset(date,1),box);
+    box.append(btn('Copiar '+title,()=>{
+     if(!to.value||to.value===date)return toast('Selecione outra data.','warn');
+     const fresh=getPlanosAlimentares();
+     if(fresh.some(p=>p.date===to.value&&p.mealType===plan.mealType&&JSON.stringify(p.items)===JSON.stringify(plan.items)))return toast('Essa refeição já existe no dia.','info');
+     const copy={id:gerarId('plan'),date:to.value,time:plan.time,mealType:plan.mealType,items:plan.items,status:'pending',createdAt:Date.now(),updatedAt:Date.now()};
+     if(NWF.save(NWF.keys.plans,fresh.concat(copy))){toast('Planejamento copiado','success');draw()}
+    }))
+   }
+   box.append(btn('Planejar refeição',go(()=>{_nutritionPlanningDate=date;abrirPlanejamentoAlimentar()})))
+  }
+  section('Compras · planos pendentes',out);
+  note('Pesos como planejados. Receitas aparecem pelo nome, sem decompor ingredientes.',out);
+  const key=start.value,checks=read().shopping20?.[key]||{};
+  for(const [id,item] of basket){
+   const c=field(item.name+' · '+fmt(item.grams)+' g','checkbox','',out);c.checked=checks[id]===item.grams;
+   c.onchange=()=>{if(c.checked)checks[id]=item.grams;else delete checks[id];save({shopping20:{...read().shopping20,[key]:checks}})}
+  }
+ }
+ start.onchange=draw;draw()
+}
+function sides20(){
+ const r=_oneHandState?.row;if(!r)return toast('Selecione a próxima série','info');
+ page('Série unilateral');
+ const d=JSON.parse(r.dataset.sides20||'{}'),inputs=[];
+ note('As duas execuções ficam detalhadas no histórico. O registro principal e o volume usam o lado selecionado, sem duplicar a série.');
+ for(const side of ['Esquerdo','Direito']){
+  section(side);inputs.push([field('Carga na unidade do exercício','number',d[side]?.load??r.querySelector('.ativo-carga').value),field('Repetições','number',d[side]?.reps??r.querySelector('.ativo-reps').value)])
+ }
+ const use=select('Usar na série principal',[['0','Esquerdo'],['1','Direito']]);
+ body.append(btn('Aplicar na série',()=>{
+  if(!r.isConnected||_oneHandState?.row!==r||r.querySelector('.serie-check.checked'))return toast('A série mudou','warn');
+  const values=inputs.map(([a,b])=>({load:a.valueAsNumber,reps:b.valueAsNumber}));
+  if(values.some(x=>!(x.load>=0&&x.reps>0&&Number.isInteger(x.reps))||capturarTipoCargaSerie(r).mode==='plates'&&!Number.isInteger(x.load)))return toast('Confira os valores dos dois lados.','warn');
+  r.dataset.sides20=JSON.stringify({Esquerdo:values[0],Direito:values[1]});
+  for(const [key,val] of [['carga',values[use.value].load],['reps',values[use.value].reps]]){
+   const n=r.querySelector('.ativo-'+key);n.value=val;n.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  salvarRascunho();dialog.close()
+ }))
+}
+function progress20(){
+ page('Propostas por série');const changes=[];
+ for(const card of document.querySelectorAll('#exerciciosAtivos .exercicio-card')){
+  for(const row of card.querySelectorAll('.serie-row')){
+   if(row.dataset.skipped==='1'||row.dataset.setStartedAt||row.dataset.editedweight||row.querySelector('.serie-check.checked'))continue;
+   const input=row.querySelector('.ativo-carga'),offer=suggestion19({row,card});
+   if(!offer||input.value&&+input.value!==offer.base)continue;
+   const label=card.dataset.ex+' · '+offer.base+' → '+offer.value+' '+offer.unit;
+   const check=field(label,'checkbox','');check.checked=true;note(offer.reason);changes.push({check,input,row,card,offer})
+  }
+ }
+ if(!changes.length)return note('Nenhuma progressão disponível. São necessárias duas sessões no topo da faixa com RIR suficiente, no mesmo aparelho e tipo de carga. Séries iniciadas ou editadas são preservadas.');
+ body.append(btn('Aplicar selecionadas',()=>{
+  const list=changes.filter(c=>c.check.checked);
+  if(!list.length||!confirm('Aplicar a '+list.length+' séries pendentes?'))return;
+  for(const {row,input,card,offer} of list){
+   if(!row.isConnected||row.dataset.setStartedAt||row.querySelector('.serie-check.checked')||suggestion19({row,card})?.value!==offer.value)continue;
+   input.value=offer.value;row.dataset.editedweight='1';input.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  salvarRascunho();dialog.close()
+ }))
+}
+
+function session20(){
+ page('Mapa da sessão');
+ const groups=ordered19(getHist()).reverse();if(!groups.length)return note('Conclua um treino primeiro.');
+ const pick=select('Treino',groups.map((g,i)=>[i,day(g[0].data)+' · '+(g[0].templateNome||g[0].exercicio)])),out=el('div');body.append(out);
+ const links=getHealthLinks();
+ function draw(){
+  out.replaceChildren();const rows=groups[pick.value].slice().sort((a,b)=>a.completedAt-b.completedAt),{startMs:start,endMs:end,durationSec}=boundsSessao(rows);
+  const samples=normalizarAmostrasHealth(links[getSessionKey(rows[0])]).filter(s=>s.timeMs>=start&&s.timeMs<=end).sort((a,b)=>a.timeMs-b.timeMs);
+  const exact=rows.filter(r=>r.setStartedAt>=start&&r.completedAt>r.setStartedAt&&r.completedAt<=end);
+  const total=(end-start)/1000;
+  const similar=groups.filter(g=>g!==groups[pick.value]&&g[0].templateId&&g[0].templateId===rows[0].templateId&&Math.abs(g.length-rows.length)<=2&&getSessionTimestamp(g)<getSessionTimestamp(rows)).slice(0,8).map(g=>boundsSessao(g).durationSec).filter(t=>t>0);
+  if(similar.length)note('Duração habitual desta ficha · '+formatarDuracaoTreino(avg(similar))+' em '+similar.length+' treinos semelhantes.',out);
+  if(!start||!(end>start))return note('Sem horários suficientes para reconstruir esta sessão.',out);
+  section('Tempo total · '+formatarDuracaoTreino(total),out);
+  const pause=Math.min(total,+rows[0].pause20||0),active=Math.min(total-pause,sum(exact.map(r=>(r.completedAt-r.setStartedAt)/1000)));
+  const gaps=exact.slice(1).map((r,i)=>({rest:Math.max(0,(r.setStartedAt-exact[i].completedAt)/1000),same:r.exercicio===exact[i].exercicio}));
+  const rest=Math.min(total-pause-active,sum(gaps.filter(g=>g.same).map(g=>g.rest))),other=Math.max(0,total-pause-active-rest);
+  const bar=el('div','','split20');out.append(bar);
+  for(const [name,v,color] of [['Execução',active,'#91baff'],['Entre séries',rest,'#5ce2b1'],['Trocas e tempo não classificado',other,'#f7bf83'],['Pausas',pause,'#b8a2ff']]){
+   const part=el('i');part.style.cssText='width:'+100*v/total+'%;background:'+color;bar.append(part);
+   const line=el('p',name+' · '+(name==='Pausas'&&rows[0].pause20==null?'sem registro':formatarDuracaoTreino(v)));line.style.borderLeft='4px solid '+color;line.style.paddingLeft='10px';out.append(line)
+  }
+  note('Estimativa pelos horários de '+exact.length+'/'+rows.length+' séries. Intervalos entre exercícios incluem descanso. Pausas antigas podem aparecer nesses intervalos.',out);
+  section('FC e séries',out);
+  if(!samples.length)note('Sem FC sincronizada neste intervalo. As faixas azuis indicam as séries cronometradas.',out);
+  const c=el('canvas');c.width=800;c.height=320;c.style.cssText='width:100%;background:#0c1626;border-radius:15px;touch-action:pan-y';c.setAttribute('aria-label','Frequência cardíaca ao longo do treino');out.append(c);
+  const slider=field('Percorrer sessão','range','',out),info=el('p');slider.min=0;slider.max=Math.round(total);slider.value=0;out.append(info);
+  const ctx=c.getContext('2d'),x=t=>(t-start)*800/(end-start),peak=Math.max(150,...samples.map(s=>s.bpm));
+  function move(){
+   const t=start+1000*slider.value,at=exact.find(r=>r.setStartedAt<=t&&r.completedAt>=t),s=amostraMaisProxima(samples,t,8000);
+   ctx.clearRect(0,0,800,320);ctx.fillStyle='#234672';
+   for(const r of exact)ctx.fillRect(x(r.setStartedAt),0,x(r.completedAt)-x(r.setStartedAt),320);
+   ctx.strokeStyle='#5aded1';ctx.lineWidth=4;ctx.beginPath();
+   samples.forEach((v,i)=>ctx[i&&v.timeMs-samples[i-1].timeMs<30000?'lineTo':'moveTo'](x(v.timeMs),300-v.bpm*270/peak));ctx.stroke();
+   ctx.fillStyle='#fff';ctx.fillRect(x(t)-2,0,4,320);
+   info.textContent=formatarDuracaoTreino(+slider.value)+' · '+(s?s.bpm+' bpm':'sem FC próxima')+'\n'+(at?at.exercicio+' · série '+at.numSerie+' · '+textoCargaRegistro(at)+' × '+at.reps+' · RIR '+(at.rir??'—'):'Fora de série cronometrada')
+  }
+  c.onpointerdown=e=>{slider.value=(e.clientX-c.getBoundingClientRect().left)/c.clientWidth*total;move()};slider.oninput=move;move();
+  for(const r of exact)out.append(btn(r.exercicio+' · S'+r.numSerie,()=>{slider.value=(r.setStartedAt-start)/1000+.5;move();c.scrollIntoView({block:'center'})}))
+ }
+ pick.onchange=draw;draw()
+}
+function stimulus20(){
+ page('Séries e intervalo muscular');
+ const last=new Map(),stats=new Map(),pairs=pairs197(),bySession=group(pairs.filter(p=>p.comparable),p=>getSessionKey(p.r));
+ for(const g of ordered19(getHist().filter(r=>r.data>=offset(now(),-89)))){
+  const muscles=new Set(),ts=getSessionTimestamp(g);
+  for(const r of g)for(const m of (r.muscleSnapshot||getPerfilExercicio(r.exercicio)).primary||[]){
+   if(!stats.has(m))stats.set(m,{types:{},rir:[0,0,0,0],bands:[[],[],[]]});
+   const v=stats.get(m),type=normalizarSetType(r.setType);v.types[type]=(v.types[type]||0)+1;
+   if(!work19(r))continue;
+   v.rir[r.rir==null||r.rir===''?3:r.rir<=1?0:r.rir<=3?1:2]++;muscles.add(m);
+   if(last.has(m)&&ts>last.get(m)){
+    const hours=(ts-last.get(m))/36e5,pair=bySession.get(getSessionKey(r))?.find(p=>p.r===r);
+    if(pair)v.bands[hours<=60?0:hours<=84?1:2].push(pair.sign)
+   }
+  }
+  for(const m of muscles)last.set(m,ts)
+ }
+ note('90 dias · músculos principais. RIR descreve esforço, sem garantir estímulo. O intervalo usa o fim de cada treino.');
+ if(!stats.size)note('Sem séries com grupamento definido.');
+ for(const [m,v] of stats){
+  section(m);note(Object.entries(v.types).map(([k,n])=>({workset:'Trabalho',warmup:'Aquecimento',feeder:'Feeder'}[k]||k)+' '+n).join(' · '));
+  note(['RIR 0–1','RIR 2–3','RIR 4+','Sem RIR'].map((k,i)=>k+' · '+v.rir[i]).join('  /  '));
+  v.bands.forEach((b,i)=>{if(b.length)note(['Até 60 h','60–84 h','Mais de 84 h'][i]+' · '+b.filter(s=>s>0).length+' melhorias em '+b.length+' pares de séries')})
+ }
+}
+function bilateral20(){
+ page('Histórico unilateral');
+ const rows=getHist().filter(r=>r.sides20);if(!rows.length)return note('No treino, abra Opções → Série unilateral antes de concluir.');
+ for(const r of rows.slice().sort((a,b)=>b.data.localeCompare(a.data)).slice(0,80)){
+  const {Esquerdo:l,Direito:d}=r.sides20;if(!l||!d)continue;
+  section(day(r.data)+' · '+r.exercicio+' · S'+r.numSerie);note('E '+l.load+' × '+l.reps+' · D '+d.load+' × '+d.reps+' · '+unit19(r));
+  if(+l.load===+d.load)note('Diferença · '+Math.abs(l.reps-d.reps)+' reps')
+ }
+}
+function customDates20(){
+ page('Comparar intervalos');
+ const a=field('Início A','date',offset(now(),-13)),b=field('Fim A','date',offset(now(),-7)),c=field('Início B','date',offset(now(),-6)),d=field('Fim B','date',now()),out=el('div');
+ const data=periodData();
+ function draw(){
+  out.replaceChildren();if([a,b,c,d].some(n=>!n.value)||a.value>b.value||c.value>d.value)return note('Confira as datas.',out);
+  const groups=[[a,b],[c,d]].map(([start,end])=>[...data.values()].filter(r=>r.date>=start.value&&r.date<=end.value));
+  for(const [k,title] of Object.entries({...metrics,protein:'Proteína (g)'})){
+   const [x,y]=groups.map(g=>values(g,k)),total=['sets','cardio'].includes(k);
+   if(!x.length&&!y.length)continue;
+   const fn=arr=>arr.length?(total?sum(arr):avg(arr)):null;
+   section(title+(total?' · total':' · média'),out);note(fmt(fn(x))+' → '+fmt(fn(y))+' · '+x.length+' / '+y.length+' dias registrados'+(x.length&&y.length?' · diferença '+fmt(fn(y)-fn(x)):''),out)
+  }
+  if(!out.childElementCount)note('Sem registros nos intervalos.',out)
+ }
+ body.append(btn('Comparar datas',draw),out);draw()
+}
+
+const health20=()=>JSON.parse(localStorage.getItem('healthRecoveryCacheV12')||'{}')?.daily||[];
+function cut20(){
+ page('Fase e desempenho');
+ const data=periodData(),hist=getHist(),pairs=pairs197(),phases=read().phases19||[];
+ const pick=select('Período',[['','Últimos 28 dias'],...phases.map((x,i)=>[i,x.name])]),goal=field('Peso desejado em kg','number',read().goal20||''),out=el('div');
+ body.append(btn('Atualizar meta e referências',()=>{if(save({goal20:goal.value}))draw()}),out);link('Editar fases',phases19);
+ function draw(){
+  out.replaceChildren();const phase=phases[pick.value],start=phase?.start||offset(now(),-27),end=phase&&phase.end<now()?phase.end:now(),within=d=>d>=start&&d<=end;
+  const rows=[...data.values()].filter(r=>within(r.date)).sort((a,b)=>a.date.localeCompare(b.date)),w=rows.filter(r=>r.kg>0);
+  section(day(start)+' a '+day(end),out);
+  if(w.length>=2){
+   const a=w[0],b=w.at(-1),days=(Date.parse(b.date)-Date.parse(a.date))/86400000,speed=(b.kg-a.kg)/days;
+   note(fmt(a.kg)+' → '+fmt(b.kg)+' kg · '+fmt(b.kg-a.kg,2)+' kg em '+days+' dias',out);
+   if(days>=14&&w.length>=5){
+    const remaining=(+goal.value-b.kg)/speed;
+    note(fmt(speed*7,2)+' kg/semana entre as pesagens'+(goal.value>0&&remaining>0&&remaining<730?' · meta estimada em '+day(offset(b.date,Math.ceil(remaining))):''),out)
+   }else note('Para estimar o ritmo, registre cinco pesagens ao longo de pelo menos 14 dias.',out)
+  }else note('São necessárias duas pesagens.',out);
+  note('Média · '+fmt(avg(values(rows,'kcal')),0)+' kcal em dias completos · '+fmt(avg(values(rows,'steps')),0)+' passos/dia · '+(values(rows,'cardio').length?fmt(sum(values(rows,'cardio')),0)+' min de cardio':'sem cardio registrado'),out);
+  const refs=new Set(read().refs20||[]),box=el('details','','plan19');box.append(el('summary','Escolher exercícios de referência'));out.append(box);
+  const summary=el('div');out.append(summary);
+  function refresh(){
+   summary.replaceChildren();const list=pairs.filter(p=>within(p.r.data)&&within(p.a.data)&&(!refs.size||refs.has(p.r.exercicio)));
+   note(trend197(list),summary);
+   for(const name of refs)note(name+' · '+trend197(list.filter(p=>p.r.exercicio===name)),summary);
+   note('Sem seleção, entram todos os exercícios. Rendimento não mede composição corporal.',summary)
+  }
+  for(const name of [...new Set(hist.map(r=>r.exercicio))].sort()){
+   const c=field(name,'checkbox','',box);c.checked=refs.has(name);
+   c.onchange=()=>{if(c.checked)refs.add(name);else refs.delete(name);save({refs20:[...refs]});refresh()}
+  }
+  refresh()
+ }
+ pick.onchange=draw;draw()
+}
+function composition20(){
+ page('Composição corporal');
+ const data=health20().filter(r=>r.fatPct!=null||r.leanKg!=null||r.waterKg!=null).sort((a,b)=>b.date.localeCompare(a.date)),weights=getPesosParaTendencia();
+ if(!data.length)note('Aguardando medições do Health Connect. Confira as permissões e a sincronização do Samsung Health.');
+ if(isNativeAndroid())body.append(btn('Atualizar Health Connect',async()=>{
+  try{const r=await TreinoNativeBridge.getRecoverySnapshot({days:90});if(!r?.daily?.length)return toast('Sem dados novos','info');localStorage.setItem('healthRecoveryCacheV12',JSON.stringify(r));composition20()}catch{toast('Confira o acesso ao Health Connect','warn')}
+ }));
+ note('Última leitura de cada indicador no dia. Massa de gordura calculada apenas com peso e percentual na mesma data. Fontes podem variar.');
+ for(const r of data)if(r.fatPct!=null&&weights[r.date]?.kg)r.fatKg=r.fatPct*weights[r.date].kg/100;
+ for(const [key,name,unit] of [['fatPct','Gordura','%'],['fatKg','Gordura estimada',' kg'],['leanKg','Massa magra',' kg'],['waterKg','Água corporal',' kg']]){
+  const list=data.filter(r=>Number.isFinite(r[key])).slice(0,30).reverse();
+  if(!list.length)continue;
+  section(name+' · '+fmt(list.at(-1)[key])+unit);
+  const bars=el('div','','meter20'),max=Math.max(1,...list.map(r=>r[key])),value=el('p');
+  body.append(bars,value);
+  for(const r of list){
+   const label=day(r.date)+' · '+fmt(r[key])+unit+' · '+(r.origin||'Health Connect');
+   const bar=el('button');bar.setAttribute('aria-label',label);bar.style.height=100*r[key]/max+'%';bar.onclick=()=>value.textContent=label;bars.append(bar)
+  }
+  bars.lastElementChild.click()
+ }
+}
+function sleep20(){
+ page('Regularidade do sono');
+ const data=health20().filter(r=>r.sleepStart&&r.sleepEnd&&r.date>=offset(now(),-41)),pairs=pairs197().filter(p=>p.comparable);
+ if(!data.length)return note('Atualize os dados de recuperação para trazer os horários das noites registradas.');
+ const minute=ts=>{const d=new Date(ts);return d.getHours()*60+d.getMinutes()},clock=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ for(const [key,label] of [['sleepStart','Início'],['sleepEnd','Fim']]){
+  const times=data.map(r=>(minute(r[key])+(key==='sleepStart'?720:0))%1440),mean=avg(times),spread=Math.sqrt(avg(times.map(t=>(t-mean)**2)));
+  section(label+' · variação de '+fmt(spread,0)+' min');
+  note('Desvio padrão em '+times.length+' noites. Horários locais.');
+  for(const late of [false,true]){
+   const dates=new Set(data.filter((r,i)=>(times[i]>mean)===late).map(r=>r.date));
+   note((late?'Após a média':'Até a média')+' · '+trend197(pairs.filter(p=>dates.has(p.r.data))))
+  }
+ }
+ for(const r of data.slice(-14).reverse())note(day(r.date)+' · '+clock(r.sleepStart)+' → '+clock(r.sleepEnd))
+}
+async function calendarBody20(){
+ page('Calendário corporal');
+ let photos=[];try{const db=await openPhotos();photos=await photoRead(db.transaction('photoIndex').objectStore('photoIndex').index('album').getAll('Evolução'));db.close()}catch{}
+ if(title.textContent!=='Calendário corporal')return;
+ const month=field('Mês','month',now().slice(0,7)),out=el('div'),info=el('div'),weights=getPesosParaTendencia(),marks=read().milestones||[];
+ note('P peso · F foto · M medida');body.append(out,info);out.className='calendar20';
+ function draw(){
+  out.replaceChildren();info.replaceChildren();if(!month.value)return;
+  const first=month.value+'-01',skip=(new Date(first+'T12:00:00').getDay()+6)%7;
+  for(const d of 'STQQSSD')out.append(el('small',d));
+  for(let i=0;i<skip;i++)out.append(el('span'));
+  for(let n=0;n<31;n++){
+   const date=offset(first,n);if(!date.startsWith(month.value))break;
+   const pics=photos.filter(r=>r.date===date),measure=marks.filter(m=>m.date===date&&!['Marco','Desconforto','Dieta'].includes(m.kind)),kg=weights[date]?.kg;
+   const b=el('button',String(n+1)),tags=[kg?'P':'',pics.length?'F':'',measure.length?'M':''].join('');
+   b.append(el('small',tags));b.disabled=!tags;out.append(b);
+   b.onclick=()=>{info.replaceChildren();section(day(date),info);if(kg)note(fmt(kg)+' kg',info);for(const m of measure)note(m.kind+' · '+m.text,info);if(pics.length){note(pics.map(p=>p.pose).join(' · '),info);link('Abrir fotos',()=>window.features18.photos(),info)}}
+  }
+ }
+ month.onchange=draw;draw()
+}
+function sessionsByTime20(){
+ page('Duração prevista');
+ const history=ordered19(getHist());
+ for(const t of getTreinosSalvos()){
+  const matches=history.filter(g=>g[0].templateId===t.id&&boundsSessao(g).durationSec>0).slice(-8);
+  section(t.nome);
+  const times=matches.map(g=>boundsSessao(g).durationSec).sort((a,b)=>a-b);
+  if(!times.length){note('Sem sessões cronometradas.');continue}
+  note('Mediana · '+formatarDuracaoTreino(avg([times[Math.floor((times.length-1)/2)],times[Math.floor(times.length/2)]]))+' · '+times.length+' treinos, incluindo intervalos e trocas.')
+ }
+ link('Ver sessões e frequência cardíaca',session20)
+}
+
+function speed20(){
+ page('Desempenho do aplicativo');
+ note('Abertura · '+(window.start20||'—')+' ms');
+ note('Tarefas acima de 50 ms nesta abertura · '+(window.lag20?.count??'indisponível'));
+ if(window.lag20)note('Maior duração · '+lag20.max+' ms');
+ note('Medição local. Nenhum dado pessoal é coletado.');
+ if(window.lag20)body.append(btn('Zerar medição',()=>{lag20.count=lag20.max=0;speed20()}))
+}
 function quality19(){
  page('Cobertura dos registros');link('Diagnóstico de sincronização',diagnostic197);
  const days=periodData(),links=getHealthLinks(),hist=getHist();
@@ -1847,10 +2228,24 @@ window.hide19=()=>privacy19();
 if(localStorage.getItem('mask19'))privacy19();
 const oldBack19=window.back15;
 window.back15=()=>curtain.open||oldBack19?.();
-window.features18={sunday197,diagnostic197,compareFood197,week197,weight197,quality19,integrity19,map19,phases19,variation19,coach19,swaps19,compare19,compose19,portions19,mealTargets,aliases19,daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
- page('Corpo');link('Peso e desempenho',weight197);link('Mapa de medidas',map19);link('Fases corporais',phases19);link('Oscilações de peso',variation19);link('Gasto estimado',energy);link('Medidas e marcos',log);link('Fotos de evolução',()=>photos())
+window.features18={sides20,progress20,session20,sessionsByTime20,stimulus20,bilateral20,cut20,composition20,calendarBody20,closeMacros20,menu20,scale20,sleep20,customDates20,speed20,sunday197,diagnostic197,compareFood197,week197,weight197,quality19,integrity19,map19,phases19,variation19,coach19,swaps19,compare19,compose19,portions19,mealTargets,aliases19,daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
+ page('Corpo');link('Projeção por fase',cut20);link('Composição corporal',composition20);link('Calendário de fotos',calendarBody20);link('Peso e desempenho',weight197);link('Mapa de medidas',map19);link('Fases corporais',phases19);link('Oscilações de peso',variation19);link('Gasto estimado',energy);link('Medidas e marcos',log);link('Fotos de evolução',()=>photos())
 }};
 window.find18=[
+['Linha do tempo da sessão','session20',session20],
+['Treinos que cabem no meu tempo','sessionsByTime20',sessionsByTime20],
+['Estímulo por músculo','stimulus20',stimulus20],
+['Histórico por lado','bilateral20',bilateral20],
+['Projeção por fase','cut20',cut20],
+['Composição corporal','composition20',composition20],
+['Calendário de fotos','calendarBody20',calendarBody20],
+['Completar macros','closeMacros20',closeMacros20],
+['Cardápio e compras','menu20',menu20],
+['Balança e rendimento','scale20',scale20],
+['Regularidade do sono','sleep20',sleep20],
+['Comparar datas livres','customDates20',customDates20],
+['Desempenho do aplicativo','speed20',speed20],
+
  ['Comparar e trocar alimentos','porção equivalente macros',compareFood197],['Diagnóstico de sincronização','health connect dados backup',diagnostic197],
  ['Resumo semanal','relatório domingo',week197],['Peso e desempenho','projeção cutting estagnação cenário',weight197],
  ['Modo privado','ocultar dados widgets',window.hide19],['Organizar cartões','início tamanho',()=>window.organize19?.()],

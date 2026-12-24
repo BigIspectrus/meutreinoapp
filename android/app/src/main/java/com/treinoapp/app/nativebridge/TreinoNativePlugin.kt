@@ -585,6 +585,12 @@ class TreinoNativePlugin : Plugin() {
                             put(JSObject().apply {
                                 put("date", day.date)
                                 put("sleepMinutes", day.sleepMinutes)
+                                put("sleepStart", day.sleepStart)
+                                put("sleepEnd", day.sleepEnd)
+                                put("fatPct", day.fatPct)
+                                put("leanKg", day.leanKg)
+                                put("waterKg", day.waterKg)
+                                put("origin", day.origin)
                                 put("restingHr", day.restingHr)
                                 put("hrvMs", day.hrvMs)
                                 put("weightKg", day.weightKg)

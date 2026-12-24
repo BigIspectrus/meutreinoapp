@@ -9,9 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Treino App">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="19.7.1">
-  <meta name="treinoapp-build" content="2026.12.24.13">
+  <title>TreinoApp</title>
+  <script src="./boot20.js"></script>
+  <meta name="treinoapp-version" content="20.0.0">
+  <meta name="treinoapp-build" content="2026.12.24.14">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1044,7 +1045,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Compare a semana atual com os mesmos dias da anterior em Evolução. Toque nas barras para consultar os registros. Ao digitar refeições, informe o horário no início de cada linha para registrar em horários diferentes.</p></div>
+      <p>Treino · acompanhe a progressão por aparelho, registre cada lado e reveja a sessão com a frequência cardíaca sincronizada.</p><p>Alimentação · planeje compras, calcule porções e encontre combinações para suas metas.</p><p>Evolução · compare datas, consulte o calendário corporal e veja a regularidade do sono. Use a busca para localizar as ferramentas.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -1375,6 +1376,8 @@
     <div class="modal-title">Opções do treino</div>
     <p class="nutrition-note" style="margin-bottom:18px">A sessão continua em andamento.</p>
     <div class="ui-tools-list">
+      <button class="btn btn-ghost" onclick="fecharModal('modalWorkoutToolsUI');features18.sides20()">Série unilateral</button>
+      <button class="btn btn-ghost" onclick="fecharModal('modalWorkoutToolsUI');features18.progress20()">Progressão de carga</button>
       <button class="btn btn-ghost" onclick="fecharModal('modalWorkoutToolsUI');togglePausaTreino()"><span>Pausar / retomar treino<small>Preserva a sessão e os registros já preenchidos</small></span></button>
       <button class="btn btn-ghost" onclick="fecharModal('modalWorkoutToolsUI');desfazerUltimaSerie()"><span>Desfazer última série concluída<small>Corrigir um toque acidental, quando disponível</small></span></button>
       <button class="btn btn-ghost" onclick="fecharModal('modalWorkoutToolsUI');abrirAddExSessao()"><span data-ui-icon="plus" aria-hidden="true"></span><span>Adicionar ou trocar exercício<small>Inclusive criar um novo nesta sessão</small></span></button>
@@ -2314,14 +2317,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '19.7.1';
-const APP_BUILD = '2026.12.24.13';
+const APP_VERSION = '20.0.0';
+const APP_BUILD = '2026.12.24.14';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v19.7.1-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v20.0.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2471,7 +2474,7 @@ window.onload = async function() {
   const shortcutTab=new URLSearchParams(location.search).get('tab');
   if(['dashboard','treinar','nutricao','historico','progresso','config'].includes(shortcutTab)){ setTimeout(()=>irParaAba(shortcutTab),0); }
   atualizarCabecalhoAdaptavel();
-  atualizarDiagnosticoUI();
+  atualizarDiagnosticoUI();window.ready20?.();
 };
 
 // ════════════════════════════════════════════════
@@ -2973,7 +2976,7 @@ function salvarRascunho() {
   document.querySelectorAll('#exerciciosAtivos .serie-row').forEach(row=>{
     const carga=row.querySelector('.ativo-carga'), reps=row.querySelector('.ativo-reps'), chk=row.querySelector('.serie-check');
     if(!carga) return;
-    if(row.dataset.plan18 || carga.value || reps?.value || chk?.classList.contains('checked') || row.dataset.setStartedAt || row.dataset.skipped==='1') valores.push({plan18:row.dataset.plan18,block18:row.closest('.exercicio-card').dataset.block18,exercicio:carga.dataset.ex,serie:parseInt(carga.dataset.serie),pulada:row.dataset.skipped==='1',carga:carga.value,loadSnapshot:capturarTipoCargaSerie(row),reps:reps?.value||'',rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),concluida:!!chk?.classList.contains('checked'),completedAt:Number(row.dataset.completedAt)||null,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value)});
+    if(row.dataset.sides20 || row.dataset.plan18 || carga.value || reps?.value || chk?.classList.contains('checked') || row.dataset.setStartedAt || row.dataset.skipped==='1') valores.push({sides20:row.dataset.sides20,plan18:row.dataset.plan18,block18:row.closest('.exercicio-card').dataset.block18,exercicio:carga.dataset.ex,serie:parseInt(carga.dataset.serie),pulada:row.dataset.skipped==='1',carga:carga.value,loadSnapshot:capturarTipoCargaSerie(row),reps:reps?.value||'',rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),concluida:!!chk?.classList.contains('checked'),completedAt:Number(row.dataset.completedAt)||null,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value)});
   });
   const cards=[...document.querySelectorAll('#exerciciosAtivos .exercicio-card')],skippedExs=cards.filter(c=>c.classList.contains('skipped')).map(c=>c.dataset.ex).filter(Boolean);
   const extraExs=cards.filter(c=>c.dataset.sessionOrigin&&c.dataset.sessionOrigin!=='planned').map(c=>({ex:c.dataset.ex,series:c.querySelectorAll('.serie-row').length,group:c.dataset.group||grupoDoExercicio(c.dataset.ex),rest:Number(c.dataset.rest),increment:Number(c.dataset.increment)||2.5,repRange:c.dataset.repRange||'livre',origin:c.dataset.sessionOrigin,replacedEx:c.dataset.replacedEx||'',changeId:c.dataset.changeId||''}));
@@ -3001,7 +3004,7 @@ function restaurarRascunho() {
       rasc.valores.forEach(v=>{
         const carga=[...document.querySelectorAll('.ativo-carga')].find(i=>i.dataset.ex===v.exercicio && parseInt(i.dataset.serie)===v.serie);
         const reps=[...document.querySelectorAll('.ativo-reps')].find(i=>i.dataset.ex===v.exercicio && parseInt(i.dataset.serie)===v.serie);
-        if(carga){ carga.value=v.carga||''; if(reps) reps.value=v.reps||''; const row=carga.closest('.serie-row');if(v.plan18)window.builder18?.attach(row,{block:v.block18?JSON.parse(v.block18):null},JSON.parse(v.plan18));atualizarTipoCargaSerie(row,v.loadSnapshot?.mode??capturarTipoCargaSerie(row).mode); const tipo=row?.querySelector('.ativo-tipo'); if(tipo){tipo.value=normalizarSetType(v.setType);atualizarSetTypeVisual(tipo);} const rir=row?.querySelector('.ativo-rir'),rpe=row?.querySelector('.ativo-rpe'); if(rir&&v.rir!==undefined&&v.rir!==null)rir.value=String(v.rir); if(rpe&&v.rpe!==undefined&&v.rpe!==null)rpe.value=String(v.rpe); if(v.setStartedAt)row.dataset.setStartedAt=String(v.setStartedAt);if(v.restBeforeSec!==undefined&&v.restBeforeSec!==null)row.dataset.restBeforeSec=String(v.restBeforeSec);if(v.timingQuality)row.dataset.timingQuality=v.timingQuality; const chk=row?.querySelector('.serie-check'); if(v.concluida&&chk){chk.classList.add('checked');row.classList.add('done');if(v.completedAt)row.dataset.completedAt=String(v.completedAt);} atualizarEstadoTimingSerie(row); restaurados++; }
+        if(carga){ carga.value=v.carga||''; if(reps) reps.value=v.reps||''; const row=carga.closest('.serie-row');if(v.sides20)row.dataset.sides20=v.sides20;if(v.plan18)window.builder18?.attach(row,{block:v.block18?JSON.parse(v.block18):null},JSON.parse(v.plan18));atualizarTipoCargaSerie(row,v.loadSnapshot?.mode??capturarTipoCargaSerie(row).mode); const tipo=row?.querySelector('.ativo-tipo'); if(tipo){tipo.value=normalizarSetType(v.setType);atualizarSetTypeVisual(tipo);} const rir=row?.querySelector('.ativo-rir'),rpe=row?.querySelector('.ativo-rpe'); if(rir&&v.rir!==undefined&&v.rir!==null)rir.value=String(v.rir); if(rpe&&v.rpe!==undefined&&v.rpe!==null)rpe.value=String(v.rpe); if(v.setStartedAt)row.dataset.setStartedAt=String(v.setStartedAt);if(v.restBeforeSec!==undefined&&v.restBeforeSec!==null)row.dataset.restBeforeSec=String(v.restBeforeSec);if(v.timingQuality)row.dataset.timingQuality=v.timingQuality; const chk=row?.querySelector('.serie-check'); if(v.concluida&&chk){chk.classList.add('checked');row.classList.add('done');if(v.completedAt)row.dataset.completedAt=String(v.completedAt);} atualizarEstadoTimingSerie(row); restaurados++; }
       });
       window.TreinoQuickFlow?.restoreSkipped(rasc);
       if(rasc.data) document.getElementById('dataTreinoAtivo').value=rasc.data; if(rasc.startedAt) window._treinoStartedAt=rasc.startedAt;
@@ -3106,7 +3109,7 @@ function salvarTreinoAtivo(sessionContext={sessionRpe:null,contextTags:[],sessio
   usar.forEach((row,idx)=>{
     const inp=row.querySelector('.ativo-carga'); const repsEl=row.querySelector('.ativo-reps');
     const ex=inp.dataset.ex, serie=parseInt(inp.dataset.serie), carga=parseFloat(inp.value), reps=parseInt(repsEl?.value)||0;
-    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,cyclePhase:treinoAtivoTemplate?.cycle174?.phase||'',exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,replaced19:row.closest('.exercicio-card').dataset.replacedEx||'',replay183:window.builder18.replaySettings(row),planned18:row.dataset.plan18?JSON.parse(row.dataset.plan18):undefined,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
+    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,cyclePhase:treinoAtivoTemplate?.cycle174?.phase||'',exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,sides20:row.dataset.sides20?JSON.parse(row.dataset.sides20):undefined,pause20:Math.round(getPausaAcumuladaAgora()/1000),replaced19:row.closest('.exercicio-card').dataset.replacedEx||'',replay183:window.builder18.replaySettings(row),planned18:row.dataset.plan18?JSON.parse(row.dataset.plan18):undefined,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
   });
   window._uxSavingSession=true;
   try { localStorage.setItem('historicoTreinoV3',JSON.stringify(historico)); } catch(e){window._uxSavingSession=false;return toast('Não foi possível salvar. Faça um backup e libere espaço de armazenamento.','error'); }
@@ -5678,7 +5681,7 @@ function copiarCargaAnterior(btn){const row=btn.closest('.serie-row'),v=row?.dat
 // ════════════════════════════════════════════════
 function abrirModalAnilhas(ex=''){const bar=document.getElementById('plateBar'),preset=document.getElementById('platePreset');if(bar)bar.value=localStorage.getItem('plateBarWeight')||'20';if(preset)preset.value=localStorage.getItem('platePreset')||'20,15,10,5,2.5,1.25';if(ex){const card=getExerciseCards().find(c=>c.dataset.ex===ex);const active=card?.querySelector('.serie-row:not(.done) .ativo-carga')||card?.querySelector('.ativo-carga');if(active?.value)document.getElementById('plateTotal').value=active.value;}calcularAnilhas();document.getElementById('modalAnilhas').classList.add('open');}
 function salvarConfigAnilhas(){localStorage.setItem('plateBarWeight',document.getElementById('plateBar')?.value||'20');localStorage.setItem('platePreset',document.getElementById('platePreset')?.value||'20,15,10,5,2.5,1.25');}
-function calcularAnilhas(){const total=parseFloat(document.getElementById('plateTotal')?.value)||0,bar=parseFloat(document.getElementById('plateBar')?.value)||0,out=document.getElementById('plateResult');if(!out)return;if(total<=0||bar<0){out.innerHTML='<div style="color:var(--text-muted);font-size:.83em;">Informe o peso total para montar a barra.</div>';return;}if(total<bar){out.innerHTML='<div style="color:var(--danger);font-size:.83em;">O peso total é menor que o peso da barra.</div>';return;}let lado=(total-bar)/2,rest=lado;const plates=(document.getElementById('platePreset')?.value||'').split(',').map(Number).filter(x=>x>0).sort((a,b)=>b-a),used=[];for(const p of plates){const n=Math.floor((rest+1e-9)/p);if(n>0){used.push([p,n]);rest=Math.round((rest-n*p)*1000)/1000;}}const stack=used.length?used.map(([p,n])=>`${n}×${p}kg`).join(' + '):'sem anilhas';const ok=rest<0.01;out.innerHTML=`<div class="plate-line"><span>Por lado</span><span class="plate-stack">${lado.toFixed(lado%1?2:0)} kg</span></div><div class="plate-line"><span>Montagem</span><span class="plate-stack">${stack}</span></div><div class="plate-line"><span>Total montado</span><span>${(total-rest*2).toFixed(2).replace(/\.00$/,'')} kg</span></div>${ok?'':`<div style="color:var(--accent);font-size:.78em;margin-top:7px;">Com essas anilhas faltam ${rest.toFixed(2)} kg de cada lado.</div>`}`;}
+function calcularAnilhas(){const total=parseFloat(document.getElementById('plateTotal')?.value)||0,bar=parseFloat(document.getElementById('plateBar')?.value)||0,out=document.getElementById('plateResult');if(!out)return;if(total<=0||bar<0){out.innerHTML='<div style="color:var(--text-muted);font-size:.83em;">Informe o peso total para montar a barra.</div>';return;}if(total<bar){out.innerHTML='<div style="color:var(--danger);font-size:.83em;">O peso total é menor que o peso da barra.</div>';return;}let lado=(total-bar)/2,rest=lado;const plates=(document.getElementById('platePreset')?.value||'').split(',').map(Number).filter(x=>x>0).sort((a,b)=>b-a),used=[];for(const p of plates){const n=Math.floor((rest+1e-9)/p);if(n>0){used.push([p,n]);rest=Math.round((rest-n*p)*1000)/1000;}}const stack=used.length?used.map(([p,n])=>`${n}×${p}kg`).join(' + '):'sem anilhas';const ok=rest<0.01;out.innerHTML=`<div class="plate-line"><span>Por lado</span><span class="plate-stack">${lado.toFixed(lado%1?2:0)} kg</span></div><div class="plate-line"><span>Montagem</span><span class="plate-stack">${stack}</span></div><div class="plate-line"><span>Total montado</span><span>${(total-rest*2).toFixed(2).replace(/\.00$/,'')} kg</span></div>${ok?'':`<div style="color:var(--accent);font-size:.78em;margin-top:7px;">Com essas anilhas faltam ${rest.toFixed(2)} kg de cada lado.</div>`}`;if(used.length)out.insertAdjacentHTML('afterbegin','<div class="stack20">'+used.map(([p,n])=>'<span style="height:'+Math.min(80,40+p*2)+'px">'+n+' × '+p+'</span>').join('')+'</div>');}
 
 // ════════════════════════════════════════════════
 // V11 — EXPORTAÇÃO CSV

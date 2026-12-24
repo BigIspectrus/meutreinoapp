@@ -39,7 +39,7 @@ class WidgetConfigActivity : AppCompatActivity() {
             if (!validId(widgetId)) { finish(); return }
             selected = savedInstanceState?.let {
                 WidgetOptions(WidgetMode.fromKey(it.getString("mode")), it.getBoolean("compact"), it.getBoolean("macros", true),
-                    WidgetAction.fromKey(it.getString("action")), it.getBoolean("translucent"), it.getBoolean("ambient", true))
+                    WidgetAction.fromKey(it.getString("action")), it.getBoolean("translucent"), it.getBoolean("ambient", true), it.getString("indicators", "123"))
             }
                 ?: optionsFor(widgetId)
             showConfiguration()
@@ -52,6 +52,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         out.putString("action", selected.primaryAction.key)
         out.putBoolean("translucent", selected.translucent)
         out.putBoolean("ambient", selected.ambient)
+        out.putString("indicators", selected.indicators)
         super.onSaveInstanceState(out)
     }
 
@@ -157,6 +158,39 @@ class WidgetConfigActivity : AppCompatActivity() {
             minHeight = dp(56)
             setOnCheckedChangeListener { _, enabled -> selected = selected.copy(ambient = enabled) }
         })
+        val metrics = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        content.addView(metrics)
+        val names = mapOf('1' to "Passos", '2' to "Sono", '3' to "Treino")
+        fun arrange() {
+            metrics.removeAllViews()
+            metrics.addView(label("Indicadores no tamanho grande", 15, "#DCE8FF"))
+            for (code in (selected.indicators + "123").toList().distinct()) {
+                val row = android.widget.LinearLayout(this)
+                val check = android.widget.CheckBox(this).apply {
+                    text = names[code]
+                    isChecked = code in selected.indicators
+                    setTextColor(Color.WHITE)
+                    setOnCheckedChangeListener { _, on ->
+                        selected = selected.copy(indicators = if (on) selected.indicators + code else selected.indicators.replace(code.toString(), ""))
+                        arrange()
+                    }
+                }
+                row.addView(check, android.widget.LinearLayout.LayoutParams(0, dp(48), 1f))
+                if (selected.indicators.indexOf(code) > 0) row.addView(android.widget.Button(this).apply {
+                    text = "↑"
+                    contentDescription = "Subir " + names[code]
+                    setOnClickListener {
+                        val order = selected.indicators.toMutableList()
+                        val i = order.indexOf(code)
+                        java.util.Collections.swap(order, i, i-1)
+                        selected = selected.copy(indicators = order.joinToString(""))
+                        arrange()
+                    }
+                })
+                metrics.addView(row)
+            }
+        }
+        arrange()
         val actionLabel = label("Botão principal do Combinado", 14, "#DCE8FF")
         val actions = RadioGroup(this)
         val actionIds = mutableMapOf<Int, WidgetAction>()
@@ -172,6 +206,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         content.addView(actions)
         fun updatePreview() {
             macros.visibility = if (selected.mode == WidgetMode.NUTRITION) View.VISIBLE else View.GONE
+            metrics.visibility = if (selected.mode == WidgetMode.COMBINED || selected.mode == WidgetMode.NUTRITION) View.VISIBLE else View.GONE
             compact.visibility = if (selected.mode == WidgetMode.COMBINED) View.GONE else View.VISIBLE
             actionLabel.visibility = if (selected.mode == WidgetMode.COMBINED) View.VISIBLE else View.GONE
             actions.visibility = actionLabel.visibility

@@ -229,7 +229,7 @@ manage.append(el('summary','','Importar e revisar duplicados'),importFood,duplic
 library.replaceChildren(mine,recipes,el('h3','label155','Adicionar à biblioteca'),create,catalog,barcode,manage);
 analytics.append(button('Metas e micronutrientes',()=>abrirMetasNutricao()),button('Relatório mensal',()=>abrirRelatorioMensalNutricao()),$('nutritionWeekly'));
 if(planner){planner.textContent='Planejar refeições';plan.append(planner)}
-plan.prepend(button('Comparar e trocar alimentos',()=>window.features18.compareFood197()),button('Quanto cabe hoje?',()=>window.features18.portions19()),button('Montar refeição por metas',()=>window.features18.compose19()),button('Metas, preparo e outras ferramentas',()=>window.features18.nutrition()));
+plan.prepend(button('Completar macros',()=>window.features18.closeMacros20()),button('Cardápio e compras',()=>window.features18.menu20()),button('Comparar e trocar alimentos',()=>window.features18.compareFood197()),button('Quanto cabe hoje?',()=>window.features18.portions19()),button('Montar refeição por metas',()=>window.features18.compose19()),button('Metas, preparo e outras ferramentas',()=>window.features18.nutrition()));
 plan.append($('coachFood'));
 q('summary',$('coachFood')).textContent='Compras e substituições';
 analytics.append($('pulseFoodTools'));

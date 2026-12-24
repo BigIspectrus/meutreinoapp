@@ -18,6 +18,34 @@ window.TreinoCompanionFeatures=(()=>{
   for(const [id,g] of recent)commands.push(['Sessão · '+(g[0].templateNome||'Treino')+' · '+g[0].data,'histórico '+g[0].data.split('-').reverse().join('/'),()=>abrirDetalhesTreino(id)]);
   for(const f of catalogoTextoRefeicao())commands.push(['Registrar · '+f.name+(f.brand?' · '+f.brand:''),'alimento',()=>abrirRegistroRapidoNutricao(f.id)]);
   for(const ex of exerciciosConhecidosToolkit())commands.push(['Histórico: '+ex,'exercicio '+ex,()=>abrirInsightsExercicio(ex)]);for(const t of getTreinosSalvos())commands.push(['Ver rotina: '+t.nome,'treino ficha '+t.nome,()=>{irParaAba('treinar');const input=document.getElementById('treinoBusca');if(input){input.value=t.nome;filtrarTreinosUI();}const card=[...document.querySelectorAll('#treinoSelector .treino-card-btn')].find(el=>String(el.dataset.id)===String(t.id));card?.scrollIntoView({block:'center'});}]);}
+    if(query.length>=3){
+      const today=hoje(),answer=(label,action)=>commands.unshift([label,query,action]);
+      if(/ontem/.test(query)&&/cal|comi|aliment/.test(query)){
+       const rows=getRegistrosNutricao().filter(r=>r.date===dataOffsetNutricao(today,-1));
+       answer(rows.length?'Ontem · '+Math.round(rows.reduce((n,r)=>n+Number(r.kcal||0),0))+' kcal registradas':'Ontem · sem alimentos registrados',()=>irParaAba('nutricao'))
+      }
+      if(/peso|pesava/.test(query)){
+       const month=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'].findIndex(m=>query.includes(m));
+       const year=query.match(/20[0-9]{2}/)?.[0];
+       const rows=Object.entries(getPesosParaTendencia()).filter(([d,r])=>r.kg>0&&(month<0||+d.slice(5,7)===month+1)&&(!year||d.startsWith(year))).sort(([x],[y])=>y.localeCompare(x));
+       if(rows.length)answer(rows[0][0].split('-').reverse().join('/')+' · '+rows[0][1].kg+' kg',openWeight)
+      }
+      if(/cardio/.test(query)){
+       const start=dataOffsetNutricao(today,-6),rows=(getAtividadeHealth().sessions||[]).filter(r=>r.date>=start&&r.date<=today);
+       answer('Últimos 7 dias · '+rows.length+' cardios registrados',()=>irParaAba('cardio'))
+      }
+      if(/carga|ultimo treino|recorde/.test(query)){
+       const words=query.split(' ').filter(w=>w.length>2&&!['qual','maior','minha','carga','ultimo','treino','com','foi','recorde','maxima'].includes(w));
+       const best=new Map();
+       for(const r of getHist()){
+        const name=normalize(r.exercicio||'');if(!words.every(w=>name.includes(w)))continue;
+        const mode=tipoCargaRegistro(r),key=[name,mode,r.machine17].join('|'),old=best.get(key);
+        if(!old||(/ultimo treino/.test(query)?r.data>old.data:+r.carga>+old.carga))best.set(key,r)
+       }
+       for(const r of [...best.values()].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,3).reverse())
+        answer([r.exercicio,r.machine17,r.data.split('-').reverse().join('/'),r.carga+' × '+r.reps,EXERCISE_LOAD_MODES[tipoCargaRegistro(r)]?.label].filter(Boolean).join(' · '),()=>features18.session20())
+      }
+    }
     const results=commands.filter(([label,tags])=>query.split(/\s+/).every(word=>normalize(label+' '+tags).includes(word))).slice(0,20),host=document.getElementById('commandSearchResults');host.replaceChildren();if(!results.length){host.textContent='Nenhuma ação encontrada. Tente palavras como peso, refeição, treino ou PC.';return;}for(const [label,,action] of results){const button=document.createElement('button');button.type='button';button.className='command-result';button.setAttribute('role','listitem');button.textContent=label;button.onclick=()=>{fecharModal('modalCommandSearch');action();};host.appendChild(button);}}
   function renderWeightRhythm(section){let host=section.querySelector('.weight-rhythm');if(!host){host=document.createElement('div');host.className='weight-rhythm';section.appendChild(host);}const weights=getPesosParaTendencia(),all=Object.keys(weights).sort(),latest=all.at(-1);if(!latest){host.replaceChildren();return;}const end=Date.parse(latest+'T00:00:00Z'),days=date=>(end-Date.parse(date+'T00:00:00Z'))/86400000,split=(lo,hi)=>Object.fromEntries(Object.entries(weights).filter(([date])=>days(date)>=lo&&days(date)<=hi));
     const recent=TreinoWeightProjection.model(split(0,29),hoje(),30),previous=TreinoWeightProjection.model(split(30,59),hoje(),30);if(!recent.ready||!previous.ready){host.innerHTML='<details class="activity-disclosure"><summary>Mudança de ritmo do peso</summary><p>Compara os 30 dias até a última pesagem com os 30 dias anteriores. Cada período precisa de pelo menos 4 pesagens em 14 dias e 3 semanas. Ainda falta base distribuída em um dos períodos.</p></details>';return;}
