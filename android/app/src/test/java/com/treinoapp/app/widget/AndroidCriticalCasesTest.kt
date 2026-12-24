@@ -151,4 +151,26 @@ class AndroidCriticalCasesTest {
         assertEquals(6, snapshot.readStatus.size)
         snapshot.readStatus.values.forEach { assertEquals("unavailable", it.state); assertNull(it.readAt) }
     }
+
+    @org.junit.Test fun incrementalRevisionsPreserveUnchangedPartsAndRejectCorruption() {
+        val history = com.treinoapp.app.HistoryStore(context)
+        try {
+            val big = "treino".repeat(50000)
+            val initial = org.json.JSONObject().put("hist",big).put("weight","1")
+            history.commit(initial,false)
+            val first = history.list().getJSONObject(0).getLong("id")
+            history.commit(initial,false)
+            org.junit.Assert.assertEquals(1,history.list().length())
+            history.commit(org.json.JSONObject().put("weight","2"),false)
+            org.junit.Assert.assertEquals("1",history.restore(first).getString("weight"))
+            repeat(13) { history.commit(org.json.JSONObject().put("weight",(it+3).toString()),false) }
+            org.junit.Assert.assertEquals(12,history.list().length())
+            val last = history.list().getJSONObject(0).getLong("id")
+            org.junit.Assert.assertEquals(big,history.restore(last).getString("hist"))
+            history.writableDatabase.execSQL("DELETE FROM parts WHERE seq=1")
+            org.junit.Assert.assertTrue(runCatching { history.restore(last) }.isFailure)
+            history.commit(null,true)
+            org.junit.Assert.assertEquals(0,history.list().length())
+        } finally { history.close() }
+    }
 }

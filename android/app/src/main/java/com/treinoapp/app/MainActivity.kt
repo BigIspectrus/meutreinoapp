@@ -140,6 +140,7 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         healthRepository = HealthConnectRepository(this)
         registerPlugin(Privacy17::class.java)
+        registerPlugin(Device18::class.java)
         registerPlugin(TreinoNativePlugin::class.java)
         registerPlugin(FoodLabelPlugin::class.java)
         registerPlugin(com.treinoapp.app.nativebridge.LocalNetworkPlugin::class.java)

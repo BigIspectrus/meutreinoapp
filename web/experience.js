@@ -220,6 +220,7 @@ window.Experience=Experience;
  let touch;
  document.addEventListener('touchstart',e=>{
   touch=null;
+  if(document.body.classList.contains('noSwipe18')||document.querySelector('dialog[open]'))return;
   if(e.touches.length!==1||e.target.closest('input,select,textarea,button,canvas,.modal-overlay,svg,.v-tabs,.drag151,[contenteditable],.nutrition-entry,.activity-period'))return;
   const t=e.touches[0];if(t.clientX<30||t.clientX>innerWidth-30)return;
   const type=_currentTab==='progresso'?_currentSubTab:_currentTab;

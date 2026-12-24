@@ -79,7 +79,10 @@ function changes(){
  }
 }
 async function audit(){
- page('Integridade e atualizações');link('Versões anteriores e lixeira',changes);
+ page('Cópias e restauração');
+ if(window.storage18)link('Cópias incrementais',copies);
+ link('Edições e lixeira',changes);
+ body.append(btn('Exportar backup',go(exportarBackup)),btn('Importar, configurar e compartilhar',go(()=>{irParaAba('config');abrirCategoriaConfig('dados')})));
  const file=field('Conferir backup sem importar','file');file.accept='.json,application/json';
  const feedback=el('p');body.append(feedback);
  file.onchange=async()=>{try{feedback.textContent='Estrutura reconhecida · '+check17(JSON.parse(await file.files[0].text()))}catch{feedback.textContent='Arquivo inválido ou incompatível.'}};
@@ -91,7 +94,10 @@ async function audit(){
   const d=rows.map(r=>r.date).filter(Boolean).sort().at(-1);
   note(label+' · '+(d?'último registro em '+day(d):'sem registros'))
  }
- section('Versão '+APP_VERSION);
+ }
+function updates(){
+ page('Atualizações · '+APP_VERSION);
+ note('Baixe o arquivo do celular no GitHub. Pode ser necessário entrar na sua conta.');
  const status=el('p');body.append(btn('Consultar GitHub',async()=>{
  status.textContent='Consultando…';
  try{
@@ -102,6 +108,10 @@ async function audit(){
  const a=el('a','Ver arquivos no GitHub');a.href='https://github.com/BigIspectrus/meutreinoapp/actions/runs/'+Number(run.id);a.target='_blank';a.rel='noopener';status.append(el('br'),a);
  const artifacts=await fetch('https://api.github.com/repos/BigIspectrus/meutreinoapp/actions/runs/'+Number(run.id)+'/artifacts',{cache:'no-store'});
  const artifact=(await artifacts.json()).artifacts?.find(x=>x.name==='TreinoApp-Beta-'+run.head_sha&&!x.expired);
+ if(artifact?.id){
+  const download=el('a','Baixar ZIP do celular');download.href=a.href+'/artifacts/'+Number(artifact.id);
+  download.target='_blank';download.rel='noopener';status.append(el('br'),download)
+ }
  if(artifact?.digest?.startsWith('sha256:')&&crypto.subtle){
   const zip=field('Conferir ZIP do celular baixado pelo GitHub','file','',status),verified=el('span');zip.accept='.zip';status.append(verified);
   zip.onchange=async()=>{
@@ -116,6 +126,7 @@ async function audit(){
  }
  }catch{status.textContent='Consulta indisponível. Tente novamente mais tarde.'}
  }),status);
+ installUpdate();
 }
 window.learn17=(q,id)=>{const a=new Map(read().choices||[]);a.delete(q);if(id)a.set(q,id);save({choices:[...a].slice(-180)})};
 window.choice17=q=>new Map(read().choices||[]).get(q);
@@ -372,8 +383,71 @@ function recovery(){
  }
  body.append(btn('FC e recuperação por sessão',go(()=>openPerformance154())))
 }
+function routes(){
+ page('Comparar percursos');
+ const sessions=(getAtividadeHealth().sessions||[]).filter(s=>s.id&&s.minutes>0).sort((a,b)=>b.date.localeCompare(a.date));
+ if(!sessions.length)return note('Sincronize as caminhadas, corridas ou pedaladas pelo Health Connect para começar.');
+ note('Dê o mesmo nome às atividades do mesmo trajeto. A comparação usa modalidade e percurso, sem salvar localização.');
+ const kinds=[...new Set(sessions.map(s=>s.kind))],kind=select('Modalidade',kinds.map(k=>[k,TreinoActivityData.kinds[k]||k]));
+ const activity=select('Atividade',[]),name=field('Nome do percurso','text'),suggestions=el('datalist'),results=el('div');
+ suggestions.id='routes18';name.setAttribute('list',suggestions.id);name.maxLength=70;
+ const label=s=>day(s.date)+' · '+(s.title||'')+' '+fmt(s.minutes)+' min · '+(s.distanceComplete?fmt(s.distanceMeters/1000,2)+' km':'sem distância completa')+(s.avgHr?' · '+fmt(s.avgHr)+' bpm':'');
+ const speed=s=>s.distanceComplete&&s.distanceMeters>0?s.distanceMeters*.06/s.minutes:null;
+ function pick(){name.value=read().routes?.[activity.value]||''}
+ function draw(){
+ const map=read().routes||{},items=sessions.filter(s=>s.kind===kind.value),current=activity.value;
+ activity.replaceChildren(...items.map((s,i)=>new Option((i+1)+'. '+label(s)+(map[s.id]?' · '+map[s.id]:''),s.id)));
+ if(items.some(s=>String(s.id)===current))activity.value=current;
+ pick();results.replaceChildren();suggestions.replaceChildren();
+ const groups=group(items.filter(s=>typeof map[s.id]==='string'&&map[s.id]),s=>normalizarBuscaNutricao(map[s.id]));
+ for(const list of groups.values()){
+  const title=map[list[0].id];suggestions.append(new Option(title,title));
+  section(title+' · '+list.length,results);
+  if(list.length<2){note('Marque outra atividade neste percurso.',results);continue}
+  const [last,before]=list;
+  const compare=(a,b,unit)=>a>0&&b>0?(a>b?'+':'')+fmt(a-b,2)+' '+unit:'—';
+  note('Última × anterior · '+compare(last.minutes,before.minutes,'min')+' · '+compare(speed(last),speed(before),'km/h')+' · '+compare(last.avgHr,before.avgHr,'bpm'),results);
+  const valid=list.filter(s=>speed(s)>0);
+  if(valid.length){const best=valid.reduce((a,b)=>speed(a)>speed(b)?a:b);note('Mais rápida · '+fmt(speed(best),2)+' km/h em '+day(best.date),results)}
+  const details=el('details');details.append(el('summary','Ver atividades'));for(const r of list)note(label(r),details);results.append(details)
+ }
+ }
+ kind.onchange=draw;activity.onchange=pick;
+ body.append(suggestions,btn('Salvar percurso',()=>{
+ const routes={...read().routes},text=name.value.trim();if(!activity.value||!text)return toast('Informe o nome do percurso.','info');
+ routes[activity.value]=text;if(save({routes}))draw()
+ }),btn('Desvincular atividade',()=>{const routes={...read().routes};delete routes[activity.value];if(save({routes}))draw()}),results);draw()
+}
+async function copies(){
+ page('Cópias incrementais');
+ note('Até 12 versões locais. Cada cópia reutiliza os dados que não mudaram. As fotos ficam separadas. Exporte uma cópia antes de trocar de aparelho.');
+ const out=el('div');body.append(btn('Exportar backup',go(exportarBackup)),out);
+ try{
+ const {items,failed}=await storage18.list();
+ if(failed)note('A cópia mais recente falhou. Verifique o espaço disponível.',out);
+ if(!items.length)note('Nenhuma versão anterior disponível.',out);
+ for(const v of items){
+ const b=btn('Versão '+v.id+' · '+new Date(v.stamp).toLocaleString('pt-BR'),async()=>{
+ b.disabled=true;
+ try{await storage18.restore(v.id)}catch(e){note(e.message||'Falha ao restaurar.',out)}finally{b.disabled=false}
+ });out.append(b)
+ }
+ }catch{note('Histórico local indisponível.',out)}
+}
+function installUpdate(){
+ const device=window.Capacitor?.Plugins?.Device18;
+ if(!device||!isNativeAndroid())return;
+ const msg=el('p');
+ body.append(btn('Instalar ZIP ou APK baixado',async()=>{
+  if(treinoAtivoTemplate||rascunhoRefeicaoPendente()){msg.textContent='Conclua o treino ou a refeição antes de atualizar.';return}
+  try{
+   if(!await salvarSnapshotSeguro('antes_atualizacao'))throw Error('Não foi possível guardar uma cópia de segurança.');
+   await device.chooseUpdate()
+  }catch(e){msg.textContent=e.message}
+ }),msg)
+}
 function cardio(){
- page('Eficiência por modalidade');const a=getAtividadeHealth();
+ page('Eficiência por modalidade');link('Comparar percursos',routes);const a=getAtividadeHealth();
  const date=now(),info=painelSaudeWidget(getHist(),date),activities=(a.sessions||[]).filter(x=>x.date===date);
  const calories=values(activities,'kcal');
  section('Gastos de hoje');note('Treino sincronizado · '+fmt(info.workoutKnown?info.workoutKcal:null,0)+' kcal · Cardio · '+fmt(calories.length?sum(calories):null,0)+' kcal');
@@ -554,8 +628,8 @@ function daily(){
  link('Comparar com outras semanas',reports)
 }
 function controls(){
- page('Preferências pessoais');
- const pref=read(),options={motion:'Reduzir movimentos',feedback:'Vibrar ao registrar',quick:'Atalho de resumo pessoal no Início'};
+ page('Privacidade e gestos');
+ const pref=read(),options={motion:'Reduzir movimentos',swipeOff:'Desativar troca de dia ao deslizar',feedback:'Vibrar ao registrar',quick:'Atalho de resumo pessoal no Início'};
  for(const [k,label] of Object.entries(options)){
   const c=field(label,'checkbox');c.checked=!!pref[k];
   c.onchange=()=>{if(save({[k]:c.checked}))apply()}
@@ -569,7 +643,7 @@ function controls(){
  gate.status().then(x=>{lock.checked=x.enabled;lock.disabled=false}).catch(()=>lock.parentNode.hidden=true);
  lock.onchange=async()=>{try{await gate.setLock({enabled:lock.checked})}catch{lock.checked=!lock.checked;toast('Configure um bloqueio de tela no Android.','info')}}
  }
- link('Integridade e atualizações',audit)
+
 }
 function hub(){
  page('Ferramentas pessoais');
@@ -577,13 +651,35 @@ function hub(){
 }
 window.tools17=hub;
 const nav=document.querySelector('.v-settings');
-nav.append(btn('Ferramentas pessoais',hub),btn('Segurança e versões',controls));
-document.querySelector('.v-library').append(btn('Simular e comparar alimentos',nutrition));
+const legacyBackup=[...nav.children].find(n=>n.textContent==='Relatórios e backup');
+if(legacyBackup)legacyBackup.textContent='Relatórios e arquivos';
+const search=nav.querySelector('input[type=search]');
+const shortcuts=[['Privacidade e gestos',controls,'biometria bloqueio vibração movimento relógio'],['Cópias e restauração',audit,'backup restaurar importar lixeira versões'],['Atualizações',updates,'instalar apk github versão']];
+for(const [label,fn,tags] of shortcuts){
+ const b=btn(label,fn);
+ if(fn===controls)document.getElementById('appearance155').after(b);
+ else if(fn===audit)document.getElementById('diagnostic155').before(b);
+ else nav.append(b);
+ search?.addEventListener('input',()=>{const term=normalizarBuscaNutricao(search.value);b.hidden=!!term&&!normalizarBuscaNutricao(label+' '+tags).includes(term)})
+}
+window.features18={daily,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
+ page('Corpo');link('Gasto estimado',energy);link('Medidas e marcos',log);link('Fotos de evolução',()=>photos())
+}};
+window.find18=[
+ ['Treino com tempo limitado','curto minutos',shortSession],['Aparelhos e regulagens','máquina exercício foto carga',exercise],
+ ['Comparar percursos','cardio bicicleta caminhada corrida rota',routes],['Gasto estimado','peso metabolismo calorias',energy],
+ ['Medidas e marcos','cintura corpo',log],['Fotos de evolução','corpo progresso',()=>photos()],
+ ['Recuperação e desempenho','sono fadiga descanso',recovery],['Simular alimentação','macros dieta refeições',()=>simulate(false)],
+ ['Converter cru e preparado','receita rendimento',()=>simulate(true)],['Atualizações','instalar apk github versão',updates],
+ ['Edições e lixeira','desfazer recuperar excluídos',changes],['Comparar períodos','mês ano evolução',reports]
+];
+
+document.querySelector('.v-library').prepend(btn('Comparar alimentos',compareFoods));
 const access=btn('Meu resumo',daily);
 $('homeSlotShortcuts').after(access);
 let feedback=false;
 function apply(){
- const p=read();document.body.classList.toggle('reduced17',!!p.motion);feedback=!!p.feedback;access.hidden=!p.quick
+ const p=read();document.body.classList.toggle('noSwipe18',!!p.swipeOff);document.body.classList.toggle('reduced17',!!p.motion);feedback=!!p.feedback;access.hidden=!p.quick
 }
 apply();
 document.addEventListener('click',e=>{

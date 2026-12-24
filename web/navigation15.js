@@ -72,9 +72,14 @@ function displayStats(){
  for(const [name,...nodes] of [['Corpo',items[0]],['Desempenho',items[1]],['Saúde',...items.slice(2,5)],['Nutrição',items[5]]]){
   const section=el('section');section.append(el('h3','label155',name),...nodes);categories.append(section);
  }
+ const feature=(title,id)=>button(title,()=>window.features18[id](),'action18');
+ const groups18=categories.children;
+ groups18[0].append(feature('Medidas, fotos e gasto estimado','body'));
+ groups18[1].append(feature('Recuperação e rendimento','recovery'));
+ groups18[2].append(feature('Modalidades e percursos','cardio'));
  const exportBtn=button('Exportar',()=>window.openPerformance154('export'),'export16');
  const header=el('div','head16');header.append(el('strong','','Resumo do período'),exportBtn);
- hub.append(header,toolbar,categories,top,button('Ferramentas pessoais',()=>window.tools17()));
+ hub.append(header,toolbar,feature('Comparar períodos','reports'),categories,top);
  const more=el('details','section155');
  more.append(el('summary','','Ferramentas de treino'));
  for(const [id,name] of Object.entries({metas:'Metas de carga e previsões',streak:'Frequência e recordes',rm:'Aquecimento e calculadora de 1RM'}))more.append(button(name,()=>overview(id)));
@@ -121,6 +126,9 @@ toggle.setAttribute('role','button');toggle.tabIndex=0;
 toggle.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle.click()}};
 extra.append(timer,$('notifBanner'));utility.append(toggle,extra);
 train.insertBefore(utility,models);
+const trainExtras=el('div','extras18');
+trainExtras.append(button('Treino curto',()=>window.features18.shortSession(),'action18'),button('Ciclos e aparelhos',()=>window.features18.training(),'action18'));
+train.prepend(trainExtras);
 const controls=[...train.children].filter(n=>n!==$('treinoAtivoCard')&&n!==models&&n!==equipment);
 const trainPage=switcher(train,['Fichas','Editar fichas','Exercícios'],i=>{
  controls.forEach(n=>n.classList.toggle('v-off',i!==0));
@@ -157,7 +165,7 @@ if(erase){
  const danger=el('details','section155');erase.before(danger);
  danger.append(el('summary','','Excluir dados do aparelho'),erase);
 }
-const groups={perfil:'Meu perfil e tema',treinos:'Controles de treino',health:'Health Connect e relógio',dados:'Relatórios e backup',app:'Aplicativo e versão'};
+const groups={perfil:'Meu perfil e tema',treinos:'Controles de treino',health:'Health Connect e relógio',dados:'Relatórios e backup',app:'Sobre o aplicativo'};
 const settingsNav=el('section','v-settings');
 q(':scope>.section-heading',more)?.classList.add('v-off');
 q('.settings-hub',more).after(settingsNav);
@@ -219,6 +227,7 @@ manage.append(el('summary','','Importar e revisar duplicados'),importFood,duplic
 library.replaceChildren(mine,recipes,el('h3','label155','Adicionar à biblioteca'),create,catalog,barcode,manage);
 analytics.append(button('Metas e micronutrientes',()=>abrirMetasNutricao()),button('Relatório mensal',()=>abrirRelatorioMensalNutricao()),$('nutritionWeekly'));
 if(planner){planner.textContent='Planejar refeições';plan.append(planner)}
+plan.prepend(button('Simular, copiar ou calcular porções',()=>window.features18.nutrition()));
 plan.append($('coachFood'));
 q('summary',$('coachFood')).textContent='Compras e substituições';
 analytics.append($('pulseFoodTools'));

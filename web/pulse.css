@@ -657,3 +657,13 @@ body #nutritionMeals .nutrition-meal summary{min-height:58px;padding-block:12px}
 .gallery17 img{display:block;width:100%;height:auto}
 .gallery17 button{display:block;min-width:0}
 .reduced17 *{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}
+
+.extras18{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+body.workout-mode .extras18,.extras18.v-off{display:none!important}
+.action18{border:0;background:transparent;color:var(--primary);font:inherit;font-weight:600;font-size:.88rem;min-height:44px;padding:8px 6px;line-height:1.35;text-align:left;white-space:normal}
+.extras18 .action18{flex:1 0 115px;text-align:center;background:var(--surface);border-radius:14px}
+.categories16 .action18{width:100%;border-top:1px solid var(--border)}
+#sub-central>.action18{width:100%;margin:-6px 0 6px;text-align:center}
+.lab17 summary{min-height:44px;padding-block:10px;cursor:pointer}
+.lab17 input[type=checkbox]{float:none;vertical-align:middle;margin-left:10px}
+.lab17 button{white-space:normal;overflow-wrap:break-word}

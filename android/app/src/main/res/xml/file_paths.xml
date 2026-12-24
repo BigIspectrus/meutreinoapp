@@ -2,4 +2,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="shared_files" path="shared/" />
     <cache-path name="food_labels" path="food-labels/" />
+    <cache-path name="app_updates" path="updates/" />
 </paths>
