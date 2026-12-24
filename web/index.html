@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="18.2.1">
-  <meta name="treinoapp-build" content="2026.12.24.6">
+  <meta name="treinoapp-version" content="18.3.0">
+  <meta name="treinoapp-build" content="2026.12.24.7">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1042,7 +1042,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Repetir treino agora preserva os grupos completos, intervalos e incrementos das novas sessões. A retomada prioriza a série em andamento. No treino livre, o RIR de aquecimento ou aproximação fica só na série inicial.</p></div>
+      <p>Nova tela de treino • Toque no cronômetro para ajustar o descanso. Toque em uma série concluída para corrigi-la ou numa pendente para alterar o planejamento. O histórico agora fica em um só lugar.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2309,14 +2309,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '18.2.1';
-const APP_BUILD = '2026.12.24.6';
+const APP_VERSION = '18.3.0';
+const APP_BUILD = '2026.12.24.7';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v18.2.1-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v18.3.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -6814,5 +6814,6 @@ setInterval(()=>{if(isNativeAndroid()&&treinoAtivoTemplate&&!document.hidden)rec
 <script src="./storage18.js"></script>
 <script src="./tools17.js"></script>
 <script src="./builder18.js"></script>
+<script src="./focus183.js"></script>
 </body>
 </html>

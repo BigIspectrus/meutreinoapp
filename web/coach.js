@@ -123,24 +123,11 @@ renderizarTelaPeso=function(){
  $('weightPageSummary').insertAdjacentHTML('afterend','<p class="nutrition-note" id="coachWeight">'+(a.length?'Média de 7 dias · '+fmt(avg(a))+' kg ('+a.length+' pesagens)':'Sem pesagens na semana')+(a.length>=2&&b.length>=2?' · '+fmt(avg(a)-avg(b))+' kg em relação aos 7 dias anteriores':'')+'</p>');
  document.querySelectorAll('#coachWeight').forEach((e,i)=>{if(i)e.remove()});
 };
-const bar=$('oneHandWorkout'),line=document.createElement('div');line.id='coachLive';$('pulseTrack').after(line);
-let token='',previous=[],suggestion='';
-function live(){
- const state=_oneHandState,row=state?.row;
- if(!row||bar.hidden){line.hidden=true;return}
- const ex=state.card.dataset.ex,mode=capturarTipoCargaSerie(row).mode,key=[state.sessionId,state.token,mode].join('/');
- if(token!==key){token=key;const gs=history(ex,mode);previous=gs.find(g=>g[0]?.templateId===treinoAtivoTemplate?.id)||[];suggestion=treinoAtivoTemplate?.cycle174?.phase==='light'?'Semana de volume reduzido':advice(ex,mode,gs,treinoAtivoTemplate?.id)}
- const prev=previous.find(r=>+r.numSerie===numeroSerieSessao(row)),start=Number(row.dataset.setStartedAt);
- const weight=row.querySelector('.ativo-carga').value,reps=row.querySelector('.ativo-reps').value;
- let msg=previous.length?suggestion:'';
- if(prev&&weight&&reps&&work(prev)&&!suggestion.startsWith('Sugestão')){
-  const dw=+weight-Number(prev.carga),dr=+reps-Number(prev.reps);
-  msg=dw===0?(dr===0?'Igual à última sessão':(dr>0?'+':'')+dr+' reps na mesma carga'):(dw>0?'+':'')+fmt(dw)+(mode==='plates'?' placas':' kg')+' · '+(dr>0?'+':'')+dr+' reps';
- }
- if(start&&state.action==='complete')msg='Em execução · '+Math.max(0,Math.floor((Date.now()-start)/1000))+' s'+(msg?'  |  '+msg:'');
- line.hidden=!msg||state.action==='resume';if(line.textContent!==msg)line.textContent=msg;
-}
-setInterval(()=>{if(!document.hidden&&treinoAtivoTemplate&&_currentTab==='treinar')live()},500);
+window.advice183=(ex,mode)=>{
+ const groups=history(ex,mode);
+ if(!groups.length)return '';
+ return treinoAtivoTemplate?.cycle174?.phase==='light'?'Semana de volume reduzido':advice(ex,mode,groups,treinoAtivoTemplate?.id)
+};
 new MutationObserver(()=>{
  if(!$('modalResumoSessao').classList.contains('open'))return;
  const groups=sessions(getHist()),rows=groups.find(g=>g[0].sessionId===window._lastFinishedSessionId)||[];

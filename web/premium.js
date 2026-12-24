@@ -25,11 +25,11 @@ function reorder(items,label,commit){
  })
  }show();return list
 }
-const bar=$('oneHandWorkout'),action=$('oneHandMainAction'),info=make('small','','compare152'),mini=btn('',()=>irParaAba('treinar'));
+const bar=$('oneHandWorkout'),action=$('oneHandMainAction'),mini=btn('',()=>irParaAba('treinar'));
 mini.id='mini152';mini.hidden=true;document.body.append(mini);
 const focus=()=>{const on=get('focus',false);bar.classList.toggle('focus152',on);toggle.textContent=on?'Ver tudo':'Foco'};
 const toggle=btn('',()=>{put('focus',!get('focus',false));focus()});focus();window.focus16=toggle;
-const controls=make('div','','controls152');
+
 window.order16=()=>{
  const cards=getExerciseCards(),parent=cards[0]?.parentElement;
  if(!parent||cards.some(c=>c.parentElement!==parent))return;
@@ -40,31 +40,11 @@ window.order16=()=>{
  salvarRascunho();agendarTreinoUmaMao()
  }))
 };
-bar.append(controls);$('oneHandFields').after(info);
-let lastToken,prior,started,session,completed;
 setInterval(()=>{
  if(document.hidden)return;
  const s=_oneHandState,rest=Math.max(0,Math.ceil((_timerEndTime-Date.now())/1000));
  mini.hidden=!treinoAtivoTemplate||_currentTab==='treinar'||!rest||!timerRestante||!!window._treinoPaused;
  if(!mini.hidden)mini.textContent='Descanso · '+Math.floor(rest/60)+':'+String(rest%60).padStart(2,'0')+' ›';
- if(!treinoAtivoTemplate||!s?.row||_currentTab!=='treinar')return;
- const rows=linhasValidasTreino(),done=rows.filter(r=>r.querySelector('.serie-check.checked')).length;
- if(session!==s.sessionId||!started){started=Date.now();session=s.sessionId;completed=done;lastToken=null}
- const mode=capturarTipoCargaSerie(s.row).mode;
- if(lastToken!==s.token+mode){
- lastToken=s.token+mode;
- const prev=obterUltimaSessao(getHist().filter(r=>r.exercicio===s.card.dataset.ex&&(r.machine17||'')===(window.machineName17?.(s.card.dataset.ex)||'')&&tipoCargaRegistro(r)===mode))?.[1]||[];
- prior=prev[all('.serie-row',s.card).indexOf(s.row)];
- }
- const weight=Number($('oneHandWeight').value),delta=prior?.carga>0&&weight>0?(weight/prior.carga-1)*100:null;
- const reps=Number($('oneHandReps').value),previousReps=Number(prior?.reps??prior?.repeticoes);
- const change=reps>0&&previousReps>0?reps-previousReps:0;
- const line=prior?'Anterior · '+prior.carga+' × '+(prior.reps??prior.repeticoes??'—')+(prior.rir!=null?' · RIR '+prior.rir:'')+(delta?' · '+(delta>0?'+':'')+fmt(delta)+'%':'')+(change?' · '+(change>0?'+':'')+change+' reps':''):'';
- info.classList.toggle('changed161',!!(change||delta));
- const count=done-completed,elapsed=(Date.now()-started)/60000;
- const mins=count>0?(elapsed+1.5)/(count+1)*(rows.length-done):null;
- const text=[line,mins>=1?'Faltam cerca de '+Math.round(mins)+' min':''].filter(Boolean).join(' · ');
- if(info.textContent!==text)info.textContent=text;
 },650);
 let held,ignoreRelease=false;
 action.addEventListener('click',e=>{
@@ -318,11 +298,8 @@ if(today){
   }))
  }
  window.machine16=setup;
- const progress=make('div','','segments153'),clock=make('small','','clock153'),note=make('small','','note153');
- $('oneHandSetNumber').after(clock,progress);$('oneHandExercise').after(note);
- let signature='';
- function editLast(){
-  const row=_ultimaSerieConcluida;
+ function editLast(selected){
+  const row=selected?.matches?.('.serie-row')?selected:_ultimaSerieConcluida;
   if(!row?.isConnected||!row.querySelector('.serie-check.checked'))return;
   const fields=['.ativo-carga','.ativo-reps','.ativo-rir'].map(q=>row.querySelector(q));
   if(fields.some(x=>!x))return;
@@ -330,47 +307,22 @@ if(today){
   const [w,r,effort]=fields.map(x=>{const y=x.cloneNode(true);y.removeAttribute('id');y.removeAttribute('class');y.removeAttribute('onchange');y.removeAttribute('oninput');y.value=x.value;y.disabled=y.readOnly=false;return y});
   w.step='any';r.min=1;r.step=1;r.required=true;
   const error=make('small');
-  open('Corrigir série '+numeroSerieSessao(row),row.closest('.exercicio-card').dataset.ex,$('oneHandWeightLabel').textContent,w,'Repetições',r,'RIR',effort,error,btn('Salvar correção',()=>{
-   if(!row.isConnected||row!==_ultimaSerieConcluida||!row.querySelector('.serie-check.checked')||fields.some((x,i)=>x.value!==values[i]))return dialog.close();
-   if(!r.checkValidity()||!w.checkValidity()||Number(w.value)<0||values[0]&&!w.value){error.textContent='Confira a carga e as repetições.';return}
+  open('Corrigir série '+numeroSerieSessao(row),row.closest('.exercicio-card').dataset.ex,EXERCISE_LOAD_MODES[capturarTipoCargaSerie(row).mode].field,w,'Repetições',r,'RIR',effort,error,btn('Salvar correção',()=>{
+   if(!row.isConnected||!row.querySelector('.serie-check.checked')||fields.some((x,i)=>x.value!==values[i]))return dialog.close();
+   if(!r.checkValidity()||!w.checkValidity()||Number(w.value)<0||!w.value||(capturarTipoCargaSerie(row).mode==='plates'&&!Number.isInteger(+w.value))||(capturarTipoCargaSerie(row).mode==='body'&&+w.value!==0)){error.textContent='Confira a carga e as repetições.';return}
    fields.forEach((x,i)=>{x.value=[w,r,effort][i].value;x.dispatchEvent(new Event('change',{bubbles:true}))});
    salvarRascunho();agendarTreinoUmaMao();dialog.close();haptic(20)
   }))
  }
- const last=btn('Última série',()=>{
-  const row=_ultimaSerieConcluida;if(!row?.isConnected)return;
-  open('Última série',row.closest('.exercicio-card').dataset.ex+' · '+numeroSerieSessao(row),btn('Corrigir valores',editLast),btn('Desfazer conclusão',()=>{dialog.close();if(row===_ultimaSerieConcluida)desfazerUltimaSerie()}))
- });
- controls.append(last);last.hidden=true;
+ window.correct183=editLast;
  const oldPrepare=prepararAcoesDescanso;
  prepararAcoesDescanso=function(row){
   oldPrepare(row);haptic([18,45,24]);
-  if(!document.body.classList.contains('quiet-motion')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)progress.animate([{opacity:.3},{opacity:1}],{duration:390})
  };
  const summaryModal=$('modalResumoSessao');
  new MutationObserver(()=>{if(summaryModal.classList.contains('open'))haptic([50,60,80])}).observe(summaryModal,{attributes:true,attributeFilter:['class']});
  const setError=$('oneHandSetError');
  new MutationObserver(()=>{if(setError.textContent)haptic([28,55,28,55,28])}).observe(setError,{childList:true});
- setInterval(()=>{
-  if(document.hidden||!treinoAtivoTemplate||_currentTab!=='treinar')return;
-  const s=_oneHandState;
-  last.hidden=!_ultimaSerieConcluida?.isConnected||!_ultimaSerieConcluida.querySelector('.serie-check.checked');
-  if(!s?.row){clock.textContent='';progress.replaceChildren();note.textContent='';signature='';return}
-  const {card,row}=s,rows=all('.serie-row',card).filter(r=>r.dataset.skipped!=='1'),name=card.dataset.ex;
-  const positions=rows.map(r=>r===row?'now':r.querySelector('.serie-check.checked')?'done':'wait');
-  const config=get('machine:'+name,''),key=JSON.stringify([s.token,positions,config,s.action,s.rest>0]);
-  if(key!==signature){
-   signature=key;
-   progress.replaceChildren(...positions.map(k=>make('i','',k)));
-   progress.setAttribute('aria-label','Série '+(rows.indexOf(row)+1)+' de '+rows.length);
-   const prev=s.rest>0?obterUltimaSessao(getHist().filter(e=>e.exercicio===name&&(e.machine17||'')===(window.machineName17?.(name)||'')&&tipoCargaRegistro(e)===capturarTipoCargaSerie(row).mode))?.[1]?.[rows.indexOf(row)]:null;
-   note.textContent=[config,prev?'Última vez · '+textoCargaCurta(prev)+' × '+prev.reps:''].filter(Boolean).join(' · ');
-   note.onclick=setup
-  }
-  const seconds=Math.max(0,Math.floor((Date.now()-Number(row.dataset.setStartedAt))/1000));
-  const stamp=s.action==='complete'&&Number.isFinite(seconds)?' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'';
-  if(clock.textContent!==stamp)clock.textContent=stamp
- },500);
  let delTimer,delLoop;
  document.addEventListener('pointerdown',e=>{
   const key=e.target.closest('#pulsePad [data-key="⌫"]');if(!key)return;

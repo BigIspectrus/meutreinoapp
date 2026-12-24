@@ -541,9 +541,9 @@ function repeatSession(id){
  const t=pack({id:gerarId('treino'),isAdHoc:true,isBlank:true,replay182:true},draft);
  irParaAba('treinar');selecionarTreino(t)
 }
-function editPending(card){
+function editPending(card,only){
  if(!card?.isConnected||!treinoAtivoTemplate||dialog.open)return;
- const pending=[...card.querySelectorAll('.serie-row')].filter(r=>seriePendenteSessao(r)&&!serieEmAndamento(r));
+ const pending=[...card.querySelectorAll('.serie-row')].filter(r=>(!only||only===r)&&seriePendenteSessao(r)&&!serieEmAndamento(r));
  if(!pending.length)return toast('Não há séries pendentes para ajustar.','info');
  const session=window._treinoSessionId;
  dialog.showModal();view(card.dataset.ex,()=>dialog.close());

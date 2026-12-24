@@ -136,7 +136,15 @@
     window.builder18.attach(next,{},{type:'workset',rir:work?plan?.rir??'':'',reps:plan?.reps||card.dataset.repRange||'livre',rest:work&&plan?plan.rest:Number(card.dataset.rest)});
     changed();focarExercicioCard(card,false)
   }
-  window.TreinoQuickFlow={moreFree,restoreRow:row=>setSkipped(row,false,{restore:true}),tableMode,restoreCounts,restoreSkipped};
+  function shortcut(card,kind){
+    if(!card?.isConnected||!canEdit())return;
+    if(kind==='set'){
+     target=card;targetSession=String(window._treinoSessionId);addSet()
+    }else if(kind==='swap'){
+     openActions(card);document.querySelector('#flowExerciseMain [data-flow-swap-open]')?.click()
+    }
+  }
+  window.TreinoQuickFlow={shortcut,moreFree,restoreRow:row=>setSkipped(row,false,{restore:true}),tableMode,restoreCounts,restoreSkipped};
   const holder=document.createElement('div');holder.innerHTML='<div class="modal-overlay" id="modalExerciseActionsFlow"><div class="modal flow-action-sheet"><div class="modal-title" id="flowExerciseTitle">Ações do exercício</div><div id="flowExerciseMain"></div><div id="flowExerciseSwap" hidden><label for="flowSwapQuery">Buscar substituto</label><input type="search" id="flowSwapQuery" placeholder="Nome ou grupo muscular…" autocomplete="off"><div id="flowSwapResults"></div><button type="button" class="btn btn-ghost" data-flow-new-exercise>＋ Criar exercício</button><button type="button" class="btn btn-primary" id="flowSwapApply" data-flow-swap-apply disabled>Escolha o substituto</button><button type="button" class="btn btn-ghost" data-flow-swap-back>Voltar às ações</button></div><div class="modal-footer"><button type="button" class="btn btn-ghost" onclick="fecharModal(\'modalExerciseActionsFlow\')">Fechar</button></div></div></div>';document.body.append(...holder.children);
   document.getElementById('flowSwapQuery').addEventListener('input',()=>{document.getElementById('flowNewExerciseFields').hidden=true;document.getElementById('flowSwapResults').hidden=false;document.getElementById('flowSwapApply').hidden=false;renderSwap();});
   document.getElementById('flowSwapApply').insertAdjacentHTML('beforebegin','<div id="flowNewExerciseFields" class="flow-new-exercise" hidden><label for="flowNewExerciseName">Nome do novo exercício</label><input id="flowNewExerciseName" type="text" maxlength="80" autocomplete="off"><label for="flowNewExerciseGroup">Grupo muscular</label><select id="flowNewExerciseGroup"></select><button type="button" class="btn btn-outline" data-flow-create-swap>Criar e substituir as pendentes</button></div>');

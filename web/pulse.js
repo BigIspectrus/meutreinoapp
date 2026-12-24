@@ -286,7 +286,7 @@ for(const id of ['oneHandWeight','oneHandReps']){
 }
 const phase=$('oneHandStateLabel');
 phase.insertAdjacentHTML('afterend','<button type="button" id="pulseTrack"></button>');
-const track=$('pulseTrack');track.insertAdjacentHTML('afterend','<small id="prior182" hidden></small>');
+const track=$('pulseTrack');
 let skipTimer;
 window.showSkipUndo=(row,undo)=>{
  clearTimeout(skipTimer);$('pulseUndo')?.remove();
@@ -295,7 +295,7 @@ window.showSkipUndo=(row,undo)=>{
  button.onclick=()=>{undo();button.remove()};
  $('toastContainer').append(button);skipTimer=setTimeout(()=>button.remove(),6000);
 };
-let lastKey='',prior='';
+
 function progress(){
  const rows=linhasValidasTreino(),done=rows.filter(r=>r.querySelector('.serie-check.checked')).length;
  const elapsed=(Date.now()-Number(window._treinoStartedAt)-Number(window._treinoTotalPausedMs||0))/1000;
@@ -304,26 +304,13 @@ function progress(){
 }
 function updateTrack(){
  const state=_oneHandState;if(!state||$('oneHandWorkout').hidden)return;
- const {row,card}=state,mode=capturarTipoCargaSerie(row).mode;
- const key=[state.sessionId,state.token,mode].join('/');
- if(key!==lastKey){
-  lastKey=key;prior='';
-  if(row){
-   const history=getHist().filter(r=>r.exercicio===card.dataset.ex&&tipoCargaRegistro(r)===mode&&r.data<=hoje());
-   const last=obterUltimaSessao(history)?.[1]?.find(r=>Number(r.numSerie)===Number(numeroSerieSessao(row)));
-   if(last)prior='Anterior · '+textoCargaRegistro(last)+' × '+last.reps;
-  }
- }
  const label=progress();
  const content='<span>'+esc(label)+'</span><small>'+esc('Séries e músculos')+' ›</small>';
  if(track.innerHTML!==content)track.innerHTML=content;
- track.title=prior;
- const last=$('prior182');
- if(last&&last.textContent!==prior){last.textContent=prior;last.hidden=!prior}
  window.pulseRest(state.rest);
 }
 const hand=renderizarTreinoUmaMao;
-renderizarTreinoUmaMao=function(){hand();updateTrack()};
+renderizarTreinoUmaMao=function(){hand();updateTrack();window.render183?.(_oneHandState)};
 track.onclick=()=>{
  const cards=getExerciseCards();timeline.innerHTML='<p>'+esc(progress())+'</p>'+cards.map((card,i)=>'<button data-index="'+i+'"><strong>'+esc(card.dataset.ex)+'</strong><small>'+[...card.querySelectorAll('.serie-row')].map((r,j)=>(card.classList.contains('skipped')||r.dataset.skipped==='1'?'–':r.querySelector('.serie-check.checked')?'✓':r===_oneHandState?.row?'●':'○')+' '+(j+1)).join('　')+'</small></button>').join('')+'<p>✓ Feita　● Atual　○ Pendente　– Pulada</p>';
  window.builder18.overview(timeline,cards);

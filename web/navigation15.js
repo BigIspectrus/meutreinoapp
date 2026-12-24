@@ -435,7 +435,7 @@ window.undo15=(message,undo)=>{
   lastRow=row;last=key;
   dots.replaceChildren();
   stages.forEach((status,i)=>{
-   const dot=document.createElement('span');dot.dataset.status=status;
+   const dot=document.createElement('button');dot.type='button';dot.dataset.status=status;
    const n=String(i+1);
    const description={done:'concluída',skip:'pulada',now:'atual',wait:'pendente'}[status];
    dot.setAttribute('aria-label','Série '+n+', '+description);

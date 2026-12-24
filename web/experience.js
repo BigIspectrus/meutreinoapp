@@ -16,7 +16,7 @@ const Experience=(()=>{
  const strip=document.createElement('nav');strip.className='ex-route';strip.setAttribute('aria-label','Exercícios da sessão');
  $('vSetNav').after(strip);
  const hint=document.createElement('small');hint.className='ex-suggestion';$('oneHandFields').after(hint);
- const incoming=document.createElement('div');incoming.className='ex-incoming';$('oneHandReceipt').after(incoming);
+
  let signature='',lastCard,restWas=false,restEnd=0,routeSession;
  function accept(state){
   const last=previous(state);
@@ -57,17 +57,6 @@ const Experience=(()=>{
    strip.hidden=cards.length<2;
    const current=strip.querySelector('[data-state=now]');
    if(current)strip.scrollLeft=current.offsetLeft-strip.offsetLeft-strip.clientWidth/2+20;
-   incoming.replaceChildren();incoming.hidden=true;
-   const prev=_ultimaSerieConcluida?.closest('.exercicio-card');
-   const dest=action==='next'?state.other:resting?card:null;
-   if(prev?.isConnected&&dest&&dest!==prev&&!serieEmFoco(prev)){
-    incoming.hidden=false;
-    const title=document.createElement('strong');title.textContent='✓ '+prev.dataset.ex+' concluído';
-    const line=document.createElement('span');line.textContent='A seguir · '+dest.dataset.ex+' · '+dest.querySelectorAll('.serie-row:not(.flow-set-skipped)').length+' séries';
-    const swap=document.createElement('button');swap.type='button';swap.textContent='Substituir';
-    swap.onclick=()=>{dest.querySelector('.flow-ex-menu')?.click();document.querySelector('[data-flow-swap-open]')?.click()};
-    incoming.append(title,line,swap);
-   }
   }
   const last=(action==='start'||action==='complete')&&!resting?previous(state):null;
   let hasSuggestion=false;
