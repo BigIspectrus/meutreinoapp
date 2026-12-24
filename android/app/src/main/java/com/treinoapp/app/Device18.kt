@@ -131,64 +131,145 @@ class Device18 : Plugin() {
         }
     }
 
+    private fun permission(call: PluginCall): Boolean {
+        if (context.packageManager.canRequestPackageInstalls()) return true
+        try {
+            activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+context.packageName)))
+            call.reject("Autorize o TreinoApp no Android e toque novamente em instalar.")
+        } catch (_: Exception) {
+            call.reject("Ative a instalação de aplicativos nas configurações do Android.")
+        }
+        return false
+    }
+
     @PluginMethod
     fun chooseUpdate(call: PluginCall) {
-        if (!context.packageManager.canRequestPackageInstalls()) {
-            activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+context.packageName)))
-            call.reject("Após autorizar o instalador, toque novamente em Instalar.")
-            return
-        }
+        if (!permission(call)) return
         val picker=Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
         startActivityForResult(call,picker,"verifyUpdate")
     }
 
+    private fun copyFile(input: java.io.InputStream,file: File) {
+        input.use { src -> file.outputStream().use { dst ->
+            val buf=ByteArray(65536)
+            var total=0L
+            while(true){
+                val n=src.read(buf)
+                if(n<0)break
+                total+=n
+                require(total<=300L*1024*1024)
+                dst.write(buf,0,n)
+            }
+        }}
+    }
+
+    private fun folder(): File {
+        val dir=File(context.cacheDir,"updates").apply { mkdirs() }
+        dir.listFiles()?.filter { it.isFile && it.lastModified()<System.currentTimeMillis()-86400000L }?.forEach { it.delete() }
+        return dir
+    }
+
+    private fun download(tag: String, version: String, apk: File) {
+        var address=java.net.URL("https://github.com/BigIspectrus/meutreinoapp/releases/download/$tag/TreinoApp-v$version-beta.apk")
+        repeat(5) {
+            require(address.protocol=="https" && address.userInfo==null && address.port in listOf(-1,443))
+            require(address.host in setOf("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com","github-releases.githubusercontent.com"))
+            val connection=address.openConnection() as javax.net.ssl.HttpsURLConnection
+            connection.instanceFollowRedirects=false
+            connection.connectTimeout=15000
+            connection.readTimeout=45000
+            connection.setRequestProperty("Accept","application/octet-stream")
+            try {
+                when (connection.responseCode) {
+                    301,302,303,307,308 -> address=java.net.URL(address,connection.getHeaderField("Location") ?: error("Sem redirecionamento"))
+                    200 -> {copyFile(connection.inputStream,apk);return}
+                    else -> error("Download indisponível")
+                }
+            } finally { connection.disconnect() }
+        }
+        error("Redirecionamentos demais")
+    }
+
+    @PluginMethod
+    fun downloadUpdate(call: PluginCall) {
+        val tag=call.getString("tag").orEmpty()
+        val digest=call.getString("digest").orEmpty()
+        val match=Regex("""v?([0-9]+\.[0-9]+\.[0-9]+)(?:-beta)?""").matchEntire(tag)
+        if(match==null || !digest.matches(Regex("sha256:[a-f0-9]{64}")) || context.packageName!="com.treinoapp.beta"){
+            call.reject("Publicação incompatível.")
+            return
+        }
+        if(!permission(call))return
+        worker.execute {
+            var temp: File?=null
+            try {
+                val apk=File.createTempFile("release_",".apk",folder())
+                temp=apk
+                val version=match.groupValues[1]
+                download(tag,version,apk)
+                val hash=MessageDigest.getInstance("SHA-256")
+                apk.inputStream().use { input ->
+                    val buf=ByteArray(65536)
+                    while(true){
+                        val n=input.read(buf)
+                        if(n<0)break
+                        hash.update(buf,0,n)
+                    }
+                }
+                val expected=digest.substringAfter(':').chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+                require(MessageDigest.isEqual(hash.digest(),expected))
+                launchInstaller(call,apk,version)
+            } catch (_: Exception) {
+                temp?.delete()
+                call.reject("O download ou a verificação falhou. Tente novamente ou baixe o APK pelo GitHub.")
+            }
+        }
+    }
+
     @Suppress("DEPRECATION")
+    private fun launchInstaller(call: PluginCall,apk: File,version: String?=null) {
+        val pm=context.packageManager
+        val info=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNATURES) ?: error("APK inválido")
+        val current=pm.getPackageInfo(context.packageName,PackageManager.GET_SIGNATURES)
+        require(info.packageName==context.packageName && info.versionCode in (current.versionCode+1)..799999)
+        if(version!=null)require(info.versionName=="$version-beta")
+        val signatures=info.signatures
+        require(!signatures.isNullOrEmpty() && signatures.toSet()==current.signatures?.toSet())
+        val source=FileProvider.getUriForFile(context,context.packageName+".fileprovider",apk)
+        activity.runOnUiThread {
+            try {
+                activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(source,"application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                call.resolve()
+            } catch(e:Exception){call.reject("Instalador indisponível.",e)}
+        }
+    }
+
     @ActivityCallback
     private fun verifyUpdate(call: PluginCall?, result: ActivityResult) {
         if(call==null)return
         val uri=result.data?.data
         if(result.resultCode!=Activity.RESULT_OK || uri==null){call.reject("Seleção cancelada.");return}
         worker.execute {
-            val folder=File(context.cacheDir,"updates").apply { mkdirs() }
-            val archive=File(folder,"package.zip")
-            val apk=File(folder,"update.apk")
+            var archive: File?=null
+            var temp: File?=null
             try {
-                fun copy(input: java.io.InputStream,file: File) {
-                    input.use { src -> file.outputStream().use { dst ->
-                        val buf=ByteArray(65536)
-                        var total=0L
-                        while(true){
-                            val n=src.read(buf)
-                            if(n<0)break
-                            total+=n
-                            require(total<=300L*1024*1024) { "Arquivo muito grande" }
-                            dst.write(buf,0,n)
-                        }
-                    }}
-                }
-                copy(context.contentResolver.openInputStream(uri) ?: error("Arquivo indisponível"),archive)
-                ZipFile(archive).use { zip ->
+                val dir=folder()
+                val file=File.createTempFile("source_",".zip",dir)
+                archive=file
+                val apk=File.createTempFile("update_",".apk",dir)
+                temp=apk
+                copyFile(context.contentResolver.openInputStream(uri) ?: error("Arquivo indisponível"),file)
+                ZipFile(file).use { zip ->
                     val nested=zip.entries().asSequence().filter { it.name.endsWith(".apk",true) }.toList()
-                    if(nested.isEmpty()) copy(archive.inputStream(),apk)
-                    else copy(zip.getInputStream(nested.single()),apk)
+                    if(nested.isEmpty()) copyFile(file.inputStream(),apk)
+                    else copyFile(zip.getInputStream(nested.single()),apk)
                 }
-                val pm=context.packageManager
-                val info=pm.getPackageArchiveInfo(apk.absolutePath,PackageManager.GET_SIGNATURES)
-                    ?: error("APK inválido")
-                val current=pm.getPackageInfo(context.packageName,PackageManager.GET_SIGNATURES)
-                require(info.packageName==context.packageName && info.versionCode in (current.versionCode+1)..799999)
-                val signatures=info.signatures
-                require(!signatures.isNullOrEmpty() && signatures.toSet()==current.signatures?.toSet())
-                val source=FileProvider.getUriForFile(context,context.packageName+".fileprovider",apk)
-                activity.runOnUiThread {
-                    try {
-                        activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(source,"application/vnd.android.package-archive")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                        call.resolve()
-                    } catch(e:Exception){call.reject("Instalador indisponível.",e)}
-                }
-            } catch(e:Exception) {call.reject("Selecione o ZIP ou APK do celular de uma versão mais nova, com a mesma assinatura.",e)}
-            finally {archive.delete()}
+                launchInstaller(call,apk)
+            } catch(_:Exception) {
+                temp?.delete()
+                call.reject("Selecione o ZIP ou APK do celular de uma versão mais nova, com a mesma assinatura.")
+            } finally {archive?.delete()}
         }
     }
 }

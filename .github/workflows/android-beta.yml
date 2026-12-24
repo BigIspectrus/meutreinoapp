@@ -91,3 +91,45 @@ jobs:
           name: TreinoApp-Wear-Beta-${{ github.sha }}
           path: android/wear/build/outputs/apk/beta/release/*.apk
           if-no-files-found: error
+
+  publish-phone:
+    needs: beta-release
+    if: github.ref == 'refs/heads/beta' && github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip-tests]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            VERSION
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TreinoApp-Beta-${{ github.sha }}
+          path: signed
+      - name: Publicar somente o APK assinado do celular
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(tr -d '[:space:]' < VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version-beta"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A versão já foi publicada. O arquivo existente será mantido."
+            exit 0
+          fi
+          mapfile -t files < <(find signed -type f -name '*.apk')
+          [[ ${#files[@]} == 1 ]]
+          apk="TreinoApp-v$version-beta.apk"
+          cp "${files[0]}" "$apk"
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --print-certs "$apk" > certificate.txt
+          grep -Fq 'Signer #1 certificate SHA-256 digest: 236ea2181096a8be4943346c0cdf2c941fae8bf040f68d0342706ccb13d11e70' certificate.txt
+          "$(dirname "$tools")/aapt2" dump badging "$apk" > package.txt
+          head -1 package.txt | grep -F "name='com.treinoapp.beta'" | grep -F "versionName='$version-beta'"
+          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TreinoApp $version · Android" --notes "Atualização do celular. Instale sobre a versão beta anterior, mantendo seus registros."

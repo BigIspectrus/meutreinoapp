@@ -96,37 +96,110 @@ async function audit(){
  }
  }
 function updates(){
- page('Atualizações · '+APP_VERSION);
- note('Baixe o arquivo do celular no GitHub. Pode ser necessário entrar na sua conta.');
- const status=el('p');body.append(btn('Consultar GitHub',async()=>{
- status.textContent='Consultando…';
- try{
- const response=await fetch('https://api.github.com/repos/BigIspectrus/meutreinoapp/actions/workflows/android-beta.yml/runs?branch=beta&status=success&per_page=1',{cache:'no-store'});
- const run=(await response.json()).workflow_runs[0],v=run.display_title.match(/^\d+\.\d+\.\d+/)?.[0];
- if(!v)throw Error();
- status.textContent='Última compilação concluída · '+v;
- const a=el('a','Ver arquivos no GitHub');a.href='https://github.com/BigIspectrus/meutreinoapp/actions/runs/'+Number(run.id);a.target='_blank';a.rel='noopener';status.append(el('br'),a);
- const artifacts=await fetch('https://api.github.com/repos/BigIspectrus/meutreinoapp/actions/runs/'+Number(run.id)+'/artifacts',{cache:'no-store'});
- const artifact=(await artifacts.json()).artifacts?.find(x=>x.name==='TreinoApp-Beta-'+run.head_sha&&!x.expired);
- if(artifact?.id){
-  const download=el('a','Baixar ZIP do celular');download.href=a.href+'/artifacts/'+Number(artifact.id);
-  download.target='_blank';download.rel='noopener';status.append(el('br'),download)
- }
- if(artifact?.digest?.startsWith('sha256:')&&crypto.subtle){
-  const zip=field('Conferir ZIP do celular baixado pelo GitHub','file','',status),verified=el('span');zip.accept='.zip';status.append(verified);
-  zip.onchange=async()=>{
-   const selected=zip.files[0];if(!selected)return;
-   if(selected.size!==artifact.size_in_bytes){verified.textContent='Tamanho diferente do original.';return}
-   verified.textContent='Conferindo…';
-   try{
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await selected.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
-    verified.textContent=artifact.digest==='sha256:'+hash?'ZIP conferido com o GitHub.':'O arquivo difere do original. Não instale.'
-   }catch{verified.textContent='Não foi possível conferir o arquivo.'}
+ page('Atualizações');
+ const status=el('p','Verificando…'),choices=el('div');
+ status.setAttribute('role','status');
+ note('Instalado · v'+APP_VERSION);
+ body.append(status,choices);
+ const check=btn('Verificar novamente',lookup);
+ body.append(check);
+ const device=isNativeAndroid()&&window.Capacitor?.Plugins?.Device18;
+ if(device&&_nativeChannel==='stable'){status.textContent='Este canal não recebe atualizações beta.';return}
+ const message=el('p');message.setAttribute('role','status');
+ let active=false;
+ async function install(asset){
+  if(active)return;
+  if(treinoAtivoTemplate||getRascunhoValido()||rascunhoRefeicaoPendente()){
+   message.textContent='Conclua ou descarte o rascunho de treino ou refeição antes de atualizar.';return
   }
+  active=true;check.disabled=true;
+  try{
+   message.textContent='Guardando cópia de segurança…';
+   if(!await salvarSnapshotSeguro('antes_atualizacao'))throw Error('Não foi possível salvar a cópia de segurança.');
+   if(asset){
+    message.textContent='Baixando e conferindo o APK do celular…';
+    await device.downloadUpdate(asset)
+   }else{
+    message.textContent='Escolha o ZIP ou APK do celular.';
+    await device.chooseUpdate()
+   }
+   message.textContent='Confirme a atualização no instalador do Android.'
+  }catch(e){message.textContent=e.message||'Não foi possível instalar. Tente novamente.'}
+  finally{check.disabled=active=false}
  }
- }catch{status.textContent='Consulta indisponível. Tente novamente mais tarde.'}
- }),status);
- installUpdate();
+ if(device)body.append(btn('Instalar ZIP ou APK baixado',()=>install(null)),message);
+ function external(label,url){
+  const b=btn(label,async()=>{
+   if(!isNativeAndroid()){window.open(url,'_blank','noopener');return}
+   try{await window.TreinoNativeBridge.openUrl(url)}catch{status.textContent='Não foi possível abrir o navegador.'}
+  });choices.append(b)
+ }
+ async function lookup(){
+  if(active||check.disabled)return;
+  check.disabled=true;choices.replaceChildren();message.textContent='';status.textContent='Verificando…';
+  try{
+   const base='https://api.github.com/repos/'+GITHUB_REPO;
+   const get=async path=>{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    try{
+     const r=await fetch(base+path,{cache:'no-store',signal:controller.signal});
+     if(!r.ok)throw Error();return await r.json()
+    }finally{clearTimeout(timeout)}
+   };
+   const [actions,releases]=await Promise.all([
+    get('/actions/workflows/android-beta.yml/runs?branch=beta&status=success&per_page=8').catch(()=>null),
+    get('/releases?per_page=20').catch(()=>null)
+   ]);
+   const versions=[];
+   for(const run of actions?.workflow_runs||[]){
+    const version=run.display_title?.match(/^(\d+\.\d+\.\d+)\b/)?.[1];
+    if(version&&Number.isSafeInteger(run.id))versions.push({version,run})
+   }
+   for(const release of releases||[]){
+    if(release.draft)continue;
+    const version=release.tag_name.match(/^v?(\d+\.\d+\.\d+)(?:-beta)?$/)?.[1];if(!version)continue;
+    const name='TreinoApp-v'+version+'-beta.apk';
+    const file=release.assets.find(a=>a.name===name&&a.state==='uploaded');
+    if(file&&/^sha256:[a-f0-9]{64}$/.test(file.digest))versions.push({version,asset:{tag:release.tag_name,digest:file.digest}})
+   }
+   versions.sort((a,b)=>compararVersoes(b.version,a.version)||Number(!!b.asset)-Number(!!a.asset));
+   const best=versions[0];if(!best)throw Error();
+   if(compararVersoes(best.version,APP_VERSION)<=0){
+    status.textContent=actions?'Você já está na versão mais recente disponível.':'Não encontrei uma publicação mais nova. A consulta de compilações falhou.';return
+   }
+   status.textContent='Atualização disponível · v'+best.version;
+   if(best.asset&&device){
+    const main=btn('Baixar e instalar',()=>install(best.asset));
+    main.className='btn btn-primary';choices.append(main);
+    external('Ver publicação no GitHub','https://github.com/'+GITHUB_REPO+'/releases/tag/'+best.asset.tag);
+    note('O Android pedirá sua confirmação.',choices);return
+   }
+   if(!best.run){
+    external('Ver versão no GitHub','https://github.com/'+GITHUB_REPO+'/releases/tag/'+best.asset.tag);return
+   }
+   const path='/actions/runs/'+best.run.id,url='https://github.com/'+GITHUB_REPO+path;
+   const files=await get(path+'/artifacts').catch(()=>null);
+   const artifact=files?.artifacts?.find(x=>!x.expired&&x.name==='TreinoApp-Beta-'+best.run.head_sha);
+   const direct=Number.isSafeInteger(artifact?.id);
+   external(direct?'Baixar ZIP do celular':'Ver arquivos no GitHub',direct?url+'/artifacts/'+artifact.id:url);
+   note('Entre no GitHub pelo navegador. Após o download, volte aqui e selecione o ZIP do celular.',choices);
+   if(artifact?.digest?.startsWith('sha256:')&&crypto.subtle){
+    const details=el('details');details.append(el('summary','Conferir ZIP antes de instalar'));choices.append(details);
+    const zip=field('Arquivo baixado','file','',details),verified=el('p');zip.accept='.zip';details.append(verified);
+    zip.onchange=async()=>{
+     const selected=zip.files[0];if(!selected)return;
+     if(selected.size!==artifact.size_in_bytes){verified.textContent='Tamanho diferente do original.';return}
+     verified.textContent='Conferindo…';
+     try{
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await selected.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');
+      verified.textContent=artifact.digest==='sha256:'+hash?'ZIP conferido com o GitHub.':'O arquivo difere do original. Não instale.'
+     }catch{verified.textContent='Não foi possível conferir o arquivo.'}
+    }
+   }
+  }catch{status.textContent='Não consegui consultar o GitHub. Confira a conexão e tente novamente.'}
+  finally{check.disabled=false}
+ }
+ lookup()
 }
 window.learn17=(q,id)=>{const a=new Map(read().choices||[]);a.delete(q);if(id)a.set(q,id);save({choices:[...a].slice(-180)})};
 window.choice17=q=>new Map(read().choices||[]).get(q);
@@ -433,18 +506,6 @@ async function copies(){
  });out.append(b)
  }
  }catch{note('Histórico local indisponível.',out)}
-}
-function installUpdate(){
- const device=window.Capacitor?.Plugins?.Device18;
- if(!device||!isNativeAndroid())return;
- const msg=el('p');
- body.append(btn('Instalar ZIP ou APK baixado',async()=>{
-  if(treinoAtivoTemplate||rascunhoRefeicaoPendente()){msg.textContent='Conclua o treino ou a refeição antes de atualizar.';return}
-  try{
-   if(!await salvarSnapshotSeguro('antes_atualizacao'))throw Error('Não foi possível guardar uma cópia de segurança.');
-   await device.chooseUpdate()
-  }catch(e){msg.textContent=e.message}
- }),msg)
 }
 function cardio(){
  page('Eficiência por modalidade');link('Comparar percursos',routes);const a=getAtividadeHealth();

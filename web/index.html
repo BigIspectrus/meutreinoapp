@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="17.1.0">
-  <meta name="treinoapp-build" content="2026.12.23.2">
+  <meta name="treinoapp-version" content="17.2.0">
+  <meta name="treinoapp-build" content="2026.12.23.3">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1041,9 +1041,8 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><b>Treino</b> · Ajuste a sessão ao tempo disponível ou consulte seus aparelhos.</p>
-<p><b>Evolução</b> · Compare períodos, medidas corporais e percursos de cardio.</p>
-<p><b>Ajustes</b> · Confira cópias incrementais e instale atualizações pelo ZIP do celular.</p></div>
+      <p>Em <b>Ajustes → Atualizações</b>, confira a versão disponível e baixe o próximo APK pelo aplicativo.</p>
+<p>O Android pedirá sua confirmação antes de instalar.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2309,14 +2308,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '17.1.0';
-const APP_BUILD = '2026.12.23.2';
+const APP_VERSION = '17.2.0';
+const APP_BUILD = '2026.12.23.3';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v17.1.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v17.2.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -5156,13 +5155,13 @@ function inicializarVersaoUI(){const h=document.getElementById('headerVersionBad
 function configurarAtualizacoesPWA(reg){if(!reg)return;if(reg.waiting)mostrarAtualizacaoDisponivel();reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)mostrarAtualizacaoDisponivel();});});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_reloadForUpdate)location.reload();});setTimeout(()=>reg.update().catch(()=>{}),2500);}
 function mostrarAtualizacaoDisponivel(){const b=document.getElementById('updateBanner');if(b)b.classList.add('visible');const t=document.getElementById('updateBannerText');if(t)t.textContent='Nova versão do TreinoApp disponível.';}
 function adiarAtualizacaoPWA(){document.getElementById('updateBanner')?.classList.remove('visible');}
-function aplicarAtualizacaoPWA(){if(treinoAtivoTemplate||getRascunhoValido()){toast('Finalize ou descarte o treino em andamento antes de atualizar','warn');return;}if(isNativeAndroid()&&_latestAndroidReleaseUrl){window.TreinoNativeBridge.openUrl(_latestAndroidReleaseUrl).catch(()=>{});return;}if(swReg?.waiting){_reloadForUpdate=true;swReg.waiting.postMessage({type:'SKIP_WAITING'});}else{verificarAtualizacaoManual();}}
+function aplicarAtualizacaoPWA(){if(treinoAtivoTemplate||getRascunhoValido()){toast('Finalize ou descarte o treino em andamento antes de atualizar','warn');return;}if(isNativeAndroid()){window.features18.updates();return;}if(swReg?.waiting){_reloadForUpdate=true;swReg.waiting.postMessage({type:'SKIP_WAITING'});}else{verificarAtualizacaoManual();}}
 async function consultarVersaoRemota(){try{const base=isNativeAndroid()?GITHUB_PAGES_BASE:'.';const r=await fetch(`${base}/VERSION?t=${Date.now()}`,{cache:'no-store'});if(!r.ok)return null;const txt=(await r.text()).trim().split('\n').map(x=>x.replace(/\r/g,''));return {version:(txt[0]||'').trim(),build:(txt.find(x=>x.toLowerCase().startsWith('build:'))||'').split(':').slice(1).join(':').trim()};}catch(e){return null;}}
 function versaoNumerica(v){return String(v||'0').replace(/^v/i,'').split('-')[0].split('.').map(x=>parseInt(x)||0).slice(0,3);}
 function compararVersoes(a,b){const A=versaoNumerica(a),B=versaoNumerica(b);for(let i=0;i<3;i++){if((A[i]||0)>(B[i]||0))return 1;if((A[i]||0)<(B[i]||0))return -1;}return 0;}
 async function consultarReleaseAndroid(){try{const r=await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=15&t=${Date.now()}`,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)return null;const all=await r.json(),candidate=all.find(x=>!x.draft&&(_nativeChannel==='beta'||!x.prerelease));if(!candidate)return null;return{version:String(candidate.tag_name||'').replace(/^v/i,''),url:candidate.html_url,prerelease:!!candidate.prerelease,name:candidate.name||candidate.tag_name};}catch(e){return null;}}
 function consultarVersaoServiceWorker(){return new Promise(resolve=>{const ctrl=navigator.serviceWorker?.controller;if(!ctrl)return resolve(null);const ch=new MessageChannel(),tm=setTimeout(()=>resolve(null),1000);ch.port1.onmessage=e=>{clearTimeout(tm);resolve(e.data||null)};try{ctrl.postMessage({type:'GET_VERSION'},[ch.port2])}catch(e){clearTimeout(tm);resolve(null)}});}
-async function verificarAtualizacaoManual(){try{if(isNativeAndroid()){const rel=await consultarReleaseAndroid(),info=await window.TreinoNativeBridge.getNativeInfo();if(rel&&compararVersoes(rel.version,APP_VERSION)>0){_latestAndroidReleaseUrl=rel.url;mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText'),b=document.querySelector('#updateBanner .btn-primary');if(t)t.textContent=`Nova versão Android disponível: v${rel.version}.`;if(b)b.textContent='Baixar APK';return;}toast(`APK atualizado: v${info?.versionName||APP_VERSION} · ${info?.channel||_nativeChannel}${info?.commit&&info.commit!=='local'?` · ${String(info.commit).slice(0,8)}`:''}`,'success');atualizarDiagnosticoUI();return;}const remote=await consultarVersaoRemota();if(swReg)await swReg.update();setTimeout(async()=>{const sw=await consultarVersaoServiceWorker();if(swReg?.waiting){mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText');if(t)t.textContent=`Nova versão disponível${remote?.version?' no GitHub: v'+remote.version:''}.`;return;}if(remote&&remote.version&&remote.version!==APP_VERSION){mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText');if(t)t.textContent=`GitHub Pages está em v${remote.version}; este app ainda está em v${APP_VERSION}.`;return;}toast(`Atualizado: app v${APP_VERSION} · build ${APP_BUILD}${sw?.version?' · SW v'+sw.version:''}`,'success');atualizarDiagnosticoUI();},700);}catch(e){toast('Não foi possível verificar atualização agora','warn');}}
+async function verificarAtualizacaoManual(){try{if(isNativeAndroid()){window.features18.updates();return;}const remote=await consultarVersaoRemota();if(swReg)await swReg.update();setTimeout(async()=>{const sw=await consultarVersaoServiceWorker();if(swReg?.waiting){mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText');if(t)t.textContent=`Nova versão disponível${remote?.version?' no GitHub: v'+remote.version:''}.`;return;}if(remote&&remote.version&&remote.version!==APP_VERSION){mostrarAtualizacaoDisponivel();const t=document.getElementById('updateBannerText');if(t)t.textContent=`GitHub Pages está em v${remote.version}; este app ainda está em v${APP_VERSION}.`;return;}toast(`Atualizado: app v${APP_VERSION} · build ${APP_BUILD}${sw?.version?' · SW v'+sw.version:''}`,'success');atualizarDiagnosticoUI();},700);}catch(e){toast('Não foi possível verificar atualização agora','warn');}}
 function salvarWakeLockConfig(v){localStorage.setItem('wakeLockEnabled',v);carregarWakeLockConfig();solicitarWakeLock();}
 function carregarWakeLockConfig(){const s=document.getElementById('selWakeLock');if(s)s.value=localStorage.getItem('wakeLockEnabled')||'1';}
 let requestingScreen=false;
