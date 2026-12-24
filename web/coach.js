@@ -19,7 +19,7 @@ function advice(ex,mode,groups,templateId=groups[0]?.[0]?.templateId){
  const base='Referência · '+fmt(load)+unit;
  if(!(range[0]>0&&range[1]>=range[0]&&inc>0&&Number.isFinite(inc)))return base+' · defina faixa e incremento na ficha';
  const plan=Number(template.seriesMap?.[ex]||template.series)||rows.length;
- const enough=group=>group.length>=plan&&group.every(r=>Number(r.carga)===load&&Number(r.reps)>=range[1]&&numeroOpcionalAnalise(r.rir)>=1);
+ const enough=group=>group.length>=plan&&group.every(r=>r.cyclePhase!=='light'&&Number(r.carga)===load&&Number(r.reps)>=range[1]&&numeroOpcionalAnalise(r.rir)>=1);
  if(!enough(rows))return base+' · '+range.join('–')+' reps';
  const prior=selected[1];
  if(!prior||prior.length!==rows.length||!enough(prior))return base+' · repita o topo da faixa com RIR ≥ 1';
@@ -129,7 +129,7 @@ function live(){
  const state=_oneHandState,row=state?.row;
  if(!row||bar.hidden){line.hidden=true;return}
  const ex=state.card.dataset.ex,mode=capturarTipoCargaSerie(row).mode,key=[state.sessionId,state.token,mode].join('/');
- if(token!==key){token=key;const gs=history(ex,mode);previous=gs.find(g=>g[0]?.templateId===treinoAtivoTemplate?.id)||[];suggestion=advice(ex,mode,gs,treinoAtivoTemplate?.id)}
+ if(token!==key){token=key;const gs=history(ex,mode);previous=gs.find(g=>g[0]?.templateId===treinoAtivoTemplate?.id)||[];suggestion=treinoAtivoTemplate?.cycle174?.phase==='light'?'Semana de volume reduzido':advice(ex,mode,gs,treinoAtivoTemplate?.id)}
  const prev=previous.find(r=>+r.numSerie===numeroSerieSessao(row)),start=Number(row.dataset.setStartedAt);
  const weight=row.querySelector('.ativo-carga').value,reps=row.querySelector('.ativo-reps').value;
  let msg=previous.length?suggestion:'';

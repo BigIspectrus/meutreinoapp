@@ -1,7 +1,7 @@
 {
-  "version": "17.3.0",
-  "versionCode": 170300,
-  "build": "2026.12.23.4",
+  "version": "17.4.0",
+  "versionCode": 170400,
+  "build": "2026.12.23.5",
   "commit": "local-build",
   "deployedAt": null,
   "channel": "source"

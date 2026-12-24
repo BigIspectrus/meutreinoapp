@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="17.3.0">
-  <meta name="treinoapp-build" content="2026.12.23.4">
+  <meta name="treinoapp-version" content="17.4.0">
+  <meta name="treinoapp-build" content="2026.12.23.5">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -1041,8 +1041,8 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p><b>Progressão de carga</b> · A sugestão considera duas sessões na mesma ficha e no mesmo aparelho, com as repetições e o RIR registrados.</p>
-<p><b>Resumo do treino</b> · Toque em Desempenho para comparar séries, cargas e repetições com a sessão anterior.</p></div>
+      <p><b>Treino → Ciclos e aparelhos → Planejar ciclos</b></p>
+<p>Escolha as fichas por dia e programe até 16 semanas. Aumente ou reduza uma série por exercício nas semanas escolhidas. Sua ficha original fica preservada.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2063,8 +2063,8 @@
   <div class="sub-content" id="sub-agenda">
     <div class="card">
       <div class="card-title">Planejamento semanal</div>
-      <p style="font-size:.76em;color:var(--text-muted);margin-bottom:10px">Escolha o treino planejado para cada dia. O plano aparece na tela inicial e no widget.</p>
-      <div id="weeklyPlanContent"></div>
+      <p style="font-size:.76em;color:var(--text-muted);margin-bottom:10px">O ciclo tem prioridade nas semanas programadas. Nos demais dias, vale o plano abaixo.</p>
+      <button type="button" class="v-row" onclick="window.features18.cycles()">Ciclos de treino</button><div id="weeklyPlanContent"></div>
     </div>
     <div class="card">
       <div class="calendar-toolbar"><button class="btn btn-ghost btn-sm" style="width:auto" onclick="mudarMesAgenda(-1)">Anterior</button><strong id="agendaMonthTitle"></strong><button class="btn btn-ghost btn-sm" style="width:auto" onclick="mudarMesAgenda(1)">Próximo</button></div>
@@ -2308,14 +2308,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '17.3.0';
-const APP_BUILD = '2026.12.23.4';
+const APP_VERSION = '17.4.0';
+const APP_BUILD = '2026.12.23.5';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v17.3.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v17.4.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -2860,6 +2860,7 @@ function selecionarTreino(template, btnEl) {
     limparRascunho();
   }
   const draft=getRascunhoValido(template.id);
+  template=window.cycleTemplate174?.(template,draft)||template;
   document.getElementById('dataTreinoAtivo').value=draft?.data||hoje();
   mostrarFABTimer(true);
   window._treinoSessionId = draft?.sessionId || gerarId('sessao');
@@ -2960,7 +2961,7 @@ function salvarRascunho() {
   });
   const cards=[...document.querySelectorAll('#exerciciosAtivos .exercicio-card')],skippedExs=cards.filter(c=>c.classList.contains('skipped')).map(c=>c.dataset.ex).filter(Boolean);
   const extraExs=cards.filter(c=>c.dataset.sessionOrigin&&c.dataset.sessionOrigin!=='planned').map(c=>({ex:c.dataset.ex,series:c.querySelectorAll('.serie-row').length,group:c.dataset.group||grupoDoExercicio(c.dataset.ex),rest:Number(c.dataset.rest),increment:Number(c.dataset.increment)||2.5,repRange:c.dataset.repRange||'livre',origin:c.dataset.sessionOrigin,replacedEx:c.dataset.replacedEx||'',changeId:c.dataset.changeId||''}));
-  const payload={schemaVersion:DATA_SCHEMA_VERSION,cardLoadModes:cards.map(c=>({exercise:c.dataset.ex,mode:capturarTipoCargaSerie(c.querySelector('.serie-row')).mode})),sessionId:window._treinoSessionId||gerarId('sessao'),templateId:treinoAtivoTemplate.id||null,templateSnapshot:treinoAtivoTemplate?.isAdHoc?treinoAtivoTemplate:null,data:document.getElementById('dataTreinoAtivo')?.value||hoje(),valores,skippedExs,extraExs,exerciseOrder:cards.map(c=>c.dataset.ex).filter(Boolean),sessionExerciseChanges:_sessionExerciseChanges,sessionOrderChanged:_sessionOrderChanged,startedAt:window._treinoStartedAt||Date.now(),paused:!!window._treinoPaused,pauseStartedAt:window._treinoPauseStartedAt||null,totalPausedMs:Number(window._treinoTotalPausedMs)||0,timestamp:Date.now()};
+  const payload={schemaVersion:DATA_SCHEMA_VERSION,cardLoadModes:cards.map(c=>({exercise:c.dataset.ex,mode:capturarTipoCargaSerie(c.querySelector('.serie-row')).mode})),sessionId:window._treinoSessionId||gerarId('sessao'),templateId:treinoAtivoTemplate.id||null,templateSnapshot:(treinoAtivoTemplate?.isAdHoc||treinoAtivoTemplate?.cycle174)?treinoAtivoTemplate:null,data:document.getElementById('dataTreinoAtivo')?.value||hoje(),valores,skippedExs,extraExs,exerciseOrder:cards.map(c=>c.dataset.ex).filter(Boolean),sessionExerciseChanges:_sessionExerciseChanges,sessionOrderChanged:_sessionOrderChanged,startedAt:window._treinoStartedAt||Date.now(),paused:!!window._treinoPaused,pauseStartedAt:window._treinoPauseStartedAt||null,totalPausedMs:Number(window._treinoTotalPausedMs)||0,timestamp:Date.now()};
   window._treinoSessionId=payload.sessionId;
   payload.cardSeriesCounts=cards.map(c=>({exercise:c.dataset.ex,count:c.querySelectorAll('.serie-row').length}));
   payload.tableMode=!!window.TreinoQuickFlow?.tableMode();
@@ -3038,6 +3039,10 @@ function capturarPropostaTemplateSessao(){
   if(!treinoAtivoTemplate||treinoAtivoTemplate.isAdHoc||!treinoAtivoTemplate.id||(!_sessionExerciseChanges.length&&!_sessionOrderChanged))return null;
   const cards=getExerciseCards().filter(c=>!(c.classList.contains('skipped')&&c.dataset.replacedBy)),configs={};
   cards.forEach(c=>{configs[c.dataset.ex]={series:c.querySelectorAll('.serie-row').length,rest:Number(c.dataset.rest)||getDescansoPadrao(),increment:Number(c.dataset.increment)||2.5,repRange:c.dataset.repRange||'livre'};});
+  if(treinoAtivoTemplate.cycle174){
+    const original=getTreinosSalvos().find(t=>String(t.id)===String(treinoAtivoTemplate.id));
+    for(const ex of original?.exercicios||[])if(configs[ex])configs[ex].series=original.seriesMap?.[ex]||original.series;
+  }
   return{templateId:treinoAtivoTemplate.id,templateName:treinoAtivoTemplate.nome||'Treino',exercicios:cards.map(c=>c.dataset.ex).filter(Boolean),configs,changes:_sessionExerciseChanges.map(x=>({...x})),orderChanged:_sessionOrderChanged};
 }
 function aplicarAtualizacaoTemplateSessao(proposta){
@@ -3084,7 +3089,7 @@ function salvarTreinoAtivo(sessionContext={sessionRpe:null,contextTags:[],sessio
   usar.forEach((row,idx)=>{
     const inp=row.querySelector('.ativo-carga'); const repsEl=row.querySelector('.ativo-reps');
     const ex=inp.dataset.ex, serie=parseInt(inp.dataset.serie), carga=parseFloat(inp.value), reps=parseInt(repsEl?.value)||0;
-    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
+    historico.push({id:gerarId('serie'),sessionId,templateId:treinoAtivoTemplate?.id||null,templateNome:treinoAtivoTemplate?.nome||'',data,cyclePhase:treinoAtivoTemplate?.cycle174?.phase||'',exercicio:ex,machine17:window.machineName17?.(ex)||'',muscleSnapshot:capturarMapaMuscularSerie(ex),loadSnapshot:capturarTipoCargaSerie(row),numSerie:serie,carga,reps,rir:effortInt(row.querySelector('.ativo-rir')?.value),rpe:effortFloat(row.querySelector('.ativo-rpe')?.value),setType:normalizarSetType(row.querySelector('.ativo-tipo')?.value),grupo:grupoDoExercicio(ex),hora,startedAt,finishedAt,durationSec,completedAt:Number(row.dataset.completedAt)||finishedAt,setStartedAt:Number(row.dataset.setStartedAt)||null,restBeforeSec:row.dataset.restBeforeSec!==undefined?Number(row.dataset.restBeforeSec):null,timingQuality:row.dataset.timingQuality||'completion_only',sessionRpe:sessionContext.sessionRpe??null,sessionContext:Array.isArray(sessionContext.contextTags)?sessionContext.contextTags:[],sessionNote:sessionContext.sessionNote||''});
   });
   window._uxSavingSession=true;
   try { localStorage.setItem('historicoTreinoV3',JSON.stringify(historico)); } catch(e){window._uxSavingSession=false;return toast('Não foi possível salvar. Faça um backup e libere espaço de armazenamento.','error'); }
@@ -5985,12 +5990,12 @@ function renderizarCargaRecenteRecovery(){
 
 const WEEKDAY_NAMES=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 function getWeeklyPlan(){try{return JSON.parse(localStorage.getItem('weeklyPlanV12')||'{}')||{}}catch(e){return{}}}
-function getTreinoPlanejadoHoje(date=new Date()){const id=getWeeklyPlan()[String(date.getDay())];return getTreinosSalvos().find(t=>String(t.id)===String(id))||null;}
+function getTreinoPlanejadoHoje(date=new Date()){const cycle=window.cycle174?.(localDate(date)),id=cycle?cycle.id:getWeeklyPlan()[String(date.getDay())];return getTreinosSalvos().find(t=>String(t.id)===String(id))||null;}
 function salvarPlanoDia(day,val){const p=getWeeklyPlan();if(val)p[String(day)]=val;else delete p[String(day)];localStorage.setItem('weeklyPlanV12',JSON.stringify(p));renderizarPlanoSemanal();renderizarAgendaMensal();renderizarTreinoPlanejadoDashboard();atualizarWidgetNativo();}
 function renderizarPlanoSemanal(){const el=document.getElementById('weeklyPlanContent');if(!el)return;const plan=getWeeklyPlan(),templates=getTreinosSalvos(),order=[1,2,3,4,5,6,0];el.innerHTML=order.map(d=>`<div class="weekly-plan-row"><label>${WEEKDAY_NAMES[d]}</label><select onchange="salvarPlanoDia(${d},this.value)"><option value="">Descanso / livre</option>${templates.map(t=>`<option value="${esc(t.id)}"${String(plan[String(d)]||'')===String(t.id)?' selected':''}>${esc(t.nome)}</option>`).join('')}</select></div>`).join('');}
 let _agendaMonthOffset=0;
 function mudarMesAgenda(n){_agendaMonthOffset+=Number(n)||0;renderizarAgendaMensal();}
-function renderizarAgendaMensal(){const el=document.getElementById('agendaCalendar');if(!el)return;const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+_agendaMonthOffset);const y=base.getFullYear(),m=base.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0),start=new Date(y,m,1-first.getDay()),plan=getWeeklyPlan(),templates=getTreinosSalvos(),templateMap=Object.fromEntries(templates.map(t=>[String(t.id),t])),trained=new Set(getHist().map(r=>r.data));const title=document.getElementById('agendaMonthTitle');if(title)title.textContent=base.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});let html='<div class="calendar-grid">'+['D','S','T','Q','Q','S','S'].map(x=>`<div class="calendar-weekday">${x}</div>`).join('');for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=localDate(d),isMonth=d.getMonth()===m,isToday=ds===hoje(),has=trained.has(ds),pt=templateMap[String(plan[String(d.getDay())]||'')];html+=`<div class="calendar-day${!isMonth?' muted':''}${isToday?' today':''}${has?' trained':''}${pt?' planned':''}" title="${pt?esc(pt.nome):''}"><strong>${d.getDate()}</strong>${has?'<span class="calendar-dot"></span>':''}${pt?`<div class="calendar-plan-name">${esc(pt.nome)}</div>`:''}</div>`;}el.innerHTML=html+'</div>';}
+function renderizarAgendaMensal(){const el=document.getElementById('agendaCalendar');if(!el)return;const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+_agendaMonthOffset);const y=base.getFullYear(),m=base.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0),start=new Date(y,m,1-first.getDay()),plan=getWeeklyPlan(),templates=getTreinosSalvos(),templateMap=Object.fromEntries(templates.map(t=>[String(t.id),t])),trained=new Set(getHist().map(r=>r.data));const title=document.getElementById('agendaMonthTitle');if(title)title.textContent=base.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});let html='<div class="calendar-grid">'+['D','S','T','Q','Q','S','S'].map(x=>`<div class="calendar-weekday">${x}</div>`).join('');for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=localDate(d),isMonth=d.getMonth()===m,isToday=ds===hoje(),has=trained.has(ds),cycle=window.cycle174?.(ds),pt=templateMap[String(cycle?cycle.id:plan[String(d.getDay())]||'')];html+=`<div class="calendar-day${!isMonth?' muted':''}${isToday?' today':''}${has?' trained':''}${pt?' planned':''}" title="${pt?esc(pt.nome):''}"><strong>${d.getDate()}</strong>${has?'<span class="calendar-dot"></span>':''}${pt?`<div class="calendar-plan-name">${esc(pt.nome)}</div>`:''}</div>`;}el.innerHTML=html+'</div>';}
 function renderizarTreinoPlanejadoDashboard(){const el=document.getElementById('dashPlannedWorkout');if(!el)return;const t=getTreinoPlanejadoHoje();if(!t){el.innerHTML='';return;}el.innerHTML=`<div class="card planned-workout-card"><div class="planned-workout-main"><div><div style="font-size:.68em;color:var(--text-muted);font-weight:800;text-transform:uppercase">Planejado para hoje</div><div class="planned-workout-name">${esc(t.nome)}</div><div class="planned-workout-meta">${(t.exercicios||[]).length} exercícios · ${Number(t.series)||'—'} séries padrão</div></div><button class="btn btn-primary btn-sm" style="width:auto" onclick='iniciarTreinoPlanejado(${jsArg(t.id)})'>Iniciar</button></div></div>`;}
 function iniciarTreinoPlanejado(id){const t=getTreinosSalvos().find(x=>String(x.id)===String(id));if(!t)return toast('Treino planejado não encontrado','warn');irParaAba('treinar');setTimeout(()=>selecionarTreino(t,null),100);}
 

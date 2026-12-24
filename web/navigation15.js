@@ -319,10 +319,10 @@ function renderToday(){
  const completed=health.workoutCount>0&&!treinoAtivoTemplate;
  const next=q('#homeSlotWorkout .home-workout');
  const plan=getWeeklyPlan();
- if(next&&!completed&&!treinoAtivoTemplate&&!getRascunhoValido()&&Object.values(plan).some(Boolean)&&!getTreinoPlanejadoHoje()){
+ if(next&&!completed&&!treinoAtivoTemplate&&!getRascunhoValido()&&(Object.values(plan).some(Boolean)||window.cycle174?.(date))&&!getTreinoPlanejadoHoje()){
   q('.eyebrow',next).textContent='Dia sem treino planejado';
   q('h2',next).textContent='Recuperação';
-  q('p',next).textContent='Consulte o sono e a carga recente ou escolha um treino.';
+  q('p',next).textContent=window.cycle174?.(date)?'Dia de descanso do ciclo.':'Consulte o sono e a carga recente ou escolha um treino.';
   const recovery=button('Ver recuperação',()=>overview('recovery'),'btn btn-outline btn-sm');
   q('button',next).textContent='Escolher treino';q('button',next).onclick=()=>irParaAba('treinar');next.append(recovery);
  }

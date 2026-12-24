@@ -547,11 +547,11 @@ function training(){
  page('Planejar treino');
  link('Evolução por aparelho',exercise);
  link('Treino com tempo limitado',shortSession);
- link('Fichas e ciclos',cycles);
+ link('Planejar ciclos',cycles);
  link('Intervalo entre estímulos',muscles);
  body.append(btn('Metas de séries por músculo',go(abrirMetasSeriesMusculares)));
- const pending=(read().milestones||[]).filter(m=>m.date>=now()&&m.kind==='Ciclo').sort((a,b)=>a.date.localeCompare(b.date));
- if(pending.length)note('Próximo ciclo · '+day(pending[0].date)+' · '+pending[0].text)
+ const pending=plans174().filter(m=>m.start>now()).sort((a,b)=>a.start.localeCompare(b.start));
+ const current=cycle174(now());if(current)note(current.name+' · semana '+current.week+' de '+current.count+' · '+phases174[current.phase]);else if(pending.length)note('Próximo ciclo · '+day(pending[0].start)+' · '+pending[0].name)
 }
 function exercise(){
  page('Exercício e aparelho');
@@ -621,17 +621,127 @@ function shortSession(){
  }
  sel.onchange=time.oninput=draw;draw()
 }
-function cycles(){
- page('Fichas e ciclos');link('Planejar início de ciclo',()=>log('Ciclo'));
- const groups=group(Object.values(agruparSessoes(getHist())),a=>a[0]?.templateNome||'Avulso');
- for(const [name,sessions] of groups){
- section(name);const lengths=sessions.map(s=>boundsSessao(s).durationSec/60).filter(v=>v>0);
- note(sessions.length+' sessões · '+fmt(avg(lengths))+' min em média · '+fmt(avg(sessions.map(s=>s.length)))+' séries por sessão')
+const weekday174=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const phases174={base:'Normal',plus:'Mais uma série',light:'Uma série a menos'};
+function plans174(){
+ return (Array.isArray(read().cycles)?read().cycles:[]).filter(p=>p&&Array.isArray(p.weeks)&&p.weeks.length&&p.schedule&&/^\d{4}-\d{2}-\d{2}$/.test(p.start))
+}
+const end174=p=>offset(p.start,7*p.weeks.length-1);
+function cycle174(date){
+ const p=plans174().find(p=>p.start<=date&&end174(p)>=date);if(!p)return null;
+ const index=Math.floor((Date.parse(date)-Date.parse(p.start))/604800000);
+ const id=p.schedule[new Date(date+'T12:00:00').getDay()];
+ return {id,week:index+1,count:p.weeks.length,phase:p.weeks[index],name:p.name,key:p.id}
+}
+window.cycle174=cycle174;
+window.cycleTemplate174=(template,draft)=>{
+ if(draft)return draft.templateSnapshot?.cycle174?draft.templateSnapshot:template;
+ if(template.isAdHoc||template.cycle174)return template;
+ const c=cycle174(now());
+ if(!c?.id||String(c.id)!==String(template.id))return template;
+ const delta=c.phase==='light'?-1:c.phase==='plus'?1:0;
+ const seriesMap={...template.seriesMap};
+ for(const ex of template.exercicios){
+  const n=Number(seriesMap[ex]||template.series)||3;
+  seriesMap[ex]=Math.max(1,n+delta)
  }
+ return {...template,seriesMap,cycle174:c}
+};
+function cycleEditor(p){
+ const templates=getTreinosSalvos();page(p?'Editar ciclo':'Novo ciclo');
+ if(!templates.length)return note('Crie uma ficha na aba Treino antes de planejar.');
+ body.append(btn('‹ Voltar aos ciclos',cycles));
+ const title=field('Nome','text',p?.name||'Meu ciclo');title.maxLength=48;
+ const start=field('Início','date',p?.start||now());
+ const duration=field('Semanas (1 a 16)','number',p?.weeks.length||4);duration.min=1;duration.max=16;duration.step=1;
+ const range=el('p');body.append(range);
+ section('Ficha de cada dia');
+ const defaults=p?.schedule||getWeeklyPlan();
+ const schedule=weekday174.map((label,i)=>{
+  const sel=select(label,[['','Descanso'],...templates.map(t=>[t.id,t.nome])]);
+  sel.value=String(defaults[i]||'');if(sel.selectedIndex<0)sel.value='';return sel
+ });
+ section('Séries por exercício');
+ note('A mudança vale para cada exercício da sessão planejada, com mínimo de uma série. A ficha original fica intacta.');
+ const weeks=el('div','', 'cycleWeeks174'),feedback=el('p');body.append(weeks,feedback);
+ const slots=Array.from({length:16},(_,i)=>{
+  const n=select('Semana '+(i+1),Object.entries(phases174),weeks);n.value=p?.weeks[i]||'base';return n
+ });
+ function draw(){
+  const n=Number(duration.value),valid=start.value&&duration.validity.valid&&n>=1&&n<=16;
+  range.textContent=valid?'Até '+day(offset(start.value,n*7-1)):'Informe uma data e a duração.';
+  slots.forEach((s,i)=>{s.parentNode.hidden=!valid||i>=n;if(valid&&i<n)s.parentNode.firstChild.textContent='S'+(i+1)+' · '+day(offset(start.value,7*i)).slice(0,5)})
+ }
+ start.oninput=duration.oninput=draw;draw();
+ const submit=btn('Salvar ciclo',()=>{
+  if(!title.value.trim()||!start.value||!duration.value||!duration.validity.valid){feedback.textContent='Confira nome, início e quantidade de semanas.';return}
+  const next={id:p?.id||gerarId('ciclo'),name:title.value.trim(),start:start.value,weeks:slots.slice(0,+duration.value).map(s=>s.value),schedule:Object.fromEntries(schedule.map((s,i)=>[i,s.value]))};
+  if(!Object.values(next.schedule).some(Boolean)){feedback.textContent='Selecione uma ficha em pelo menos um dia.';return}
+  const remaining=plans174().filter(x=>x.id!==next.id);
+  const conflict=remaining.find(x=>x.start<=end174(next)&&end174(x)>=next.start);
+  if(conflict){feedback.textContent='O período coincide com '+conflict.name+' ('+day(conflict.start)+' até '+day(end174(conflict))+').';return}
+  if(save({cycles:[...remaining,next]}))refreshCycle174()
+ });submit.className='btn btn-primary';body.append(submit)
+}
+function refreshCycle174(){
+ if(!treinoAtivoTemplate)renderizarTreinoSelector();
+ if(_currentTab==='dashboard')renderizarDashboard();
+ if(_currentTab==='progresso'&&_currentSubTab==='agenda')renderizarAgendaMensal();
+ if(isNativeAndroid())atualizarWidgetNativo();
+ cycles()
+}
+function calendar174(p){
+ const templates=getTreinosSalvos(),done=new Set(getHist().map(r=>r.data+'|'+r.templateId));
+ let planned=0,completed=0;
+ const details=el('details'),summary=el('summary');details.append(summary);
+ p.weeks.forEach((phase,w)=>{
+  const list=el('details'),name=el('summary','Semana '+(w+1)+' · '+phases174[phase]);list.append(name);
+  for(let i=0;i<7;i++){
+   const date=offset(p.start,7*w+i),id=p.schedule[new Date(date+'T12:00:00').getDay()];
+   if(!id)continue;
+   const template=templates.find(t=>String(t.id)===String(id)),found=done.has(date+'|'+id);
+   if(date<=now()){planned++;if(found)completed++}
+   const text=day(date).slice(0,5)+' · '+(template?.nome||'Ficha removida')+(found?' · registrado':date===now()?' · hoje':'');
+   note(text,list)
+  }
+  details.append(list)
+ });
+ summary.textContent='Ver agenda · '+completed+' de '+planned+' treinos até hoje';
+ body.append(details)
+}
+function cycles(){
+ page('Ciclos de treino');
+ body.append(btn('Novo ciclo',()=>cycleEditor(null)));
+ const plans=plans174().sort((a,b)=>a.start.localeCompare(b.start));
+ if(!plans.length)note('Organize as fichas por dia da semana e ajuste o volume de cada semana. Fora do ciclo, vale o plano semanal habitual.');
+ for(const p of plans){
+  const current=cycle174(now());
+  section(p.name);note(day(p.start)+' a '+day(end174(p)));
+  if(current?.key===p.id)note('Semana '+current.week+' de '+current.count+' · '+phases174[current.phase]);
+  calendar174(p);
+  const buttons=el('div','','extras18');
+  for(const [label,run] of [['Editar',()=>cycleEditor(p)],['Excluir',()=>{
+   if(confirm('Excluir este planejamento? As fichas e os treinos registrados serão mantidos.')&&save({cycles:plans174().filter(x=>x.id!==p.id)}))refreshCycle174()
+  }]]){
+   const b=btn(label,run);b.className='action18';buttons.append(b)
+  }
+  body.append(buttons)
+ }
+ link('Comparar fichas',compareTemplates174);
  for(const m of read().milestones||[])if(m.kind==='Ciclo')note(day(m.date)+' · '+m.text)
 }
+function compareTemplates174(){
+ page('Comparar fichas');
+ const groups=group(Object.values(agruparSessoes(getHist())),a=>a[0]?.templateId||a[0]?.templateNome||'Avulso');
+ if(!groups.size)note('Nenhum treino concluído.');
+ for(const sessions of groups.values()){
+  section(sessions.at(-1)[0]?.templateNome||'Avulso');
+  const lengths=sessions.map(s=>boundsSessao(s).durationSec/60).filter(v=>v>0);
+  note(sessions.length+' sessões · '+fmt(avg(lengths))+' min em média · '+fmt(avg(sessions.map(s=>s.length)))+' séries por sessão')
+ }
+}
 function log(kind='Marco',initial=''){
- page('Marcos e medidas');const date=field('Data','date',now()),type=select('Registro',['Marco','Ciclo','Desconforto','Dieta','Cintura','Peito','Braço','Coxa','Quadril','Abdômen'].map(k=>[k,k]));
+ page('Marcos e medidas');const date=field('Data','date',now()),type=select('Registro',['Marco','Desconforto','Dieta','Cintura','Peito','Braço','Coxa','Quadril','Abdômen'].map(k=>[k,k]));
  type.value=kind;const value=field('Descrição ou medida em cm','text',initial),list=el('div');
  body.append(btn('Salvar registro',()=>{
   const text=value.value.trim();if(!text||!date.value)return;
@@ -717,10 +827,11 @@ for(const [label,fn,tags] of shortcuts){
  else nav.append(b);
  search?.addEventListener('input',()=>{const term=normalizarBuscaNutricao(search.value);b.hidden=!!term&&!normalizarBuscaNutricao(label+' '+tags).includes(term)})
 }
-window.features18={daily,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
+window.features18={daily,cycles,training,exercise,muscles,shortSession,cycles,nutrition,energy,log,photos:()=>photos(),recovery,cardio,routes,reports,controls,updates,audit,changes,body:()=>{
  page('Corpo');link('Gasto estimado',energy);link('Medidas e marcos',log);link('Fotos de evolução',()=>photos())
 }};
 window.find18=[
+ ['Planejar ciclos','treino semana descanso volume fichas deload',cycles],
  ['Treino com tempo limitado','curto minutos',shortSession],['Aparelhos e regulagens','máquina exercício foto carga',exercise],
  ['Comparar percursos','cardio bicicleta caminhada corrida rota',routes],['Gasto estimado','peso metabolismo calorias',energy],
  ['Medidas e marcos','cintura corpo',log],['Fotos de evolução','corpo progresso',()=>photos()],

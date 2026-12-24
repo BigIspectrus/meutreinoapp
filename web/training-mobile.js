@@ -24,6 +24,8 @@ function renderizarTreinoEmDestaque(treinos) {
   const count=draft?.exerciseOrder?.length??template?.exercicios?.length??0;
   title.textContent=template?.nome||'Comece seu treino';
   note.textContent=continuing?'Sessão em andamento':planned?'Planejado para hoje':template?'Modelo sugerido':'Adicione exercícios conforme for treinando.';
+  const cycle=window.cycle174?.(hoje());
+  if(cycle&&!continuing)note.textContent=!cycle.id?'Descanso do ciclo · treino opcional':planned?'Semana '+cycle.week+'/'+cycle.count+({light:' · −1 série por exercício',plus:' · +1 série por exercício',base:' · normal'}[cycle.phase]||''):'Ficha do ciclo indisponível';
   if(count)note.textContent+=' · '+count+(count===1?' exercício':' exercícios');
   start.hidden=!template;
   start.textContent=continuing?'Continuar treino':'Iniciar treino';
