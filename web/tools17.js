@@ -332,7 +332,9 @@ function periodData(){
  for(const [d,v] of Object.entries(getPesosParaTendencia()))if(v.kg>0)get(d).kg=+v.kg;
  const marks=getEstadoDiasNutricao();
  for(const [d,list] of group(getRegistrosNutricao(),r=>r.date)){
-  if(estadoDiaNutricao(d,list,marks).state==='complete')get(d).kcal=totaisNutricao(list).kcal
+  if(estadoDiaNutricao(d,list,marks).state==='complete'){
+   const {kcal,protein}=totaisNutricao(list);Object.assign(get(d),{kcal,protein})
+  }
  }
  const a=getAtividadeHealth();
  for(const x of a.daily||[])if(x.stepsKnown!==false&&x.steps!=null)get(x.date).steps=+x.steps;
@@ -833,8 +835,9 @@ async function photos(album='Evolução'){
  const caption=r=>day(r.date)+(kg(r)?' · '+fmt(kg(r))+' kg':'');
  const weights=progress?getPesosParaTendencia():{};
  const poses=['Frente','Costas','Lateral direita','Lateral esquerda','Duplo bíceps','Frente contraído','Costas contraído','Duplo bíceps de costas','Expansão dorsal de frente','Expansão dorsal de costas','Peitoral direito','Peitoral esquerdo','Abdômen e coxa'];
+ const poseNames=()=>[...new Set([...poses,...rows.map(r=>r.pose).filter(Boolean)])];
  function choose(parent,value,all=false){
-  const n=select(all?'Filtrar por pose':'Pose obrigatória',[['',all?'Todas as poses':'Escolha a pose'],...poses.map(x=>[x,x])],parent);
+  const n=select(all?'Filtrar por pose':'Pose obrigatória',[['',all?'Todas as poses':'Escolha a pose'],...poseNames().filter(x=>!all||rows.some(r=>r.pose===x)).map(x=>[x,x])],parent);
   n.value=value||'';return n
  }
  function enter(run){
@@ -850,6 +853,7 @@ async function photos(album='Evolução'){
   const add=act('+ Adicionar',()=>enter(addPage));add.className='btn-primary';
   bar(add,act('Comparar',()=>enter(()=>pickPair())));
   if(progress&&(pose||rows.some(r=>r.pose)))choose(root,pose,true).onchange=e=>{pose=e.target.value;scroll=0;draw()};
+  if(progress&&rows.some(r=>r.pose)&&visible.length>1)bar(act('Linha do tempo',()=>enter(()=>timeline(pose))));
   if(!visible.length)note('Adicione uma foto para começar.',root);
   let month,grid;
   for(const row of visible){
@@ -866,11 +870,24 @@ async function photos(album='Evolução'){
  function details(meta){
   const date=field('Data','date',meta.date,root);date.max=now();
   const position=progress?choose(root,meta.pose||pose):null;
+  let custom;
+  if(position){
+   position.add(new Option('+ Criar pose','__new177'));
+   custom=field('Nome da pose','text','',root);custom.maxLength=40;custom.parentElement.hidden=true;
+   position.onchange=()=>{custom.parentElement.hidden=position.value!=='__new177';if(!custom.parentElement.hidden)custom.focus()};
+   custom.oninput=()=>custom.setCustomValidity('')
+  }
   const memo=field('Nota opcional','text',meta.memo||'',root);memo.maxLength=300;
   if(position)position.required=true;
   return ()=>{if(position&&!position.reportValidity())return;
    if(!date.value||date.value>now()){date.required=true;date.reportValidity();return}
-   return {...meta,date:date.value,pose:position?.value||'',memo:memo.value.trim()}}
+   let name=position?.value||'';
+   if(name==='__new177'){
+    name=custom.value.trim().replace(/\s+/g,' ');
+    if(!name||name==='__new177'){custom.setCustomValidity('Informe um nome para a pose.');custom.reportValidity();return}
+    name=poseNames().find(x=>x.localeCompare(name,'pt-BR',{sensitivity:'base'})===0)||name
+   }
+   return {...meta,date:date.value,pose:name,memo:memo.value.trim()}}
  }
  function sort(){rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}
  function addPage(){
@@ -919,6 +936,31 @@ async function photos(album='Evolução'){
    await photoWrite(db,names,s=>names.forEach(n=>s(n).delete(row.id)));
    rows=rows.filter(r=>r!==row);if(alive())back()
   }))
+ }
+ function timeline(name,index=0){
+  reset();
+  const names=[...new Set(rows.map(r=>r.pose).filter(Boolean))];
+  const filter=select('Linha do tempo por pose',names.map(n=>[n,n]),root);
+  filter.value=name||names[0];filter.onchange=()=>timeline(filter.value);
+  const list=rows.filter(r=>r.pose===filter.value).reverse();
+  const frame=el('div','','timeline177'),status=el('strong'),range=el('input');
+  range.type='range';range.min=0;range.max=list.length-1;range.setAttribute('aria-label','Foto na linha do tempo');
+  range.hidden=list.length<2;root.append(frame,status,range);
+  const prev=act('Anterior',()=>show(index-1)),next=act('Próxima',()=>show(index+1));
+  bar(prev,next);
+  const compare=act('Comparar por data',()=>{stack.push(()=>timeline(filter.value,index));pickPair(list[index])});
+  if(list[0].date!==list.at(-1).date)bar(compare);
+  function show(i,preview=false){
+   index=Math.min(list.length-1,Math.max(0,i));clean();
+   const row=list[index];range.value=index;
+   prev.disabled=index===0;next.disabled=index===list.length-1;
+   status.textContent=caption(row)+' · '+(index+1)+' de '+list.length;
+   const img=photo(row,false,preview),f=row.frame176;
+   if(f)img.style.transform='translate('+f.x+'%,'+f.y+'%) rotate('+f.angle+'deg) scale('+f.z+')';
+   frame.replaceChildren(img)
+  }
+  range.oninput=()=>show(+range.value,true);range.onchange=()=>show(+range.value);
+  show(index)
  }
  function pickPair(initial){
   reset();
@@ -977,6 +1019,51 @@ async function photos(album='Evolução'){
   }
   if(filter)filter.onchange=init;init()
  }
+ function periodPanel(a,b){
+  const panel=el('details','','period177');panel.append(el('summary','Evolução do período'));root.append(panel);
+  panel.ontoggle=()=>{
+   if(!panel.open||panel.childElementCount>1)return;
+   const content=el('div');
+   const metric=(name,value)=>{
+    const line=el('div');line.append(el('span',name),el('strong',value));content.append(line)
+   };
+   const marks=read().milestones||[];
+   section('Medidas corporais',content);
+   let found=0;
+   for(const kind of ['Cintura','Abdômen','Peito','Braço','Coxa','Quadril']){
+    const measurements=marks.filter(m=>m.kind===kind).map(m=>{
+     const match=String(m.text).trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:cm)?$/i);
+     return {date:m.date,value:match?Number(match[1].replace(',','.')):0}
+    }).filter(m=>m.value>0).reverse();
+    const near=date=>measurements.map(m=>({...m,gap:Math.abs(Date.parse(date)-Date.parse(m.date))/86400000}))
+     .filter(m=>m.gap<=7).sort((x,y)=>x.gap-y.gap)[0];
+    const x=near(a.date),y=near(b.date);
+    if(!x||!y||x.date>=y.date)continue;
+    found++;
+    const d=y.value-x.value;
+    metric(kind,fmt(x.value)+' → '+fmt(y.value)+' cm · '+(d>0?'+':'')+fmt(d)+' cm');
+    if(x.gap||y.gap)content.append(el('small',day(x.date)+' → '+day(y.date)))
+   }
+   note(found?'Medida mais próxima de cada foto em até 7 dias. Datas diferentes das fotos aparecem abaixo de cada medida.':'Em Medidas e marcos, registre o valor em cm próximo de cada foto (até 7 dias). São necessárias duas datas distintas.',content);
+   section('Rotina entre as fotos',content);
+   note(day(a.date)+' a '+day(b.date)+' · inclui as duas datas. Médias apenas dos dias registrados.',content);
+   const inside=d=>d>=a.date&&d<=b.date;
+   const daily=[...periodData().values()].filter(r=>inside(r.date));
+   const hist=getHist().filter(r=>inside(r.data)&&normalizarSetType(r.setType)==='workset');
+   let count=0;
+   if(hist.length){metric('Treinos',contarSessoes(hist)+' · '+hist.length+' séries de trabalho');count++}
+   const minutes=values(daily,'cardio');
+   if(minutes.length){metric('Cardio total',fmt(sum(minutes),0)+' min');count++}
+   for(const [key,label,unit] of [['steps','Passos',''],['kcal','Dieta completa',' kcal'],['protein','Proteína',' g'],['sleep','Sono',' h'],['rhr','FC em repouso',' bpm'],['hrv','VFC',' ms']]){
+    const nums=values(daily,key);if(!nums.length)continue;
+    count++;metric(label,fmt(avg(nums),key==='steps'||key==='kcal'?0:1)+unit+' · '+nums.length+(nums.length===1?' dia':' dias'))
+   }
+   if(!count)note('Sem dados de rotina nessas datas.',content);
+   else note('Alimentação considera só dias concluídos. Dados ausentes não entram como zero.',content);
+   panel.append(content)
+  };
+  return panel
+ }
  function comparePage(a,b){
   reset();
   const days=Math.round((Date.parse(b.date)-Date.parse(a.date))/86400000);
@@ -998,6 +1085,8 @@ async function photos(album='Evolução'){
   const hint=el('small','Na tela limpa, toque na foto para voltar.');root.append(hint);
   const mode=select('Visualização',[['side','Lado a lado'],['split','Antes e depois'],['fade','Sobreposição']],root);
   const editor=el('div','','editor176');root.append(editor);
+  const period=progress?periodPanel(a,b):null;
+  const linked=field('Sincronizar zoom e posição','checkbox','',editor);
   const tabs=el('div','','photoBar175');editor.append(tabs);
   let active=0,editing=false;
   const buttons=['Antes','Depois'].map((name,i)=>act(name,()=>focus(i)));tabs.append(...buttons);
@@ -1022,7 +1111,17 @@ async function photos(album='Evolução'){
   function focus(i){
    active=i;buttons.forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));render(i)
   }
-  zoom.oninput=()=>{frames[active].z=+zoom.value;render(active)};
+  // Apply a common transform in viewport coordinates, retaining each photo's alignment.
+  function move(i,target,dx=0,dy=0,cx=0,cy=0){
+   const indices=linked.checked?[0,1]:[i];
+   let scale=target/frames[i].z;
+   for(const j of indices)scale=Math.min(4/frames[j].z,Math.max(.65/frames[j].z,scale));
+   const shift=(v,c,d)=>Math.max(-90,Math.min(90,c+(v-c)*scale+d));
+   for(const j of indices){
+    const f=frames[j];f.x=shift(f.x,cx,dx);f.y=shift(f.y,cy,dy);f.z*=scale;render(j)
+   }
+  }
+  zoom.oninput=()=>move(active,+zoom.value);
   angle.oninput=()=>{frames[active].angle=+angle.value;render(active)};
   function update(){
    pair.classList.toggle('over176',mode.value!=='side');slider.hidden=mode.value==='side';
@@ -1030,7 +1129,7 @@ async function photos(album='Evolução'){
    panes[1].style.opacity=mode.value==='fade'?slider.value/100:1
   }
   function setEdit(on){
-   editing=on;hint.hidden=on;editor.hidden=!on;mode.parentElement.hidden=on;pair.classList.toggle('editing176',on);
+   editing=on;if(period)period.hidden=on;hint.hidden=on;editor.hidden=!on;mode.parentElement.hidden=on;pair.classList.toggle('editing176',on);
    if(on)mode.value='side';
    adjust.textContent=on?'Concluir':'Ajustar fotos';update();body.scrollTop=0
   }
@@ -1055,9 +1154,8 @@ async function photos(album='Evolução'){
     const prev=measure();pointers.set(e.pointerId,e);
     const next=measure(),rect=pane.getBoundingClientRect(),f=frames[i];
     const z=Math.max(.65,Math.min(4,f.z*(prev.d>3?next.d/prev.d:1)));
-    const shift=(v,t,u,start,size)=>Math.max(-90,Math.min(90,v+100*(u-t)/size+(1-z/f.z)*((t-start)*100/size-50-v)));
-    f.x=shift(f.x,prev.x,next.x,rect.left,rect.width);f.y=shift(f.y,prev.y,next.y,rect.top,rect.height);
-    f.z=z;render(i)
+    move(i,z,100*(next.x-prev.x)/rect.width,100*(next.y-prev.y)/rect.height,
+     100*(prev.x-rect.left)/rect.width-50,100*(prev.y-rect.top)/rect.height-50)
    };
    pane.onpointerup=pane.onpointercancel=pane.onlostpointercapture=e=>pointers.delete(e.pointerId);
    render(i)

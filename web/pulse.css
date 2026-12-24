@@ -724,3 +724,13 @@ dialog.panel152:has(.clean176)>div{flex:1;padding:0;justify-content:center}
 .photos175 .editor176 label{display:block;font-size:13px;margin:0}
 .photos175 .editor176 .photoBar175{margin:5px 0}
 .photos175 .editor176 input[type=range]{min-height:36px}
+
+.timeline177{height:39dvh;aspect-ratio:9/16;max-width:100%;margin:10px auto;overflow:hidden;background:#070a10;border-radius:12px}
+.timeline177 img{width:100%;height:100%;object-fit:contain}
+.period177{margin-top:12px;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.period177 summary{font-weight:600}
+.period177>div>div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding:10px 0;font-size:.85rem}
+.period177 strong{text-align:right}
+.period177 small{display:block;text-align:right}
+.photos175 :is(.compare176,.photoGrid175 button){overflow-wrap:anywhere}
+.photos175 .photoGrid175 button{grid-template-columns:minmax(0,1fr)}
