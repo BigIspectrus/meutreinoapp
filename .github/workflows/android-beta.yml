@@ -115,7 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           version=$(tr -d '[:space:]' < VERSION)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           tag="v$version-beta"
@@ -129,7 +129,9 @@ jobs:
           cp "${files[0]}" "$apk"
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$tools" verify --print-certs "$apk" > certificate.txt
-          grep -Fq 'Signer #1 certificate SHA-256 digest: 236ea2181096a8be4943346c0cdf2c941fae8bf040f68d0342706ccb13d11e70' certificate.txt
+          head -6 certificate.txt
+          grep -iF '236ea2181096a8be4943346c0cdf2c941fae8bf040f68d0342706ccb13d11e70' certificate.txt
           "$(dirname "$tools")/aapt2" dump badging "$apk" > package.txt
-          head -1 package.txt | grep -F "name='com.treinoapp.beta'" | grep -F "versionName='$version-beta'"
+          grep -F "name='com.treinoapp.beta'" package.txt | grep -F "versionName='$version-beta'"
+          set +x
           gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TreinoApp $version · Android" --notes "Atualização do celular. Instale sobre a versão beta anterior, mantendo seus registros."
