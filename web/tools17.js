@@ -756,27 +756,215 @@ function log(kind='Marco',initial=''){
  }
  draw()
 }
-async function photos(album='Evolução'){
- page(album);const upload=field('Adicionar foto local','file'),gallery=el('div','','gallery17');upload.accept='image/*';
- note('Fotos salvas apenas neste aparelho, fora do backup. Toque em uma foto para excluir.');body.append(gallery);
- const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('TreinoPhotos17',1);
- req.onupgradeneeded=()=>req.result.createObjectStore('photos',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
- db.onversionchange=()=>db.close();
- const store=()=>db.transaction('photos','readwrite').objectStore('photos');
- function draw(){
- const req=store().openCursor(null,'prev');gallery.replaceChildren();
- req.onsuccess=()=>{const c=req.result;if(!c)return;const v=c.value;if(v.album===album){
- const img=el('img');img.src=v.src;img.alt=v.date;img.loading='lazy';
- const b=btn(day(v.date),()=>{if(confirm('Excluir esta foto?'))store().delete(v.id).onsuccess=draw});b.prepend(img);gallery.append(b)
- }c.continue()}
+// Keep image bytes outside the searchable index. Migrate one old record per transaction.
+let photoConnection;
+function openPhotos(){
+ if(photoConnection)return photoConnection;
+ return photoConnection=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('TreinoPhotos17',2);
+  req.onupgradeneeded=()=>{
+   const db=req.result;
+   if(!db.objectStoreNames.contains('photos'))db.createObjectStore('photos',{keyPath:'id'});
+   req.transaction.objectStore('photos').createIndex('album','album');
+   db.createObjectStore('photoIndex',{keyPath:'id'}).createIndex('album','album');
+   db.createObjectStore('images');db.createObjectStore('thumbs')
+  };
+  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();photoConnection=null};resolve(db)};
+  req.onerror=()=>{photoConnection=null;reject(req.error)}
+ })
+}
+function photoRead(req){
+ return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+}
+function photoWrite(db,stores,run){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(stores,'readwrite');
+  tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  try{run(name=>tx.objectStore(name))}catch(e){tx.abort();reject(e)}
+ })
+}
+async function savePicture(db,meta,file,legacy=false){
+ const bitmap=await createImageBitmap(file);
+ async function resize(size){
+  const canvas=el('canvas'),scale=Math.min(1,size/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error()),'image/jpeg',.87))
  }
- upload.onchange=async()=>{const f=upload.files[0];if(!f)return;
  try{
- const img=await createImageBitmap(f),canvas=el('canvas'),scale=Math.min(1,1080/Math.max(img.width,img.height));
- canvas.width=img.width*scale;canvas.height=img.height*scale;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();
- const put=store().put({id:Date.now(),album,date:now(),src:canvas.toDataURL('image/jpeg',.83)});put.transaction.oncomplete=draw;put.onerror=()=>toast('Não foi possível guardar a foto.','error')
- }catch{toast('Foto indisponível','error')}
- };draw()
+  const thumb=await resize(300),image=legacy?file:await resize(1800);
+  await photoWrite(db,['photos','images','thumbs','photoIndex'],s=>{
+   s('images').add(image,meta.id);s('thumbs').put(thumb,meta.id);s('photoIndex').put(meta);
+   if(legacy)s('photos').delete(meta.id)
+  })
+ }finally{bitmap.close()}
+}
+async function photos(album='Evolução'){
+ const progress=album==='Evolução';
+ page(progress?'Fotos de evolução':album);
+ const root=el('div','','photos175');body.append(root);
+ let db,rows=[],pose='',first=null,observer,epoch=0,scroll=0;
+ const urls=new Set(),alive=()=>dialog.open&&root.isConnected;
+ function clean(){
+  epoch++;observer?.disconnect();urls.forEach(url=>URL.revokeObjectURL(url));urls.clear()
+ }
+ function dispose(){clean();watch.disconnect();dialog.removeEventListener('close',dispose)}
+ const watch=new MutationObserver(()=>{if(!alive())dispose()});
+ watch.observe(body,{childList:true});dialog.addEventListener('close',dispose);
+ function reset(){
+  clean();root.replaceChildren();body.scrollTop=0
+ }
+ const error=()=>{if(alive())root.prepend(el('p','Não foi possível concluir. Confira o arquivo e o espaço disponível.'))};
+ const act=(label,run)=>{const b=btn(label,()=>Promise.resolve().then(run).catch(error));b.className='btn-secondary';return b};
+ const bar=(...nodes)=>{const n=el('div','','photoBar175');n.append(...nodes);root.append(n);return n};
+ function photo(row,small=false){
+  const img=el('img');img.alt=day(row.date);img.decoding='async';
+  const token=epoch;
+  async function load(){
+   const store=small?'thumbs':'images';
+   const blob=await photoRead(db.transaction(store).objectStore(store).get(row.id));
+   if(token!==epoch||!alive()||!blob)return;
+   img.src=URL.createObjectURL(blob);urls.add(img.src)
+  }
+  if(small){img.loadPhoto=load;observer.observe(img)}else load().catch(error);
+  return img
+ }
+ const kg=r=>{const n=Number(weights[r.date]?.kg);return n>0?n:null};
+ const caption=r=>day(r.date)+(kg(r)?' · '+fmt(kg(r))+' kg':'');
+ const weights=progress?getPesosParaTendencia():{};
+ const poses=['Frente','Costas','Lateral direita','Lateral esquerda','Duplo bíceps','Frente contraído','Costas contraído'];
+ function choose(parent,value,all=false){
+  const n=select(all?'Filtrar por pose':'Pose',[['',all?'Todas as poses':'Sem classificação'],...poses.map(x=>[x,x])],parent);
+  n.value=value||'';return n
+ }
+ function enter(run){
+  scroll=body.scrollTop;stack.push(()=>{first=null;draw()});run()
+ }
+ function draw(){
+  if(!alive())return;
+  reset();
+  observer=new IntersectionObserver(entries=>entries.forEach(e=>{
+   if(e.isIntersecting){observer.unobserve(e.target);e.target.loadPhoto().catch(error)}
+  }),{root:body,rootMargin:'150px'});
+  const visible=rows.filter(r=>!pose||pose===r.pose);
+  if(first!==null){
+   note(first?'Escolha a segunda foto.':'Escolha a primeira foto.',root);
+   bar(act('Cancelar',()=>{first=null;draw()}))
+  }else{
+   const add=act('+ Adicionar',()=>enter(addPage));add.className='btn-primary';
+   const compare=act('Comparar',()=>{first=false;draw()});compare.disabled=visible.length<2;
+   bar(add,compare);
+   if(progress&&(pose||rows.some(r=>r.pose)))choose(root,pose,true).onchange=e=>{pose=e.target.value;scroll=0;draw()};
+   if(!visible.length)note('Adicione uma foto para começar.',root);
+  }
+  let month,grid;
+  for(const row of visible){
+   if(month!==row.date.slice(0,7)){
+    month=row.date.slice(0,7);section(new Date(month+'-01T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),root);
+    grid=el('div','','photoGrid175');root.append(grid)
+   }
+   const b=act('',()=>{
+    if(first===null)return enter(()=>viewer(row));
+    if(!first){first=row;draw();return}
+    const pair=[first,row].sort((a,b)=>a.date.localeCompare(b.date));enter(()=>comparePage(...pair))
+   });
+   b.disabled=first===row;
+   b.replaceChildren(photo(row,true),el('span',caption(row)),el('small',row.pose||''));grid.append(b)
+  }
+  note('Somente neste aparelho. Fotos fora do backup geral.',root);
+  body.scrollTop=scroll
+ }
+ function details(meta){
+  const date=field('Data','date',meta.date,root);date.max=now();
+  const position=progress?choose(root,meta.pose):null;
+  const memo=field('Nota opcional','text',meta.memo||'',root);memo.maxLength=300;
+  return ()=>{if(!date.value||date.value>now()){date.required=true;date.reportValidity();return}
+   return {...meta,date:date.value,pose:position?.value||'',memo:memo.value.trim()}}
+ }
+ function sort(){rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}
+ function addPage(){
+  reset();const values=details({album,date:now()});
+  function pick(camera){
+   const input=el('input');input.type='file';input.accept='image/*';
+   if(camera)input.setAttribute('capture','environment');else input.multiple=true;
+   input.onchange=async()=>{
+    const files=Array.from(input.files);if(!files.length||!alive()||!input.isConnected)return;
+    const meta=values();if(!meta)return;
+    reset();const status=el('p');root.append(status);let failed=0;
+    for(const [i,file] of files.entries()){
+     if(!alive())return;
+     status.textContent='Salvando '+(i+1)+' de '+files.length;
+     const row={...meta,id:Date.now()+Math.random()};
+     try{await savePicture(db,row,file);rows.push(row)}catch{failed++}
+    }
+    if(alive()){pose='';scroll=0;sort();back();if(failed)note(failed+' foto(s) não salvas. Verifique os arquivos e o espaço livre.',root)}
+   };
+   input.hidden=true;root.append(input);
+   return act(camera?'Tirar foto':'Escolher da galeria',()=>{if(values())input.click()})
+  }
+  note('A data e a pose serão aplicadas a todas as fotos selecionadas.',root);
+  bar(pick(true),pick(false))
+ }
+ function viewer(row){
+  reset();
+  const same=rows.filter(r=>r.pose===row.pose),i=same.indexOf(row);
+  const frame=el('div','','photoFrame175'),img=photo(row);frame.append(img);root.append(frame);
+  img.onclick=()=>frame.classList.toggle('zoom175');
+  note([caption(row),row.pose,row.memo].filter(Boolean).join(' · '),root);
+  if(same.length>1){
+   const prev=act('Anterior',()=>viewer(same[i+1])),next=act('Próxima',()=>viewer(same[i-1]));
+   prev.disabled=!same[i+1];next.disabled=!i;bar(prev,next);
+   const other=same[i+1]||same[i-1];
+   bar(act('Comparar com '+day(other.date),()=>{stack.push(()=>viewer(row));comparePage(...[other,row].sort((a,b)=>a.date.localeCompare(b.date)))}))
+  }
+  const edit=el('details');edit.append(el('summary','Editar ou excluir'));root.append(edit);
+  const marker=root.lastChild,values=details(row);
+  while(marker.nextSibling)edit.append(marker.nextSibling);
+  edit.append(act('Salvar alterações',async()=>{
+   const updated=values();if(!updated)return;
+   await photoWrite(db,['photoIndex'],s=>s('photoIndex').put(updated));Object.assign(row,updated);sort();pose='';if(alive())viewer(row)
+  }),act('Excluir foto',async()=>{
+   if(!confirm('Excluir definitivamente a foto de '+day(row.date)+' deste aparelho?'))return;
+   const names=['images','thumbs','photoIndex'];
+   await photoWrite(db,names,s=>names.forEach(n=>s(n).delete(row.id)));
+   rows=rows.filter(r=>r!==row);if(alive())back()
+  }))
+ }
+ function comparePage(a,b){
+  reset();const days=Math.round((Date.parse(b.date)-Date.parse(a.date))/86400000);
+  const delta=kg(a)&&kg(b)?kg(b)-kg(a):null;
+  section((days?days+(days===1?' dia':' dias'):'Mesmo dia')+(delta===null?'':' · '+(delta>0?'+':'')+fmt(delta)+' kg'),root);
+  bar(el('span',caption(a)),el('span',caption(b)));
+  const pair=el('div','','pair175'),before=photo(a),after=photo(b);pair.append(before,after);root.append(pair);
+  const range=el('input');range.type='range';range.value=50;range.setAttribute('aria-label','Ajustar comparação');
+  const mode=select('Visualização',[['side','Lado a lado'],['split','Antes e depois'],['fade','Sobreposição']],root);
+  function update(){
+   pair.classList.toggle('over175',mode.value!=='side');range.hidden=mode.value==='side';
+   after.style.clipPath=mode.value==='split'?'inset(0 0 0 '+range.value+'%)':'';
+   after.style.opacity=mode.value==='fade'?range.value/100:1
+  }
+  pair.after(range);range.oninput=mode.onchange=update;update();
+  if(a.pose!==b.pose)note('Poses diferentes. O enquadramento pode variar.',root);
+  if(progress&&delta===null)note('Peso exibido apenas quando há pesagem na data da foto.',root)
+ }
+ try{
+  db=await openPhotos();
+  const status=el('p','Abrindo fotos…');root.append(status);
+  let failed=0;
+  const legacyIds=await photoRead(db.transaction('photos').objectStore('photos').index('album').getAllKeys(album));
+  for(const id of legacyIds){
+   if(!alive())return;
+   const old=await photoRead(db.transaction('photos').objectStore('photos').get(id));
+   if(!old)continue;
+   status.textContent='Preparando miniaturas…';
+   try{
+    const bytes=Uint8Array.from(atob(old.src.split(',')[1]),c=>c.charCodeAt(0));
+    await savePicture(db,{album,id:old.id,date:old.date},new Blob([bytes],{type:'image/jpeg'}),true)
+   }catch{failed++}
+  }
+  rows=await photoRead(db.transaction('photoIndex').objectStore('photoIndex').index('album').getAll(album));
+  sort();draw();if(failed)root.prepend(el('p',failed+' foto(s) antigas preservadas, mas indisponíveis. Tente abrir novamente.'))
+ }catch{error()}
 }
 
 function daily(){
