@@ -667,3 +667,8 @@ body.workout-mode .extras18,.extras18.v-off{display:none!important}
 .lab17 summary{min-height:44px;padding-block:10px;cursor:pointer}
 .lab17 input[type=checkbox]{float:none;vertical-align:middle;margin-left:10px}
 .lab17 button{white-space:normal;overflow-wrap:break-word}
+
+#coachSummary{display:grid;grid-template-columns:1fr;gap:0;overflow:visible}
+#coachSummary article{font-size:.9rem;line-height:1.45;padding:12px 0;background:transparent;border-bottom:1px solid var(--border);border-radius:0;margin:0}
+#coachSummary strong{font-size:1rem;overflow-wrap:break-word}
+#modalResumoSessao details:has(#coachSummary)>summary{padding:14px 0;min-height:46px;color:var(--primary);font-weight:650}

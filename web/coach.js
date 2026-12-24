@@ -5,16 +5,48 @@ const date=d=>d.split('-').reverse().join('/'),sessions=rows=>Object.values(agru
 const sec=r=>r.setStartedAt&&r.completedAt>r.setStartedAt?(r.completedAt-r.setStartedAt)/1000:null;
 const work=r=>normalizarSetType(r.setType)==='workset';
 const history=(ex,mode)=>sessions(getHist().filter(r=>r.exercicio===ex&&(r.machine17||'')===(window.machineName17?.(ex)||'')&&tipoCargaRegistro(r)===mode&&work(r)&&r.data<=hoje()));
-function advice(ex,mode,rows){
- if(!rows?.length)return 'Ainda sem série comparável';
- const template=getTreinosSalvos().find(t=>t.id===rows[0].templateId);
- const range=String(template?.repRangeMap?.[ex]||'').split('-').map(Number);
+function advice(ex,mode,groups,templateId=groups[0]?.[0]?.templateId){
+ const selected=groups.filter(g=>g[0]?.templateId===templateId);
+ const rows=selected[0];
+ if(!rows?.length)return 'Ainda sem série comparável nesta ficha';
+ if(!templateId)return 'Sessão avulsa · confira os valores anteriores.';
+ const template=getTreinosSalvos().find(t=>t.id===templateId);
+ const range=String(template?.repRangeMap?.[ex]||'').split(/\s*[-–]\s*/).map(Number);
  const inc=mode==='plates'?1:Number(localStorage.getItem('pulseStep:'+ex)||template?.incrementMap?.[ex]);
- const load=Number(rows[0].carga),unit=mode==='plates'?' placas':' kg';
- if(mode==='assistance'||mode==='legacy'||!range[1]||!(inc>0)||!(load>0))return 'Configure a carga, o incremento e a faixa de repetições para comparar.';
+ const load=Number(rows[0].carga),unit=' '+(EXERCISE_LOAD_MODES[mode]?.suffix||'kg');
+ if(mode==='assistance'||mode==='legacy'||!(load>0))return 'Consulte as séries anteriores para comparar.';
  if(rows.some(r=>Number(r.carga)!==load))return 'Cargas variadas · confira série a série';
- const ready=rows.every(r=>Number(r.reps)>=range[1]&&numeroOpcionalAnalise(r.rir)>=1);
- return (ready?'Sugestão · '+fmt(load+inc)+unit+' · topo da faixa com RIR ≥ 1':'Referência · '+fmt(load)+unit+' · '+range.join('–')+' reps');
+ const base='Referência · '+fmt(load)+unit;
+ if(!(range[0]>0&&range[1]>=range[0]&&inc>0&&Number.isFinite(inc)))return base+' · defina faixa e incremento na ficha';
+ const plan=Number(template.seriesMap?.[ex]||template.series)||rows.length;
+ const enough=group=>group.length>=plan&&group.every(r=>Number(r.carga)===load&&Number(r.reps)>=range[1]&&numeroOpcionalAnalise(r.rir)>=1);
+ if(!enough(rows))return base+' · '+range.join('–')+' reps';
+ const prior=selected[1];
+ if(!prior||prior.length!==rows.length||!enough(prior))return base+' · repita o topo da faixa com RIR ≥ 1';
+ return 'Sugestão · '+fmt(load+inc)+unit+' · 2 sessões no topo com RIR ≥ 1';
+}
+window.progression173=advice;
+
+function compareSets(current,prior){
+ const order=a=>[...a].sort((a,b)=>Number(a.numSerie)-Number(b.numSerie));
+ const a=order(current),b=order(prior);
+ if(!a.length||a.length!==b.length||a.some((r,i)=>+r.numSerie!==+b[i].numSerie||!(r.reps>0&&b[i].reps>0)))return null;
+ const mode=tipoCargaRegistro(a[0]);
+ if(mode==='legacy')return null;
+ const load=a.map((r,i)=>+(+r.carga-b[i].carga).toFixed(3));
+ const reps=a.map((r,i)=>+r.reps-b[i].reps);
+ const signed=n=>(n>0?'+':'')+fmt(n);
+ const effort=a.map((r,i)=>[numeroOpcionalAnalise(r.rir),numeroOpcionalAnalise(b[i].rir)]);
+ const delta=effort.every(pair=>pair.every(Number.isFinite))?avg(effort.map(([x,y])=>x-y)):null;
+ const detail=delta!=null?' · RIR médio '+(delta?signed(delta):'igual'):'';
+ if(load.every(x=>x===0)){
+  const n=reps.reduce((s,x)=>s+x,0);
+  return {direction:Math.sign(n),label:n?signed(n)+' reps no total':'Mesmo total de reps',detail:'Mesmas cargas · '+a.length+' séries'+detail}
+ }
+ if(load.every(x=>x===load[0])&&reps.every(x=>x===0)){
+  return {direction:Math.sign(load[0])*(mode==='assistance'?-1:1),label:signed(load[0])+' '+EXERCISE_LOAD_MODES[mode].suffix,detail:'Mesmas repetições'+detail}
+ }
+ return {direction:null,label:'Cargas e séries',detail:a.map((r,i)=>fmt(+b[i].carga)+' × '+b[i].reps+' → '+fmt(+r.carga)+' × '+r.reps).join(' · ')+detail}
 }
 function spark(values){
  if(values.length<2)return '';
@@ -28,7 +60,7 @@ function sheet(ex){
  $('coachSetup').onclick=()=>abrirPerfilExercicio(ex);
  function draw(){
   const mode=$('coachMode').value,groups=history(ex,mode),peaks=groups.map(g=>Math.max(...g.map(r=>Number(r.carga)||0)));
-  $('coachHistory').innerHTML='<p>'+esc(advice(ex,mode,groups[0]))+'</p>'+(!groups.length?'Sem histórico neste padrão.':'<b>'+groups.length+' sessões · '+(mode==='assistance'?'Menor assistência '+fmt(Math.min(...groups.flat().map(r=>Number(r.carga)))):'Maior carga '+fmt(Math.max(...peaks)))+'</b>'+spark(peaks.slice(0,16).reverse())+'<p>Pico por sessão · até 16 treinos recentes</p><div class="coach-list">'+groups.map(g=>'<p>'+date(g[0].data)+' · '+g.map(r=>fmt(Number(r.carga))+' × '+Number(r.reps)).join(' / ')+'</p>').join('')+'</div>');
+  $('coachHistory').innerHTML='<p>'+esc(advice(ex,mode,groups))+'</p>'+(!groups.length?'Sem histórico neste padrão.':'<b>'+groups.length+' sessões · '+(mode==='assistance'?'Menor assistência '+fmt(Math.min(...groups.flat().map(r=>Number(r.carga)))):'Maior carga '+fmt(Math.max(...peaks)))+'</b>'+spark(peaks.slice(0,16).reverse())+'<p>Pico por sessão · até 16 treinos recentes</p><div class="coach-list">'+groups.map(g=>'<p>'+date(g[0].data)+' · '+g.map(r=>fmt(Number(r.carga))+' × '+Number(r.reps)).join(' / ')+'</p>').join('')+'</div>');
  }
  $('coachMode').onchange=draw;draw();
 }
@@ -97,13 +129,13 @@ function live(){
  const state=_oneHandState,row=state?.row;
  if(!row||bar.hidden){line.hidden=true;return}
  const ex=state.card.dataset.ex,mode=capturarTipoCargaSerie(row).mode,key=[state.sessionId,state.token,mode].join('/');
- if(token!==key){token=key;previous=history(ex,mode)[0]||[];suggestion=advice(ex,mode,previous)}
+ if(token!==key){token=key;const gs=history(ex,mode);previous=gs.find(g=>g[0]?.templateId===treinoAtivoTemplate?.id)||[];suggestion=advice(ex,mode,gs,treinoAtivoTemplate?.id)}
  const prev=previous.find(r=>+r.numSerie===numeroSerieSessao(row)),start=Number(row.dataset.setStartedAt);
  const weight=row.querySelector('.ativo-carga').value,reps=row.querySelector('.ativo-reps').value;
  let msg=previous.length?suggestion:'';
- if(prev&&weight&&reps&&work(prev)){
+ if(prev&&weight&&reps&&work(prev)&&!suggestion.startsWith('Sugestão')){
   const dw=+weight-Number(prev.carga),dr=+reps-Number(prev.reps);
-  msg=dw===0?(dr===0?'Igual à série anterior':(dr>0?'+':'')+dr+' reps na mesma carga'):(dw>0?'+':'')+fmt(dw)+(mode==='plates'?' placas':' kg')+' · '+(dr>0?'+':'')+dr+' reps';
+  msg=dw===0?(dr===0?'Igual à última sessão':(dr>0?'+':'')+dr+' reps na mesma carga'):(dw>0?'+':'')+fmt(dw)+(mode==='plates'?' placas':' kg')+' · '+(dr>0?'+':'')+dr+' reps';
  }
  if(start&&state.action==='complete')msg='Em execução · '+Math.max(0,Math.floor((Date.now()-start)/1000))+' s'+(msg?'  |  '+msg:'');
  line.hidden=!msg||state.action==='resume';if(line.textContent!==msg)line.textContent=msg;
@@ -112,14 +144,37 @@ setInterval(()=>{if(!document.hidden&&treinoAtivoTemplate&&_currentTab==='treina
 new MutationObserver(()=>{
  if(!$('modalResumoSessao').classList.contains('open'))return;
  const groups=sessions(getHist()),rows=groups.find(g=>g[0].sessionId===window._lastFinishedSessionId)||[];
- if(!rows.length){$('coachSummary').replaceChildren();return}
- const before=groups.find(g=>g!==rows&&rows[0].templateId&&g[0].templateId===rows[0].templateId&&getSessionTimestamp(g)<getSessionTimestamp(rows));
- const cards=[['Sessão',rows.length+' séries',before?'Anterior · '+before.length+' séries':'Primeiro registro comparável']];
- for(const ex of new Set(rows.map(r=>r.exercicio))){
-  const g=rows.filter(r=>r.exercicio===ex),times=g.map(sec).filter(Number.isFinite),prior=before?.filter(r=>r.exercicio===ex&&(r.machine17||'')===(window.machineName17?.(ex)||'')&&tipoCargaRegistro(r)===tipoCargaRegistro(g[0]))||[];
-  cards.push([ex,times.length?fmt(avg(times))+' s em média':'Tempo indisponível',g.map(r=>sec(r)?fmt(sec(r))+'s':'—').join(' · ')+(prior.length?' | '+prior.length+' séries anteriores':'')]);
+ if(!rows.length){$('coachSummary').replaceChildren();const h=$('coachSummary').closest('details')?.querySelector('summary');if(h)h.textContent='Análise detalhada';return}
+ const comparisons=[];
+ const byExercise=new Map();
+ for(const r of rows.filter(work)){
+  const key=JSON.stringify([r.exercicio,r.machine17||'',tipoCargaRegistro(r)]);
+  if(!byExercise.has(key))byExercise.set(key,[]);
+  byExercise.get(key).push(r)
  }
- $('coachSummary').innerHTML=cards.map(([a,b,c])=>'<article>'+esc(a)+'<strong>'+esc(b)+'</strong>'+esc(c)+'</article>').join('');
+ for(const [key,items] of byExercise){
+  const [ex,machine,mode]=JSON.parse(key);
+  const match=r=>r.exercicio===ex&&work(r)&&(r.machine17||'')===machine&&tipoCargaRegistro(r)===mode&&r.templateId===items[0].templateId;
+  const previous=groups.find(g=>g!==rows&&getSessionTimestamp(g)<getSessionTimestamp(rows)&&g.some(match));
+  const result=compareSets(items,previous?.filter(match)||[]);
+  const times=items.map(sec).filter(Number.isFinite);
+  comparisons.push({name:ex+(machine?' · '+machine:''),result,times})
+ }
+ const target=$('coachSummary'),details=target.closest('details'),headline=details?.querySelector('summary');
+ const improved=comparisons.filter(x=>x.result?.direction>0).length;
+ const total=comparisons.filter(x=>Number.isFinite(x.result?.direction)).length;
+ if(headline)headline.textContent=total?'Desempenho · '+improved+' de '+total+' em alta':'Séries e tempos por exercício';
+ if(details)details.open=false;
+ target.replaceChildren();
+ for(const {name,result,times} of comparisons){
+  const card=document.createElement('article'),title=document.createElement('strong');
+  title.textContent=result?.label||'Sem comparação equivalente';
+  if(result?.direction>0)title.style.color='var(--success)';
+  card.append(name,title,result?.detail||'Confira a ficha, a carga e a quantidade de séries.');
+  if(times.length)card.append(document.createElement('br'),fmt(avg(times))+' s por série');
+  target.append(card)
+ }
+ if(!comparisons.length)target.textContent='Nenhuma série de trabalho para comparar.';
 }).observe($('modalResumoSessao'),{attributes:true,attributeFilter:['class']});
 
 function weekly15(){

@@ -566,21 +566,15 @@ function exercise(){
  out.replaceChildren();const name=ex.value;machine.value=machineName17(name);
  note('O nome identifica as próximas séries. Deixe vazio para usar o histórico sem identificação.',out);
  const rows=hist.filter(r=>r.exercicio===name&&normalizarSetType(r.setType)==='workset'&&r.reps>0);
- for(const [label,items] of group(rows,r=>(r.machine17||'Sem identificação')+' · '+tipoCargaRegistro(r))){
+ for(const [label,items] of group(rows,r=>(r.machine17||'Sem identificação')+' · '+EXERCISE_LOAD_MODES[tipoCargaRegistro(r)].label)){
  section(label,out);
  const sessions=Object.values(agruparSessoes(items)).sort((a,b)=>getSessionTimestamp(b)-getSessionTimestamp(a));
  const latest=sessions[0][0],same=sessions.filter(a=>a[0].carga===latest.carga),reps=same.slice(0,4).map(a=>+a[0].reps);
  note('Primeira série · '+fmt(+latest.carga)+' × '+latest.reps+' · RIR '+(latest.rir??'—'),out);
  if(reps.length>=4)note('Últimas 4 com a mesma carga · '+reps.reverse().join(' → ')+(new Set(reps).size===1?' · repetições estáveis':''),out);
  const kg=getPesosParaTendencia()[latest.data]?.kg;
- const previous=sessions[1]?.[0],mode=tipoCargaRegistro(latest);
- const template=getTreinosSalvos().find(t=>t.id===latest.templateId);
- const maximum=+String(template?.repRangeMap?.[name]||'').split('-')[1];
- const increment=mode==='plates'?1:Number(localStorage.getItem('pulseStep:'+name)||template?.incrementMap?.[name]);
- if(!['legacy','assistance'].includes(mode)&&latest.carga>0&&increment>0&&maximum>0&&previous){
-  const ready=sessions.slice(0,2).every(a=>a.every(r=>+r.carga===+latest.carga&&r.reps>=maximum&&r.rir!=null&&+r.rir>=1));
-  note((ready?'Duas sessões no topo da faixa com RIR ≥ 1. Próxima referência · ':'Referência atual · ')+fmt(+latest.carga+(ready?increment:0))+(mode==='plates'?' placas':' kg'),out)
- }
+ const mode=tipoCargaRegistro(latest);
+ note(window.progression173(name,mode,sessions),out);
  if(kg>0&&!['plates','assistance','legacy'].includes(tipoCargaRegistro(latest)))note('Carga / peso no dia · '+fmt(latest.carga/kg,2)+'×',out);
  if(latest.carga>0&&!['legacy','assistance','plates'].includes(tipoCargaRegistro(latest)))note('Referências de aquecimento · 40%, 60% e 80% da última carga · '+[.4,.6,.8].map(p=>fmt(latest.carga*p)).join(' / ')+' kg',out)
  }
