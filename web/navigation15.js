@@ -292,10 +292,12 @@ renderizarResumoNutricao=function(entries){
 // Atalhos do dia, com os cartões personalizáveis mantidos
 const todayPanel=el('div','v-today');
 $('homeSlotShortcuts').prepend(todayPanel);
+let previousCalories19;
 function renderToday(){
  $('homeSlotShortcuts').replaceChildren(todayPanel);
  const date=hoje(),health=painelSaudeWidget(getHist(),date),walk=resumoMovimentoWidget();
- const last=Object.entries(getPesosParaTendencia()).filter(([d])=>d<=date).sort(([a],[b])=>a.localeCompare(b)).at(-1);
+ const series19=Object.entries(getPesosParaTendencia()).filter(([d])=>d<=date).sort(([a],[b])=>a.localeCompare(b));
+ const last=series19.at(-1);
  const water=TreinoHydration.summary(date);
  const total=totaisNutricao(getRegistrosNutricao().filter(r=>r.date===date));
  const quick=el('div','quick155 quick16');
@@ -306,6 +308,28 @@ function renderToday(){
   const progress=el('progress');progress.max=target||1;progress.value=value||0;progress.style.setProperty('--bar',color);
   progress.setAttribute('aria-label',label);
   b.append(el('span','',label),el('strong','',Math.round(value||0).toLocaleString('pt-BR')+(target?' / '+target.toLocaleString('pt-BR'):'')+' '+unit));
+  if(unit==='kcal'){
+   const count=b.querySelector('strong');
+   const amount=Math.round(value||0),num=el('b','',amount.toLocaleString('pt-BR'));
+   count.replaceChildren(num,' kcal');
+   const old=previousCalories19;previousCalories19=amount;
+   if(old!==undefined&&old!==amount&&_currentTab==='dashboard'&&!document.hidden&&!document.body.classList.contains('quiet-motion')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const start=performance.now(),format=new Intl.NumberFormat('pt-BR');
+    const show=now=>{
+     if(!num.isConnected)return;
+     const t=Math.min(1,Math.max(0,(now-start)/380));
+     num.textContent=format.format(Math.round(amount+(old-amount)*(1-t)**3));
+     if(t<1)requestAnimationFrame(show)
+    };
+    requestAnimationFrame(show)
+   }
+   if(target>0){
+    const ratio=Math.round(100*(value||0)/target),ring=el('div','dial19',ratio+'%');
+    ring.style.setProperty('--full19',Math.min(100,ratio)+'%');ring.setAttribute('aria-hidden','true');
+    count.append(el('small','','Meta de '+target.toLocaleString('pt-BR')+' kcal'));
+    b.append(ring)
+   }
+  }
   if(target>0)b.append(progress);return b;
  };
  const diet=()=>abrirDiaAlimentacaoWidget();
@@ -339,6 +363,12 @@ function renderToday(){
   ['Último peso',last?last[1].kg.toLocaleString('pt-BR')+' kg':'—',()=>abrirTelaPeso(),'#bf95ff'],
  ]);
  indicators.className='indicators16';
+ const recent=series19.slice(-10).map(([d,r])=>[Date.parse(d),Number(r.kg)]).filter(pair=>pair.every(Number.isFinite));
+ if(recent.length>=3){
+  const ys=recent.map(([,v])=>v),min=Math.min(...ys),range=Math.max(...ys)-min;
+  const points=recent.map(([d,v])=>[2+96*(d-recent[0][0])/(recent.at(-1)[0]-recent[0][0]),range?16-14*(v-min)/range:9].join(',')).join(' ');
+  indicators.lastElementChild.insertAdjacentHTML('beforeend','<svg class="spark19" viewBox="0 0 100 18" aria-hidden="true"><polyline points="'+points+'" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg>')
+ }
  todayPanel.replaceChildren(summary,indicators,button('Registros do dia',()=>window.timeline153()));
 
 }

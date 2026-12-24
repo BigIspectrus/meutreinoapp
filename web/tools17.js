@@ -1159,6 +1159,7 @@ async function photos(album='Evolução'){
  const bar=(...nodes)=>{const n=el('div','','photoBar175');n.append(...nodes);root.append(n);return n};
  function photo(row,small=false,thumb=false){
   const img=el('img');img.alt=day(row.date);img.decoding='async';
+  img.classList.add('pending19');img.onload=img.onerror=()=>img.classList.remove('pending19');
   const token=epoch;
   async function load(){
    const store=small||thumb?'thumbs':'images';

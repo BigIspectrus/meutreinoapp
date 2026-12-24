@@ -10,8 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>TreinoApp v12</title>
-  <meta name="treinoapp-version" content="18.8.0">
-  <meta name="treinoapp-build" content="2026.12.24.8">
+  <meta name="treinoapp-version" content="19.0.0">
+  <meta name="treinoapp-build" content="2026.12.24.9">
   <script defer src="./vendor/chart.umd.js"></script>
   <script defer src="./vendor/jspdf.umd.min.js"></script>
   <script defer src="./vendor/qrcode.min.js"></script>
@@ -763,6 +763,8 @@
   <link rel="stylesheet" href="./training-mobile.css">
   <link rel="stylesheet" href="./nutrition-diary.css">
 <link rel="stylesheet" href="./pulse.css">
+<link rel="stylesheet" href="./visual19.css">
+<script defer src="./visual19.js"></script>
 </head>
 <body>
 
@@ -1042,7 +1044,7 @@
   <div class="modal" style="max-width:500px;">
     <div class="modal-title">Novidades da versão</div>
     <div style="font-size:.88em;line-height:1.6;color:var(--text-muted);">
-      <p>Planeje porções e refeições, compare o desempenho por exercício e acompanhe fases e medidas. Use a busca para encontrar as novas opções, conferir seus dados ou ocultar o app e os widgets.</p></div>
+      <p>Novo visual com cores por área, transições suaves e cartões mais legíveis. O Início reúne o progresso das metas e a tendência das últimas pesagens. Suas fichas, metas e registros continuam no mesmo lugar.</p></div>
     <div class="modal-footer"><button class="btn btn-primary" onclick="fecharNovidades()">Entendi</button></div>
   </div>
 </div>
@@ -2309,14 +2311,14 @@
 <script src="./load-conventions.js"></script>
 <script src="./nutrition-portions.js"></script>
 <script>
-const APP_VERSION = '18.8.0';
-const APP_BUILD = '2026.12.24.8';
+const APP_VERSION = '19.0.0';
+const APP_BUILD = '2026.12.24.9';
 const DATA_SCHEMA_VERSION = 18;
 const GITHUB_REPO='BigIspectrus/meutreinoapp';
 const GITHUB_PAGES_BASE='https://bigispectrus.github.io/meutreinoapp';
 let _latestAndroidReleaseUrl='';
 let _nativeChannel='web';
-const APP_CACHE_VERSION = 'treinoapp-v18.8.0-202612189';
+const APP_CACHE_VERSION = 'treinoapp-v19.0.0-202612189';
 
 const SET_TYPES={workset:'Série de trabalho',warmup:'Aquecimento',feeder:'Feeder · aproximação',biset:'Bi-set',topset:'Top set',backoff:'Back-off',dropset:'Drop set',cluster:'Cluster set',fst7:'FST-7',restpause:'Rest-pause',myoreps:'Myo-reps',amrap:'AMRAP'};
 function normalizarSetType(v){return SET_TYPES[v]?v:'workset';}
@@ -5845,7 +5847,9 @@ async function sincronizarHealthUltimasSessoes(){
   if(!isNativeAndroid())return toast('Disponível no APK Android','info');
   const sessoes=Object.entries(agruparSessoes(getHist())).sort((a,b)=>getSessionTimestamp(b[1])-getSessionTimestamp(a[1])).slice(0,20),links=getHealthLinks();
   for(const [sid,regs] of sessoes){if(links[sid])continue;const start=Math.min(...regs.map(r=>Number(r.startedAt)||Infinity)),end=Math.max(...regs.map(r=>Number(r.finishedAt)||0));if(!isFinite(start)||!end)continue;setHealthPendente({sessionId:sid,name:regs[0]?.templateNome||'Treino',startMs:start,endMs:end});}
-  await reconciliarHealthPendentes(true);
+  const indicator=document.querySelector('[onclick*="sincronizarHealthUltimasSessoes"]');
+  indicator?.setAttribute('aria-busy','true');
+  try{await reconciliarHealthPendentes(true)}finally{indicator?.removeAttribute('aria-busy')}
 }
 let _healthDiagRecords=[];
 async function diagnosticarHealthConnect(showToast=true){
@@ -6701,7 +6705,7 @@ function htmlRelatorioMensalNutricao(data){
 }
 function abrirRelatorioMensalNutricao(){const input=document.getElementById('nutritionReportMonth');input.value=_nutritionDate.slice(0,7);renderizarRelatorioMensalNutricao();document.getElementById('modalNutritionMonthly').classList.add('open');}
 function renderizarRelatorioMensalNutricao(){const month=document.getElementById('nutritionReportMonth')?.value||hoje().slice(0,7),el=document.getElementById('nutritionMonthlyReport');_nutritionMonthlyData=dadosRelatorioMensalNutricao(month);if(el)el.innerHTML=htmlRelatorioMensalNutricao(_nutritionMonthlyData);}
-async function atualizarRecoveryRelatorioNutricao(){if(!isNativeAndroid())return toast('A atualização do Health Connect está disponível no APK.','info');try{const r=await window.TreinoNativeBridge.getRecoverySnapshot({days:90});localStorage.setItem('healthRecoveryCacheV12',JSON.stringify(r));renderizarRelatorioMensalNutricao();toast('Peso e recuperação atualizados.','success');}catch(e){toast('Não foi possível atualizar a recuperação.','warn');}}
+async function atualizarRecoveryRelatorioNutricao(){if(!isNativeAndroid())return toast('A atualização do Health Connect está disponível no APK.','info');const indicator=document.querySelector('[onclick*="atualizarRecoveryRelatorioNutricao"]');indicator?.setAttribute('aria-busy','true');try{const r=await window.TreinoNativeBridge.getRecoverySnapshot({days:90});localStorage.setItem('healthRecoveryCacheV12',JSON.stringify(r));renderizarRelatorioMensalNutricao();toast('Peso e recuperação atualizados.','success');}catch(e){toast('Não foi possível atualizar a recuperação.','warn');}finally{indicator?.removeAttribute('aria-busy')}}
 function htmlArquivoRelatorioMensalNutricao(data){return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TreinoApp — '+esc(tituloMesNutricao(data.month))+'</title><style>body{font-family:system-ui;background:#0f1117;color:#e8eaf6;max-width:720px;margin:auto;padding:20px}.card,.nutrition-report-stat,.nutrition-micro-item,.nutrition-source-note{background:#1a1d27;border:1px solid #2e3350;border-radius:12px;padding:12px;margin:8px 0}.nutrition-report-grid,.nutrition-micro-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nutrition-report-stat strong,.nutrition-micro-item strong{display:block}.nutrition-report-stat span,.nutrition-micro-item span,.nutrition-note,.nutrition-source-note{font-size:.8em;color:#aeb4d1}.nutrition-insight{border-left:3px solid #7c5cff;padding:10px;margin:8px 0;background:#1a1d27}.nutrition-progress{height:6px;background:#2e3350;border-radius:10px;overflow:hidden;margin-top:6px}.nutrition-progress span{display:block;height:100%;background:#7c5cff}.nutrition-day-row{display:grid;grid-template-columns:50px 1fr auto;gap:8px;padding:8px 0;border-top:1px solid #2e3350;font-size:12px}.nutrition-status-badge{color:#aeb4d1}.nutrition-status-badge.complete{color:#9bd7b4}.nutrition-days-list{margin-top:10px}.nutrition-days-details{margin:12px 0}.btn{display:none}@media(max-width:520px){.nutrition-report-grid,.nutrition-micro-grid{grid-template-columns:1fr}}</style></head><body><h1>TreinoApp · '+esc(tituloMesNutricao(data.month))+'</h1>'+htmlRelatorioMensalNutricao(data)+'</body></html>';}
 async function compartilharRelatorioMensalNutricao(){if(!_nutritionMonthlyData)renderizarRelatorioMensalNutricao();const data=_nutritionMonthlyData,content=htmlArquivoRelatorioMensalNutricao(data),fileName='TreinoApp-relatorio-mensal-'+data.month+'.html';if(isNativeAndroid()&&window.TreinoNativeBridge?.shareTextFile){await window.TreinoNativeBridge.shareTextFile({fileName,content,mimeType:'text/html',title:'Relatório mensal TreinoApp'});return;}const url=URL.createObjectURL(new Blob([content],{type:'text/html'})),a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Relatório mensal baixado.','success');}
 function dadosNutricaoAlterados(message='',showToast=true){const date=_nutritionDate;renderizarNutricao();atualizarStorageStatus();atualizarWidgetNativo();if(message&&showToast)toast(message,'success');agendarSincronizacaoNutricaoNativa();if(getNutritionHealthEnabled())setTimeout(()=>sincronizarNutritionHealthDate(date,false),500);}
