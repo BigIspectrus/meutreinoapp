@@ -68,8 +68,12 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
         db.beginTransaction()
         try {
             db.execSQL("CREATE TABLE IF NOT EXISTS weight_index20(day TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS fields201(area TEXT NOT NULL, slot TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(area,slot))")
+            db.execSQL("CREATE TABLE IF NOT EXISTS indexed201(area TEXT PRIMARY KEY, hash TEXT NOT NULL)")
             if(clear) {
                 db.delete("weight_index20",null,null)
+                db.delete("fields201",null,null)
+                db.delete("indexed201",null,null)
                 db.delete("versions",null,null)
                 db.delete("parts",null,null)
             } else {
@@ -79,21 +83,40 @@ internal class HistoryStore(ctx: Context) : SQLiteOpenHelper(ctx,"treino-history
                 }
                 val manifest = JSONObject(old)
                 for(k in payload.keys()) {
-                    if(k=="pesoCorporal"){
-                        val rows=runCatching { JSONObject(payload.optString(k)) }.getOrNull()
-                        db.delete("weight_index20",null,null)
-                        if(rows!=null){
-                            for(day in rows.keys()){
-                                db.execSQL("INSERT INTO weight_index20(day,payload) VALUES(?,?)", arrayOf(day,rows.get(day).toString()))
+                    if(payload.isNull(k)){
+                        manifest.remove(k)
+                        db.delete("fields201","area=?",arrayOf(k))
+                        db.delete("indexed201","area=?",arrayOf(k))
+                        if(k=="pesoCorporal") db.delete("weight_index20",null,null)
+                        continue
+                    }
+                    val text = payload.getString(k)
+                    val value = text.toByteArray()
+                    val ref = hash(value)
+                    val current = db.rawQuery("SELECT hash FROM indexed201 WHERE area=?",arrayOf(k)).use {it.moveToFirst() && it.getString(0)==ref}
+                    if(!current){
+                        val rows = runCatching { org.json.JSONTokener(text).nextValue() }.getOrNull()
+                        db.delete("fields201","area=?",arrayOf(k))
+                        if(k=="pesoCorporal") db.delete("weight_index20",null,null)
+                        var count=0
+                        db.compileStatement("INSERT INTO fields201(area,slot,payload) VALUES(?,?,?)").use { insert ->
+                            fun add(slot:String, item:String){
+                                insert.bindString(1,k)
+                                insert.bindString(2,slot)
+                                insert.bindString(3,item)
+                                insert.executeInsert()
+                                if(k=="pesoCorporal") db.execSQL("INSERT INTO weight_index20(day,payload) VALUES(?,?)",arrayOf(slot,item))
+                                count++
                             }
-                            db.rawQuery("SELECT COUNT(*) FROM weight_index20",null).use {
-                                check(it.moveToFirst() && it.getInt(0)==rows.length())
+                            when(rows){
+                                is org.json.JSONArray -> { for(i in 0 until rows.length()) add(i.toString(),rows.get(i).toString()) }
+                                is JSONObject -> { for(slot in rows.keys()) add(slot,rows.get(slot).toString()) }
+                                else -> add("",text)
                             }
                         }
+                        db.rawQuery("SELECT COUNT(*) FROM fields201 WHERE area=?",arrayOf(k)).use {check(it.moveToFirst() && it.getInt(0)==count)}
+                        db.execSQL("INSERT OR REPLACE INTO indexed201(area,hash) VALUES(?,?)",arrayOf(k,ref))
                     }
-                    if(payload.isNull(k)){manifest.remove(k);continue}
-                    val value = payload.getString(k).toByteArray()
-                    val ref = hash(value)
                     if(manifest.optString(k)==ref) continue
                     val size = 256*1024
                     for(i in 0 until maxOf(1,value.size) step size) {

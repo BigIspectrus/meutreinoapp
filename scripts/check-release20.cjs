@@ -11,6 +11,17 @@ await p.evaluate(async()=>{
   await features18[f]();
   if(!document.querySelector('.lab17[open]')?.innerText.trim())throw Error(f)
  }
+ const ensure=(condition,msg)=>{if(!condition)throw Error(msg)};
+ const prefs=JSON.parse(localStorage.getItem('personal17')||'{}');
+ localStorage.setItem('personal17',JSON.stringify({...prefs,pairs201:{20:1,15:2,10:0}}));
+ const result=features18.plates201([20,15,10],30);
+ ensure(result.rest===0&&result.used[0][0]===15&&result.used[0][1]===2,'Anilhas com estoque');
+ ensure(features18.plates201([20,15,10],28).rest===8,'Peso incompleto');
+ ensure(features18.query201('media de passos em 14 dias')[0].includes('sem dados'),'Dias sem dados');
+ features18.bilateral20();ensure(document.querySelector('.lab17').innerText.includes('Esquerdo'),'Gráfico por lado');
+
+ history17('nutritionRecipesV1251','[{"id":"r","name":"Receita A"}]','[{"id":"r","name":"Receita B"}]');
+ features18.changes();ensure(document.querySelector('.lab17').innerText.includes('Receita A'),'Histórico de receitas');
  history17('pesoCorporal','{"2026-01-01":70}','{"2026-01-01":71}');
  features18.changes();
  if(!document.querySelector('.lab17').innerText.includes('01/01/2026'))throw Error('Histórico de peso');
